@@ -92,7 +92,7 @@ test('подкатегории: оттенки цвета категории, л
   assert.match(v.rows[0].color, /color-mix/);
   assert.notEqual(v.rows[0].color, v.rows[1].color);
   assert.equal(v.rows[1].exact, true);
-  assert.deepEqual(v.top[0], { ref: 'sms:1', where: 'Lidl', sub: '3 ноября, вт · супермаркеты', amount: sp('1 200,50') });
+  assert.deepEqual(v.top[0], { ref: 'sms:1', where: 'Lidl', sub: '3 ноября, вт · супермаркеты', amount: sp('1 201') });
   const shared = catsView({ ...sub, limit: { name: 'еда вне дома', own: false, limit: 5000, spent: 6000 } });
   assert.deepEqual([shared.head.note, shared.head.tone, shared.head.fill],
     [sp('лимит «еда вне дома»: 6 000 из 5 000'), 'bad', 1]);

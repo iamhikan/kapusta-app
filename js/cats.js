@@ -1,7 +1,7 @@
 // «Категории»: ответы /api/categories и /api/series -> что видит человек. Суммы, доли, лимит периода и прошлый период
 // считает сервер (fin api); страница раскладывает полосу долей, список и столбцы. Цвет закреплён за категорией (спека, «Графики»).
 import { fmt } from './health.js';
-import { dayLabel, money, plural } from './ops.js';
+import { dayLabel, plural, whole as dinars } from './ops.js';
 import { prevText } from './period.js';
 import { colorOf, OTHER } from './catcolor.js';
 import { restOf } from './api.js';
@@ -116,7 +116,7 @@ export function catsView(input) {
   if (sub) {
     out.head = head(body);
     out.top = (body.top || []).map((o) => ({ ref: o.ref, where: o.where,
-      sub: [dayLabel(o.date), (o.cats || []).join(', ')].filter(Boolean).join(' · '), amount: money(o.rsd) }));
+      sub: [dayLabel(o.date), (o.cats || []).join(', ')].filter(Boolean).join(' · '), amount: dinars(o.rsd) }));
   }
   return out;
 }
