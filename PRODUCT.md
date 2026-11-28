@@ -45,8 +45,9 @@ ledger reconciled with the bank. It is a family tool, not a generic budgeting ap
 
 ## Brand Commitments
 
-Name «Капуста». Style «Родной»: lives inside Telegram, uses its theme colours and system font, lists like Telegram
-settings (Aleksey's decision 1, 11.11.2026). Dark theme is mandatory.
+Name «Капуста». Colours come from the Telegram theme (`themeParams`), light and dark are mandatory. Since
+28.11.2026 the owner allows a full redesign: the old «Родной» look (decision 1, 11.11.2026) is evidence, not a
+binding style; root functionality stays.
 
 ## Evidence on Hand
 
