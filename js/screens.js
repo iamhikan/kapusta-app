@@ -192,7 +192,7 @@ function mark(m) {
 const SAY = { '🔁': 'регулярная трата', '📌': 'обязательная трата' };
 function glyphs(text) {
   return String(text).split(/(🔁|📌)/u).filter(Boolean)
-    .map((p) => (SAY[p] ? [h('span', { 'aria-hidden': 'true' }, p), h('span', { class: 'sr' }, ` ${SAY[p]} `)] : p));
+    .map((p) => (SAY[p] ? [h('span', { 'aria-hidden': 'true', title: SAY[p] }, p), h('span', { class: 'sr' }, ` ${SAY[p]} `)] : p));
 }
 
 function dayHead(d, dayScreen = false, year = null) {
