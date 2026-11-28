@@ -4,8 +4,8 @@ import { h, icon, tap, ICONS } from './dom.js';
 import { barsView, BARS, catsView } from './cats.js';
 import { limitBar } from './limitrow.js';
 import { barsRange, canNext, KINDS, periodEnd, periodInText, periodOf, periodSub, periodTitle, shiftPeriod } from './period.js';
-import { helpButton } from './help.js';
-import { DIALOG, failBody, newOps, stepKey, TITLE } from './screens.js';
+import { DIALOG, failBody, newOps } from './screens.js';
+import { monthNav } from './monthnav.js';
 
 const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -42,13 +42,10 @@ export function movePeriod(entry, nav, p) {
 }
 
 function periodHead(entry, nav, sub) {
-  const today = nav.today();
-  const arrow = (dir, label, d, enabled = true) => h('button', { class: 'arrow', type: 'button', 'aria-label': label,
-    disabled: !enabled, ...stepKey(dir), on: { click: () => movePeriod(entry, nav, shiftPeriod(entry.period, dir)) } }, icon(d));
-  return h('header', { class: 'month' }, arrow(-1, 'Прошлый период', ICONS.left),
-    h('div', { class: 'month-title' }, h('h1', TITLE, entry.cat ? upper(entry.title) : periodTitle(entry.period)),
-      h('p', { class: 'muted small' }, entry.cat ? `${periodTitle(entry.period)} · ${sub}` : sub)),
-    arrow(1, 'Следующий период', ICONS.right, canNext(entry.period, today)), entry.cat ? null : helpButton('cats'));
+  // R2: общая шапка месяца (js/monthnav.js); имя вкладки — над заголовком, у подкатегорий — имя категории
+  return monthNav({ title: entry.cat ? upper(entry.title) : periodTitle(entry.period), kicker: entry.cat ? '' : 'Категории',
+    sub: entry.cat ? `${periodTitle(entry.period)} · ${sub}` : sub, word: 'период', canNext: canNext(entry.period, nav.today()),
+    help: entry.cat ? null : 'cats', step: (dir) => movePeriod(entry, nav, shiftPeriod(entry.period, dir)) });
 }
 
 function chips(entry, nav) {

@@ -16,22 +16,17 @@ import { limitBar } from './limitrow.js';
 import { arm, undoOf } from './undo.js';
 import { searchBits, searchKey } from './recent.js';
 import { pinToggle } from './pins.js';
+import { monthNav, stepKey, TITLE } from './monthnav.js';
 
 // фаза 15: ключи фокуса (js/a11y.js). Заголовок открытого экрана и лист принимают фокус скриптом; стрелка «вперёд»
 // неактивна у текущего месяца — фокус на «назад»
-export const TITLE = { 'data-focus': 'title', tabindex: '-1' };
+export { TITLE, stepKey };
 export const DIALOG = { role: 'dialog', 'aria-modal': 'true', tabindex: '-1', 'data-focus': 'sheet' };
-export const stepKey = (dir) => (dir < 0 ? { 'data-focus': 'month:prev' } : { 'data-focus': 'month:next', 'data-focus-alt': 'month:prev' });
 
 // шапка «Здоровья»: месяц и стрелки; в снимке — один месяц, листать нечего (холст 6.1). Заголовок — с ключом title:
 // после удачного «Повторить» на экране ошибки фокус встаёт на него, а не в BODY (R-18)
 export function monthHead(v, { snapped = false, step }) {
-  const arrow = (dir, label, enabled, d) => h('button', { class: 'arrow', type: 'button', 'aria-label': label,
-    disabled: !enabled || snapped, ...stepKey(dir), on: { click: () => { tap(); step(dir); } } }, icon(d));
-  return h('header', { class: 'month' },
-    arrow(-1, 'Прошлый месяц', true, ICONS.left),
-    h('div', { class: 'month-title' }, h('h1', TITLE, v.title), h('p', { class: 'muted small' }, v.sub)),
-    arrow(1, 'Следующий месяц', v.canNext, ICONS.right), helpButton('health'));
+  return monthNav({ title: v.title, sub: v.sub, kicker: 'Здоровье', canNext: v.canNext, locked: snapped, help: 'health', step });
 }
 
 // R-22 (ревью 26.11): мелкая техническая строка («HTTP 503 · …», «сеть: TypeError …») — для диагностики Алексея;
@@ -186,10 +181,11 @@ function glyphs(text) {
 
 function dayHead(d, dayScreen = false) {
   // U3: в списке у дня одно число. Экран дня из «По дням» — ещё «без регулярных и обязательных N» словами (справка day-total)
-  const total = !d.sum ? null : h('span', { class: 'day-total' }, dayTotal(d));
+  const total = !d.sum || dayScreen ? null : h('span', { class: 'day-total' }, dayTotal(d));
   const extra = dayScreen ? dayExtra(d) : null;
   // заголовок h2 под h1 экрана: диктор переходит по дням (повтор 2 ревью p48a, находка 6; был простой текст)
-  return h('h2', { class: 'day-head muted small' }, h('span', {}, dayLabel(d.date)), total,
+  // R2: на экране дня дата и сумма дня уже в шапке — здесь дата только диктору (заголовок h2 для перехода по дням)
+  return h('h2', { class: 'day-head muted small' }, h('span', { class: dayScreen ? 'sr' : null }, dayLabel(d.date)), total,
     extra ? h('span', { class: 'day-extra' }, h('button', { type: 'button', class: 'term', 'data-help': 'day-total' }, extra.label),
       ` ${extra.value}`) : null);
 }
@@ -254,13 +250,11 @@ function head(entry, nav) {
     if (ctx.period) entry.ctx = { ...ctx, period: shiftPeriod(ctx.period, dir) };
     else entry.month = shiftMonth(entry.month, dir);
   };
-  const arrow = (dir, label, d, enabled = true) => h('button', { class: 'arrow', type: 'button', 'aria-label': label,
-    disabled: !enabled, ...stepKey(dir), on: { click: () => { tap(); shift(dir); loadOps(entry, nav); } } }, icon(d));
-  const word = ctx.period ? 'период' : 'месяц';
-  return h('section', { class: 'card pad stack' },
-    h('div', { class: 'month' }, arrow(-1, `Прошлый ${word}`, ICONS.left),
-      h('div', { class: 'month-title' }, h('h1', TITLE, v.title), h('p', { class: 'muted small' }, v.period)),
-      arrow(1, `Следующий ${word}`, ICONS.right, ctx.period ? canNext(ctx.period, today) : entry.month < today.slice(0, 7))),
+  const word = ctx.days ? 'день' : ctx.period ? 'период' : 'месяц';
+  const nextOk = ctx.period ? canNext(ctx.period, today) : entry.month < today.slice(0, 7);
+  // R2: шапка месяца или периода — общий компонент (js/monthnav.js), вне карточки; в карточке — число и полоса
+  const month = monthNav({ title: v.title, sub: v.period, word, canNext: nextOk, step: (dir) => { shift(dir); loadOps(entry, nav); } });
+  return [month, h('section', { class: 'card pad stack' },
     // этап V: число траты — без красного («+N» выигрыша — зелёным); «сверх N» — словом в чернилах предупреждения;
     // полоса — как у строки лимита
     h('div', { class: 'big' }, h('span', { class: v.tone === 'good' ? 'big-num good' : 'big-num' }, v.sum),
@@ -270,7 +264,7 @@ function head(entry, nav) {
     // на чём сумма в норме (регулярная) — второй строкой вплотную к подписи
     h('div', { class: 'stack-0' }, h('div', { class: 'muted small head-sub' }, v.sub),
       v.basis ? h('div', { class: 'muted small basis' }, v.basis) : null,
-      v.rate ? h('div', { class: 'muted small rate' }, v.rate) : null));   // R-12: разница договорного платежа с нормой
+      v.rate ? h('div', { class: 'muted small rate' }, v.rate) : null))];   // R-12: разница договорного платежа с нормой
 }
 
 function accountHead(entry, nav) {
@@ -300,7 +294,7 @@ function toolbar(entry, nav) {
   const find = (q) => { clearTimeout(entry.timer); entry.typed = q; f.q = q; loadOps(entry, nav); };
   const bits = searchBits(entry, nav, { run: (q) => { nav.focus('ops-q'); find(q); }, clear: () => { nav.focus('ops-q'); find(''); } });
   const search = h('label', { class: 'search' }, icon(ICONS.search, 18),
-    h('input', { type: 'search', id: 'ops-q', 'data-focus': 'ops-q', placeholder: 'Поиск: где, что, товар', value: entry.typed ?? f.q, enterkeyhint: 'search',
+    h('input', { type: 'search', id: 'ops-q', 'data-focus': 'ops-q', placeholder: 'Где, что, товар', value: entry.typed ?? f.q, enterkeyhint: 'search',
       'aria-label': 'Поиск по операциям',
       on: { input: (e) => {
         entry.typed = e.target.value;                 // перерисовка во время запроса не вернёт старый текст
@@ -310,17 +304,12 @@ function toolbar(entry, nav) {
       }, keydown: (e) => searchKey(e, entry, find) } }), bits.x);
   // «Фильтры» — в строке поиска: месяц, «Фильтры» и «Переводы» в один ряд не помещались (ревью, 403 px из 358)
   // заголовок экрана — для диктора (critique 12.11, P2 № 4): на экране «Операции» уже есть вкладка; у счёта h1 — его имя
-  return h('div', { class: 'toolbar' }, f.account ? null : h('h1', { class: 'sr', ...TITLE }, 'Операции'), h('div', { class: 'search-row' }, search,
-    chip('filters', 'Фильтры', false, () => { entry.sheet = true; nav.focus('sheet'); nav.render(); }, ICONS.filter), helpButton('ops')),
+  const month = monthNav({ title: monthTitle(entry.month), kicker: f.account ? '' : 'Операции', plain: !!f.account, help: f.account ? null : 'ops',
+    canNext: entry.month < nav.today().slice(0, 7), step: (dir) => { entry.month = shiftMonth(entry.month, dir); loadOps(entry, nav); } });
+  return h('div', { class: 'toolbar' }, month, h('div', { class: 'search-row' }, search,
+    chip('filters', 'Фильтры', false, () => { entry.sheet = true; nav.focus('sheet'); nav.render(); }, ICONS.filter)),
     bits.panel,
     h('div', { class: 'chips wrap' },
-      h('span', { class: 'chip-month' },
-        h('button', { type: 'button', class: 'arrow small-arrow', 'aria-label': 'Прошлый месяц', ...stepKey(-1),
-          on: { click: () => { tap(); entry.month = shiftMonth(entry.month, -1); loadOps(entry, nav); } } }, icon(ICONS.left, 18)),
-        h('span', {}, monthTitle(entry.month)),
-        h('button', { type: 'button', class: 'arrow small-arrow', 'aria-label': 'Следующий месяц', ...stepKey(1),
-          disabled: entry.month >= nav.today().slice(0, 7),
-          on: { click: () => { tap(); entry.month = shiftMonth(entry.month, 1); loadOps(entry, nav); } } }, icon(ICONS.right, 18))),
       chip('transfers', 'Переводы', f.transfers, () => { f.transfers = !f.transfers; loadOps(entry, nav); }, ICONS.transfer),
       ...active));
 }

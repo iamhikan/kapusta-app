@@ -20,7 +20,7 @@ function navOf() {
 const rent = { ref: 'a:1', date: '2026-11-11', where: 'Хозяин', what: '', kind: 'spend', cats: ['жильё'], src: 'нал Алексея',
   amount: { number: 650, currency: 'EUR' }, rsd: 76460, receipt: false, flag: false, mandatory: 'жильё' };
 const dayEntry = (day) => ({ kind: 'ops', month: '2026-11', expanded: new Set(),
-  ctx: { title: '11 ноября', days: true, period: { kind: 'custom', from: '2026-11-11', to: '2026-11-11' }, params: {} },
+  ctx: { title: '11 ноября, ср', days: true, period: { kind: 'custom', from: '2026-11-11', to: '2026-11-11' }, params: {} },
   f: { q: '', transfers: false, account: '', who: '', source: '', flag: false },
   pages: [{ from: '2026-11-11', to: '2026-11-11', count: 9, total: 107763, next: null,
     apart: ['📌 — обязательная трата: у неё своя норма; жильё и кредит РФ в «Потрачено» не идут, коммуналка\u00a0— только сверх нормы'], days: [{ date: '2026-11-11', ops: [rent], ...day }] }] });
@@ -38,30 +38,35 @@ test('R-2: «По дням» — подпись «как в „Потрачен�
   assert.equal(daysView({ ...NOV, norm: null }, 'sum').rule, null, 'месяц без нормы — правила нет');
 });
 
-test('R-2: экран дня из «По дням» — в шапке «в «Потрачено» 31 238», у дня — только сумма, без «без 🔁📌»', () => {
+test('R2: экран дня из «По дням» — крупно число клетки («в «Потрачено» 31 238»), «всего за день» — второстепенно; дата — один раз', () => {
   const v = headView({ title: '11 ноября', days: true, month: '2026-11', period: { kind: 'custom', from: '2026-11-11', to: '2026-11-11' },
     to: '2026-11-11' }, { total: 107763, count: 9, days: [{ date: '2026-11-11', sum: 107763, plain: 31238, spent: 31238 }] });
-  assert.equal(v.sum, sp('107 763'));
-  assert.equal(v.sub, sp('в «Потрачено» 31 238 · 9 записей · 11 ноября'));
+  assert.equal(v.sum, sp('31 238'));
+  assert.equal(v.note, 'в «Потрачено»');
+  assert.equal(v.sub, sp('всего за день 107 763 · 9 записей'));
+  assert.equal(v.period, 'Ноябрь 2026', 'дата дня — в заголовке, подпись — месяц');
   // прежний сервер без spent — без этой части
   const old = headView({ title: '11 ноября', days: true, month: '2026-11', period: { kind: 'custom', from: '2026-11-11', to: '2026-11-11' },
     to: '2026-11-11' }, { total: 107763, count: 9, days: [{ date: '2026-11-11', sum: 107763, plain: 31238 }] });
-  assert.equal(old.sub, '9 записей · 11 ноября');
+  assert.equal(old.sub, '9 записей');
+  assert.equal(old.sum, sp('107 763'));
   const screen = opsScreen(dayEntry({ sum: 107763, plain: 31238, spent: 21828 }), navOf());
   const head = one(screen, 'day-head');
   // U3: вторая сумма — только на экране дня и словами, не значками; в пояснении «без 🔁📌» нет
-  assert.equal(flat(eye(head)), '11 ноября, ср107 763без регулярных и обязательных 31 238');
+  assert.equal(flat(eye(head)), 'без регулярных и обязательных 31 238', 'дата и сумма дня — в шапке, не повторяются');
+  assert.match(flat(all(head, 'sr').map((e) => e.kids.join('')).join('')), /11 ноября, ср/, 'диктор слышит день');
   const hook = one(head, 'term');
   assert.equal(hook.getAttribute('data-help'), 'day-total');
   assert.equal(hook.tag, 'button');
   assert.doesNotMatch(eye(screen), /без\s🔁📌/, 'значками — нет (\s — и неразрывный пробел)');
-  assert.match(eye(screen), new RegExp(sp('в «Потрачено» 21 828')));
+  assert.match(eye(screen), new RegExp(sp('21 828')));
+  assert.equal((eye(screen).match(/11 ноября/g) || []).length, 1, 'дата — один раз, в заголовке экрана');
 });
 
 test('R-2: клетка «По дням» открывает экран дня с правилом «как в „Потрачено“»', async () => {
   const { daysScreenCellCtx } = await import('../js/more.js');
   const ctx = daysScreenCellCtx({ date: '2026-11-11', aria: '11 ноября: 31 238 RSD' }, false);
-  assert.deepEqual([ctx.title, ctx.days, ctx.period], ['11 ноября', true, { kind: 'custom', from: '2026-11-11', to: '2026-11-11' }]);
+  assert.deepEqual([ctx.title, ctx.days, ctx.period], ['11 ноября, ср', true, { kind: 'custom', from: '2026-11-11', to: '2026-11-11' }]);
 });
 
 test('R-2, R-3: на экране дня у строки — категория и значок после неё, как в «Операциях» (в категории, лимите, регулярной — без категории)', () => {

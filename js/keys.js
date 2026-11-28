@@ -45,6 +45,12 @@ export function stepEntry(top, dir, d) {
     d.movePeriod(top, dir);
     return periodTitle(next);
   }
+  if (top.kind === 'budget') {
+    if (dir > 0 && top.month >= now) return null;
+    top.month = shiftMonth(top.month, dir);
+    d.loadMore(top);
+    return monthTitle(top.month);
+  }
   if (top.kind === 'ops' && !(top.ctx && top.ctx.period)) {
     if (dir > 0 && top.month >= now) return null;
     top.month = shiftMonth(top.month, dir);

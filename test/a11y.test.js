@@ -490,7 +490,9 @@ const find = (root, fn) => { const out = []; walk(root, (e) => { if (fn(e)) out.
 
 test('«Операции»: у экрана есть заголовок h1 — диктор находит экран по заголовкам; у счёта заголовок — его имя', () => {
   const { root } = opsSetup();
-  assert.deepEqual(find(root, (e) => e.tag === 'h1').map((e) => e.textContent), ['Операции']);
+  // R2: заголовок — месяц общей шапки, имя вкладки «Операции» — над ним, видимое
+  assert.deepEqual(find(root, (e) => e.tag === 'h1').map((e) => e.textContent), ['Ноябрь 2026']);
+  assert.deepEqual(find(root, (e) => e.classes.includes('month-kicker')).map((e) => e.textContent), ['Операции']);
   const acc = { ...newOps('2026-11'), pages: [{ days: [], total: 0, count: 0, next: null }] };
   acc.f.account = 'Assets:Family:Cash:Aleksey';
   const tree = opsScreen(acc, { ...nav, accounts: () => [['нал Алексея', 'Assets:Family:Cash:Aleksey']] });
@@ -588,7 +590,7 @@ test('R-18: заголовки экрана ошибки, месяца «Здо�
     byKey(monthHead(view(NOW), { step() {} }), 'title'),
     byKey(root, 'title'),
   ];
-  assert.deepEqual(titles.map((t) => t && t.textContent), ['Капуста не отвечает', 'Ноябрь 2026', 'Операции']);
+  assert.deepEqual(titles.map((t) => t && t.textContent), ['Капуста не отвечает', 'Ноябрь 2026', 'Ноябрь 2026']);
   for (const t of titles) assert.equal(t.getAttribute('tabindex'), '-1');
 });
 

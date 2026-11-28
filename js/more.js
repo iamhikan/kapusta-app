@@ -7,6 +7,9 @@ import { healthPath } from './api.js';
 import { budgetView } from './budget.js';
 import { daysView } from './days.js';
 import { failBody, newOps, TITLE } from './screens.js';
+import { monthNav } from './monthnav.js';
+import { shiftMonth } from './health.js';
+import { dayLabel, monthTitle } from './ops.js';
 import { limitRow, term, words } from './limitrow.js';
 
 const PATHS = {
@@ -46,6 +49,10 @@ export async function loadMore(entry, nav) {
 const open = (nav, entry) => { tap(); nav.push(entry); };
 const head = (title, sub) => h('header', { class: 'month solo' }, h('div', { class: 'month-title' }, h('h1', TITLE, title),
   sub ? h('p', { class: 'muted small' }, sub) : null));
+// R2: «Бюджет» — та же шапка месяца, что на других экранах (стрелки, ключи ← →, свайп); sub — подпись данных, если они есть
+const budgetHead = (entry, nav, title, sub) => monthNav({ title: title || `Бюджет · ${monthTitle(entry.month)}`, sub, word: 'месяц',
+  canNext: entry.month < (nav.today ? nav.today() : '9999-12').slice(0, 7),
+  step: (dir) => { entry.month = shiftMonth(entry.month, dir); loadMore(entry, nav); } });
 const busy = () => h('div', { class: 'stack', 'aria-busy': 'true', 'aria-label': 'Загрузка' },
   h('section', { class: 'card', style: { height: '200px' } }), h('section', { class: 'card', style: { height: '160px' } }));
 
@@ -98,7 +105,7 @@ function basketBody(entry, nav) {
 function budgetBody(entry, nav) {
   const v = budgetView(entry.data, nav.health ? nav.health(entry.month) : null);
   if (v.empty) {   // месяц без курса (решение 81): ни долей дохода, ни «Денег на месяц», ни лимитов
-    return [head(v.title, v.sub), h('div', { class: 'empty' }, h('h2', {}, v.empty.title), h('p', { class: 'muted small' }, v.empty.text))];
+    return [budgetHead(entry, nav, v.title, v.sub), h('div', { class: 'empty' }, h('h2', {}, v.empty.title), h('p', { class: 'muted small' }, v.empty.text))];
   }
   const row = (name, sum, note, cls = '') => h('div', { class: `line ${cls}` },
     h('span', { class: 'grow' }, h('span', {}, name), note ? h('span', { class: 'muted small' }, note) : null),
@@ -137,7 +144,7 @@ function budgetBody(entry, nav) {
     v.norm.parts ? h('p', { class: 'budget-parts small' }, ...words(v.norm.parts)) : null,
     income ? [h('div', { class: 'sep' }), ...income] : null)
     : income ? h('section', { class: 'card pad stack budget-head' }, ...income) : null;
-  return [head(v.title, v.sub), top,
+  return [budgetHead(entry, nav, v.title, v.sub), top,
     v.plan ? planCard(v.plan) : null,
     // значок группы (📌, 🔁) — как метка в «Операциях», диктору не читается
     ...v.groups.map((g) => [h('div', { class: 'section-head' },
@@ -183,7 +190,7 @@ function daysBody(entry, nav) {
 
 // экран дня из клетки «По дням» (R-2, решение 98): операции дня, в шапке — «в «Потрачено» N», то же число, что клетка
 export function daysScreenCellCtx(c, scale) {
-  return { title: c.aria.split(':')[0], days: true, period: { kind: 'custom', from: c.date, to: c.date },
+  return { title: dayLabel(c.date), days: true, period: { kind: 'custom', from: c.date, to: c.date },
     params: scale ? { scale: true } : {} };
 }
 
@@ -224,9 +231,9 @@ export function moreScreen(entry, nav) {
   if (entry.missing) {
     body = h('div', { class: 'empty' }, h('h2', {}, 'Истории цены нет'), h('p', { class: 'muted small' }, 'Такой позиции нет в архиве покупок.'));
   } else if (entry.kind !== 'hidden' && entry.error && !entry.data) {
-    body = failBody(entry.kind, entry, nav, () => loadMore(entry, nav));
+    body = [entry.kind === 'budget' ? budgetHead(entry, nav) : null, failBody(entry.kind, entry, nav, () => loadMore(entry, nav))];
   } else if (entry.kind !== 'hidden' && !entry.data) {
-    body = busy();
+    body = [entry.kind === 'budget' ? budgetHead(entry, nav) : null, busy()];
   } else {
     body = BODIES[entry.kind](entry, nav);
   }

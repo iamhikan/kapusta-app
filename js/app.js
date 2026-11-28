@@ -391,7 +391,7 @@ if (!tg || !tg.initData) {
   bindKeys(document, { top: () => stack[stack.length - 1], help: (topic) => openHelp(topic, null),
     say: (text) => { document.getElementById('say').textContent = text; },
     step: (dir) => stepEntry(stack[stack.length - 1], dir, { today, month, snapped: !!(snap && !cache.has(month)), load, nav,
-      movePeriod: (e, d) => movePeriod(e, nav, shiftPeriod(e.period, d)) }) });
+      movePeriod: (e, d) => movePeriod(e, nav, shiftPeriod(e.period, d)), loadMore: (e) => loadMore(e, nav) }) });
   document.addEventListener('keydown', (e) => {
     // Escape закрывает лист, как «Назад» (фаза 15); в поле поиска с текстом Escape сначала очищает поле
     if (e.key !== 'Escape' || !escapes(stack)) return;

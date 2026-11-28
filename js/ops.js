@@ -282,7 +282,8 @@ export function headView(ctx, body) {
   const loss = !!ctx.fx && lim != null && !ctx.note && body.total > 0;
   // экран дня из «По дням» (R-2): то же число, что клетка, — «как в „Потрачено“» (spent fin); прежний сервер — без него
   const day = ctx.days && body.days && body.days[0];
-  const spent = day && day.spent != null ? `в «Потрачено» ${fmt(day.spent)}` : '';
+  // R2: крупно — число клетки («в «Потрачено»»), «всего за день» — второстепенно; дата дня — в заголовке, не в подписи
+  const spent = day && day.spent != null ? day.spent : null;
   // R-12 (решение 98, ответ 5): жильё и кредит РФ — платёж в валюте договора и «✓ оплачено 11 ноября» («ждёт оплаты»),
   // без полосы: договорный платёж — не лимит. Динары и сумма в норме по курсу 1-го — строкой ниже, разница — своей
   // строкой (rate): в «Потрачено» не идёт. deal — dealOf (regular.js); fin до p46a — шапка «сверх N», как была
@@ -294,8 +295,13 @@ export function headView(ctx, body) {
         body.count ? nb(records(body.count)) : '', days].filter(Boolean).join(' · '),
       basis: ctx.basis ? `сумма в норме — ${ctx.basis}` : '', rate: d.rate };
   }
+  if (spent != null) {
+    return { title: ctx.title, period: monthTitle(ctx.month), sum: fmt(spent), note: 'в «Потрачено»', tone: '', fill: null, bar: null,
+      sub: [Math.round(body.total) !== Math.round(spent) ? `всего за день ${fmt(body.total)}` : '', records(body.count)].filter(Boolean).join(' · '),
+      basis: '' };
+  }
   return {
-    title: ctx.title, period: ctx.period ? periodTitle(ctx.period) : monthTitle(ctx.month),
+    title: ctx.title, period: ctx.days ? monthTitle(ctx.month) : ctx.period ? periodTitle(ctx.period) : monthTitle(ctx.month),
     sum: back ? `+${fmt(-body.total)}` : fmt(loss ? -body.total : body.total),
     note: back ? (ctx.fx ? 'выигрыш на обмене' : 'вернули больше, чем потратили')
       : loss ? `потеря на обмене${over ? `, сверх ${fmt(body.total - lim)}` : ''}`
@@ -308,7 +314,7 @@ export function headView(ctx, body) {
     bar: lim == null || back ? null : over ? { fill: Math.max(0, lim) / body.total, limitAt: Math.max(0, lim) / body.total,
       color: bad ? 'var(--over)' : 'var(--muted)' }
       : { fill: lim > 0 ? Math.max(0, Math.min(1, body.total / lim)) : 1, limitAt: null, color: 'var(--bar-used)' },
-    sub: [spent, lim == null ? '' : word, records(body.count), days].filter(Boolean).join(' · '),
+    sub: [lim == null ? '' : word, records(body.count), ctx.days ? '' : days].filter(Boolean).join(' · '),
     basis: lim != null && ctx.basis ? `сумма в норме — ${ctx.basis}` : '',
   };
 }
