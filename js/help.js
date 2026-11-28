@@ -135,16 +135,28 @@ export const matches = (t, q) => !q.trim() || norm(`${t.q} ${t.a}`).includes(nor
 const toggled = new Map();
 const CHEVRON = 'M6 9l6 6 6-6';
 
-const card = (t, cls, key, extra = {}, level = 'h4') => h('section', { class: cls, ...extra },
-  h(level, { tabindex: '-1', 'data-focus': key }, say(t.q)), h('p', {}, say(t.a)),
-  t.do ? h('p', { class: 'help-do' }, h('strong', {}, 'Что делать:'), ` ${t.do}`) : null);
+// P5 (повтор ревью, помощь): экран, названный в «Что делать» («Категории», «Операции», «Бюджет»), — ссылка: закрывает
+// лист и открывает экран (go из app.js). Нет go — обычный текст
+export const SCREEN_LINKS = { Категории: 'cats', Операции: 'ops', Бюджет: 'budget' };
+function doLine(text, go) {
+  if (!go) return [` ${text}`];
+  return [' ', ...text.split(/(«(?:Категории|Операции|Бюджет)»)/).map((p) => {
+    const name = p.replace(/[«»]/g, '');
+    return SCREEN_LINKS[name] && p !== name ? h('button', { type: 'button', class: 'link help-go', 'data-focus': `help-go:${SCREEN_LINKS[name]}`,
+      on: { click: () => go(SCREEN_LINKS[name]) } }, p) : p;
+  })];
+}
 
-export function helpSheet({ family, topic, q = '', close, query }) {
+const card = (t, cls, key, extra = {}, level = 'h4', go = null) => h('section', { class: cls, ...extra },
+  h(level, { tabindex: '-1', 'data-focus': key }, say(t.q)), h('p', {}, say(t.a)),
+  t.do ? h('p', { class: 'help-do' }, h('strong', {}, 'Что делать:'), ...doLine(t.do, go)) : null);
+
+export function helpSheet({ family, topic, q = '', close, query, go = null }) {
   const topics = topicsFor({ family });
   const screenOf = topic && topic.startsWith('screen:') ? topic.slice(7) : null;
   const picked = topic && !screenOf ? topics.find((t) => t.id === topic) : null;
-  const pick = picked ? card(picked, 'help-item help-pick', 'help-pick', { 'data-help-pick': picked.id, 'aria-current': 'true' }, 'h3') : null;
-  const items = topics.map((t) => ({ t, el: card(t, 'help-item', `help-q:${t.id}`, { 'data-help-item': t.id }) }));
+  const pick = picked ? card(picked, 'help-item help-pick', 'help-pick', { 'data-help-pick': picked.id, 'aria-current': 'true' }, 'h3', go) : null;
+  const items = topics.map((t) => ({ t, el: card(t, 'help-item', `help-q:${t.id}`, { 'data-help-item': t.id }, 'h4', go) }));
   const groups = GROUPS.map((g) => ({ g, items: items.filter((i) => i.t.group === g.id), el: null })).filter((x) => x.items.length);
   const initial = (id) => (toggled.has(id) ? toggled.get(id) : id === screenOf);
   for (const x of groups) {

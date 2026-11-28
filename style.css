@@ -864,3 +864,5 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .detail-more > .step, .detail-more > .tech { display: block; overflow-wrap: anywhere; }
 /* ответ на тему: тёмная подложка снижала контраст серого текста (4,24 при норме 4,5) — текст цветом основного */
 .help-item.help-pick p { color: var(--fg); }
+/* P5: экран в «Что делать» справки — ссылка в тексте ответа */
+.help-do .help-go { display: inline; min-height: 0; padding: 0; font: inherit; text-align: left; }

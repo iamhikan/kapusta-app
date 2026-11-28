@@ -82,3 +82,26 @@ test('P5: правило «платёж больше обычного» — од
     assert.match(topicsFor({ family: false }).find((t) => t.id === id).a, /Платёж больше обычного: в траты месяца идёт только то, на сколько он больше/, id);
   }
 });
+
+// ——— находка 7: в «Что делать» названный экран — ссылка: закрывает лист и открывает экран ———
+import { helpSheet } from '../js/help.js';
+
+test('P5: «Что делать» — «Категории» ссылкой: лист закрывается, экран открывается', () => {
+  const went = [];
+  const sheet = helpSheet({ family: false, topic: 'zone-over', q: '', close() {}, query() {}, go: (s) => went.push(s) });
+  const links = all(sheet, 'help-go').filter((b) => all(b, 'help-go').length === 0 || true);
+  const item = all(sheet, 'help-pick')[0];
+  const link = all(item, 'help-go')[0];
+  assert.ok(link, 'ссылка есть в выделенном ответе');
+  assert.equal(link.tag, 'button');
+  assert.equal(text(link), '«Категории»');
+  link.handlers.click({ target: link, currentTarget: link });
+  assert.deepEqual(went, ['cats']);
+  assert.ok(links.length >= 1);
+});
+
+test('P5: без go (старый вызов) «Что делать» — обычный текст', () => {
+  const sheet = helpSheet({ family: false, topic: 'zone-over', q: '', close() {}, query() {} });
+  assert.equal(all(sheet, 'help-go').length, 0);
+  assert.match(text(all(sheet, 'help-pick')[0]), /откройте «Категории»/);
+});

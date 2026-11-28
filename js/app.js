@@ -284,7 +284,18 @@ function render() {
 
 function helpNode(top) {
   return top.help ? helpSheet({ family: nav.family(), topic: top.help.topic, q: top.help.q, close: () => back(),
-    query: (q) => { top.help.q = q; } }) : null;
+    query: (q) => { top.help.q = q; }, go: goScreen }) : null;
+}
+
+// P5: ссылка в «Что делать» справки — закрыть лист и открыть названный экран; фокус — на его заголовок
+function goScreen(screen) {
+  const top = stack[stack.length - 1];
+  top.help = null;
+  if (screen === 'budget') {
+    switchTab('health');
+    if (cache.has(month)) nav.push({ kind: 'budget', month });
+  } else switchTab(screen);
+  paint.focus('title');
 }
 
 function openHelp(topic, from) {
