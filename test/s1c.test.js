@@ -1,6 +1,6 @@
 // Этап S1 (третий круг ревью ui2, 28.11.2026, P3 язык): «Если не пройдёт, скажите Алексею» видел и сам Алексей, а
 // причина сети звучала как «сеть: TypeError: Failed to fetch». Стало: просьба сказать Алексею — только Ангелине; Алексею —
-// его шаг и техническая строка; кто смотрит, неизвестно (первое открытие) — шаг без адресата. Причина сети — словами
+// его шаг и техническая строка; кто смотрит, неизвестно (первое открытие) — мелкой строки нет. Причина сети — словами
 // человека, техническое — в скобках.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,15 +15,15 @@ const text = (el) => flat(seen(el));
 
 // ——— 6. Ошибки: «скажите Алексею» — только Ангелине; сеть — словами ———
 
-test('S1: «скажите Алексею» — только Ангелине; Алексею — его шаг и техническая строка; вид неизвестен — без адресата', () => {
+test('S1: «скажите Алексею» — только Ангелине; Алексею — его шаг и техническая строка; вид неизвестен — без мелкой строки', () => {
   const s = screen('fault', 'HTTP 503 · ledger не грузится');
   const detail = (family) => one(problemScreen(s, { retry() {}, close() {}, family }), 'detail');
   assert.equal(text(detail(familyWords('family'))), 'Если не пройдёт, скажите Алексею.');
   const mine = detail(familyWords('all'));
   assert.equal(text(one(mine, 'step')), 'Если не пройдёт, проверьте fin serve на Маке.');
   assert.equal(text(one(mine, 'tech')), 'HTTP 503 · ledger не грузится');
-  assert.equal(text(detail(familyWords(null))), 'Если не пройдёт, попробуйте через несколько минут.');
-  assert.doesNotMatch(text(detail(familyWords(null))), /Алексе|HTTP/);
+  // вид неизвестен: «попробуйте ещё раз через минуту» уже сказано текстом экрана — мелкой строки нет
+  assert.equal(text(detail(familyWords(null))), '');
   // справка при неизвестном виде — как Ангелине: темы о доходе не показываются
   assert.ok(!topicsFor({ family: familyWords(null) }).some((t) => t.id === 'income'));
 });

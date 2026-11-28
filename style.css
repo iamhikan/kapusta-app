@@ -785,7 +785,9 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .month-more > p:last-of-type { margin-bottom: var(--space-2); }
 .month-more .curve-body { padding: 0 0 var(--space-3); }
 /* лимиты в пределах — коротким списком: подпись списка, строка 44 px — имя и сколько ещё можно, шеврон */
+/* линия над подписью — рамкой с отступом слева, как у строк (не градиентом: детектор читал текст поверх градиента) */
 .within-head { padding: var(--space-3) var(--row-x) var(--space-1); }
+.list > .within-head { margin-left: var(--row-x); padding-left: 0; background-image: none; border-top-color: var(--line); }
 .list > .within-head + .limit-mini { background-image: none; }
 .limit-mini { width: 100%; display: flex; align-items: center; gap: var(--space-3); min-height: 44px;
   padding: var(--space-2) var(--row-x); text-align: left; }

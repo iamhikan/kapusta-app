@@ -179,8 +179,8 @@ test('R-22: карточка без Мака — «Операция приход
 // S9C (остаток R-22, находка 2 повтора 26.11): при первом открытии ответа «Здоровья» ещё нет — вид зрителя страница
 // берёт из CloudStorage (ключ view, его кладёт каждый удачный ответ). Вида нет нигде — слова для семьи: техническая
 // строка — только тому, про кого известно, что он Алексей (view all). На экране ошибки «Здоровья» — вкладки
-// S1 (ревью ui2, P3): вида нет — «скажите Алексею» не пишем (это может быть сам Алексей): шаг без адресата
-test('S9C: первое открытие, ошибка «Здоровья» — вид из CloudStorage; вида нет — шаг без адресата, у Алексея — техническая строка', async () => {
+// S1 (ревью ui2, P3): вида нет — «скажите Алексею» не пишем (это может быть сам Алексей) и технической строки нет
+test('S9C: первое открытие, ошибка «Здоровья» — вид из CloudStorage; вида нет — мелкой строки нет, у Алексея — техническая строка', async () => {
   const { problemScreen } = await import('../js/screens.js');
   const { screen } = await import('../js/api.js');
   const { familyWords, keepView, viewOf } = await import('../js/snapshot.js');
@@ -190,7 +190,7 @@ test('S9C: первое открытие, ошибка «Здоровья» — 
   const detail = async (kind, why) => seen(one(problemScreen(screen(kind, why), { retry() {}, close() {},
     family: familyWords(await viewOf(cs)) }), 'detail'));
   for (const [kind, why] of [['fault', 'HTTP 503 · ledger не грузится'], ['down', 'запрос не дошёл до Мака (Load failed) · mac.ts.net']]) {
-    assert.equal(await detail(kind, why), 'Если не пройдёт, попробуйте через несколько минут.', `вида нет: ${kind}`);
+    assert.equal(await detail(kind, why), '', `вида нет: ${kind}`);
     await keepView(cs, 'family');
     assert.equal(await detail(kind, why), 'Если не пройдёт, скажите Алексею.', `Ангелина: ${kind}`);
     await keepView(cs, 'all');

@@ -32,12 +32,12 @@ export function monthHead(v, { snapped = false, step }) {
 
 // R-22 (ревью 26.11): мелкая техническая строка («HTTP 503 · …», «запрос не дошёл до Мака …») — для диагностики
 // Алексея; Ангелине (вид family) вместо неё — действие. S1 (ревью ui2, P3): «скажите Алексею» — только Ангелине; Алексею —
-// его шаг и техническая строка; вид неизвестен (familyWords → 'unknown', первое открытие) — шаг без адресата
+// его шаг и техническая строка; вид неизвестен (familyWords → 'unknown', первое открытие) — ничего: «Попробуйте ещё
+// раз через минуту» уже сказано текстом экрана
 export const ASK = 'Если не пройдёт, скажите Алексею.';
 export const MINE = 'Если не пройдёт, проверьте fin serve на Маке.';
-export const LATER = 'Если не пройдёт, попробуйте через несколько минут.';
 const detailFor = (detail, family) => (!detail ? detail : family === true ? ASK : family
-  ? LATER : [h('span', { class: 'step' }, MINE), h('span', { class: 'tech' }, detail)]);
+  ? null : [h('span', { class: 'step' }, MINE), h('span', { class: 'tech' }, detail)]);
 const isFamily = (nav) => (nav && nav.family ? nav.family() : false);
 
 // М2 на весь экран: вход, «Здоровье» без ответа. У отказа fin его слова — текст экрана (s.text), мелким шрифтом — только

@@ -153,7 +153,7 @@ test('S9C: вид зрителя — ключ view в CloudStorage; ключа �
   assert.equal(await viewOf(cloud({ view: 'root' })), null, 'чужое слово не читаем');
   assert.equal(await viewOf(cloud({ [key('2026-10')]: pack({ ...NOW, month: '2026-10', view: 'all' }) })), 'all', 'из снимка');
   assert.equal(await viewOf({ getItem() { throw new Error('not supported'); }, getKeys() { throw new Error('x'); } }), null);
-  // S1: вида нет — не «семья» и не Алексей: справка — как семье (истина), ошибка — без адресата (js/screens.js)
+  // S1: вида нет — не «семья» и не Алексей: справка — как семье (истина), ошибка — без мелкой строки (js/screens.js)
   assert.deepEqual([null, 'family', 'all'].map(familyWords), ['unknown', true, false]);
   assert.ok(familyWords(null), 'вида нет — справка как семье');
 });
