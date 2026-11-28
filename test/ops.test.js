@@ -51,7 +51,7 @@ test('трата: где, метки, категории и откуда; сум
   assert.equal(r.where, 'Lidl');
   assert.deepEqual(r.marks, ['чек']);
   assert.equal(r.sub, 'супермаркеты, алкоголь · Freedom');
-  assert.equal(r.amount, sp('1 500,50 RSD'));
+  assert.equal(r.amount, sp('1 501 RSD'));
   assert.equal(r.amountSub, '');
   assert.equal(r.gray, false);
   assert.equal(r.ref, 'sms:1');
@@ -61,7 +61,7 @@ test('трата в валюте — валюта операции и RSD; «!»
   const r = opRow({ ...LIDL, receipt: false, flag: true, secret: true, amount: { number: 30, currency: 'EUR' },
     rsd: 3516 });
   assert.equal(r.amount, '30 €');
-  assert.equal(r.amountSub, sp('3 516 RSD'));
+  assert.equal(r.amountSub, sp('≈ 3 516 RSD'));
   assert.deepEqual(r.marks, ['!', 'секрет']);
 });
 
@@ -83,7 +83,7 @@ test('итог дня в списке — одно число; вторая су
 test('доля в категории — «из платежа» всей операции (решение 23, R-16); найденная позиция чека — подписью', () => {
   const r = opRow({ ...LIDL, rsd: 400, total: 1500.5, hit: 'сыр твёрдый: SIR — 300' });
   assert.equal(r.amount, '400 RSD');
-  assert.equal(r.amountSub, sp('из платежа 1 500,50'));   // R-16: в шапке «из» — из нормы, в строке — из платежа
+  assert.equal(r.amountSub, sp('из платежа 1 501'));   // R-16: в шапке «из» — из нормы, в строке — из платежа
   assert.equal(r.note, 'сыр твёрдый: SIR — 300');
 });
 
@@ -113,7 +113,7 @@ test('приход на счёт без «откуда» (начальный о�
       { name: 'Freedom', number: 5098.86, currency: 'RSD' }] });
   assert.equal(r.gray, true);
   assert.equal(r.sub, '→ Freedom');                                    // R-26: было «на Freedom», «на карта ALTA, динары»
-  assert.equal(r.amount, sp('10 814,40 RSD'));
+  assert.equal(r.amount, sp('10 814 RSD'));
   assert.equal(r.amountSub, '');
 });
 
@@ -289,7 +289,7 @@ test('«Ещё в …» — сумма как в списке «Операций
       opening: 'start', receipt: false, flag: false, legs: [{ name: 'Walt', number: 20, currency: 'USDT' }] },
     { ...LIDL, ref: 'sms:0', date: '2026-11-03', rsd: 900 }] });
   assert.deepEqual(c.similar.map((s) => [s.ref, s.label, s.value, s.sub]), [
-    ['walt:2', '6 ноября, пт', sp('+1 000 USDT'), sp('104 500 RSD')],
+    ['walt:2', '6 ноября, пт', sp('+1 000 USDT'), sp('≈ 104 500 RSD')],
     ['walt:1', '2 ноября, пн', '20 USDT', sp('≈ 2 091 RSD')],   // начальный остаток — в валюте счёта (решение 73)
     ['sms:0', '3 ноября, вт', '900 RSD', '']]);
 });
@@ -346,7 +346,7 @@ test('начальный остаток в одной валюте — в вал
   assert.deepEqual([debt.sub, debt.amount, debt.amountSub], ['кредит', sp('5 000 ₽'), sp('≈ 6 500 RSD')]);
   // динары — без «≈»; курса нет (rsd 0) — только валюта, без «≈ 0 RSD»
   const rsd = opRow({ ...START, rsd: 700.5, legs: [{ name: 'карта, динары', number: 700.5, currency: 'RSD' }] });
-  assert.deepEqual([rsd.amount, rsd.amountSub], ['700,50 RSD', '']);
+  assert.deepEqual([rsd.amount, rsd.amountSub], ['701 RSD', '']);
   const norate = opRow({ ...START, rsd: 0 });
   assert.deepEqual([norate.amount, norate.amountSub], [sp('1 234,50 €'), '']);
 });

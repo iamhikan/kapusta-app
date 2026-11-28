@@ -60,3 +60,38 @@ test('R2: «По месяцам» — месяц, который ещё идёт
   assert.equal(cols[1].attrs.fill, undefined);
   assert.match(v.legend, /Контур — месяц ещё идёт/);
 });
+
+// ——— числа: в списках целые динары, в карточке операции — точная сумма ———
+import { cardView, dayExtra, dayTotal, opRow } from '../js/ops.js';
+const sp = (s) => s.replace(/(\d) (\d{3})/g, '$1 $2');
+const spend = (rsd, extra = {}) => ({ ref: 'a:1', date: '2026-11-11', where: 'Lidl', what: '', kind: 'spend', cats: ['продукты'], src: 'нал Алексея',
+  amount: { number: rsd, currency: 'RSD' }, rsd, receipt: false, flag: false, ...extra });
+
+test('R2: в списке сумма траты — целые динары (664,68 → 665); в карточке операции — точно, с копейками', () => {
+  const r = opRow(spend(664.68));
+  assert.equal(r.amount, '665 RSD');
+  assert.equal(opRow(spend(500)).amount, '500 RSD');
+  assert.equal(opRow(spend(664.68), { exact: true }).amount, '664,68 RSD');
+  assert.equal(cardView(spend(664.68)).row.amount, '664,68 RSD');
+  assert.equal(opRow(spend(0.29)).amount, '0 RSD');
+});
+
+test('R2: валюта — «400 €», эквивалент в динарах второй строкой целыми и с «≈»; дробная валюта — как есть', () => {
+  const r = opRow(spend(47052.88, { amount: { number: 400, currency: 'EUR' } }));
+  assert.equal(r.amount, '400 €');
+  assert.equal(r.amountSub, sp('≈ 47 053 RSD'));
+  assert.equal(opRow(spend(1000, { amount: { number: 8.5, currency: 'EUR' } })).amount, '8,50 €');
+});
+
+test('R2: итог дня и вторая сумма дня — целыми динарами', () => {
+  assert.equal(dayTotal({ sum: 1234.56 }), sp('1 235'));
+  assert.equal(dayExtra({ sum: 2000.4, plain: 1500.5 }).value, sp('1 501'));
+});
+
+test('R2: доход и перевод в списке — целые динары', () => {
+  const inc = opRow({ ...spend(100.4), kind: 'income', amount: { number: 100.4, currency: 'RSD' } });
+  assert.equal(inc.amount, '+100 RSD');
+  const tr = opRow({ ref: 't:1', kind: 'transfer', where: 'Перелив', date: '2026-11-11', rsd: 2000.5, legs: [
+    { name: 'нал Алексея', number: -2000.5, currency: 'RSD' }, { name: 'нал Ангелины', number: 2000.5, currency: 'RSD' }] });
+  assert.equal(tr.amount, sp('2 001 RSD'));
+});

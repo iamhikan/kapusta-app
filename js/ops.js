@@ -52,18 +52,22 @@ export function money(n) {
   return `${sign}${whole}${cents ? `,${String(cents).padStart(2, '0')}` : ''}`;
 }
 
+// R2: в списках — целые динары (664,68 → 665), «−0» не бывает; точная сумма с копейками — только в карточке операции
+export const whole = (n) => (Math.round(Math.abs(n)) ? fmt(n) : '0');
+const wholeFull = (number, currency) => (currency === 'RSD' ? `${whole(number)} RSD` : full(number, currency));
+
 // итог дня «Операций»: траты дня; есть регулярные или обязательные — и траты без них (plain, Алексей 26.11.2026).
 // Экран «Обмен валюты» (fx): день — выигрыш или потеря, как строки обмена (повтор 2 ревью p48a, находка 1: было
 // «25 ноября −3 888» над строками «выигрыш на обмене +346», «+3 542»)
 export function dayTotal(d) {
   if (!d.sum) return '';
-  if (d.fx) return d.sum < 0 ? `выигрыш\u00a0+${money(-d.sum)}` : `потеря\u00a0${money(-d.sum)}`;
-  return money(d.sum);   // U3: в списке у дня одно число; «без регулярных и обязательных» — только на экране дня (dayExtra)
+  if (d.fx) return d.sum < 0 ? `выигрыш\u00a0+${whole(-d.sum)}` : `потеря\u00a0${whole(-d.sum)}`;
+  return whole(d.sum);   // U3: в списке у дня одно число; «без регулярных и обязательных» — только на экране дня (dayExtra)
 }
 
 // экран дня (из «По дням»): вторая сумма словами, не значками — траты дня совсем без регулярных и обязательных
 export function dayExtra(d) {
-  return d.sum && d.plain != null && d.plain !== d.sum ? { label: 'без регулярных и обязательных', value: money(d.plain) } : null;
+  return d.sum && d.plain != null && d.plain !== d.sum ? { label: 'без регулярных и обязательных', value: whole(d.plain) } : null;
 }
 
 // R-4, R-8 (ревью 26.11): что значат 🔁 и 📌 — строками чата (apart сервера, names.APART_NOTE fin), «без 🔁📌» — если у
@@ -88,6 +92,7 @@ export function marksNote(pages) {
 
 const cur = (number, currency) => `${money(number)}${currency in SYMBOL ? SYMBOL[currency] : ` ${currency}`}`;
 const full = (number, currency) => cur(number, currency) + (currency === 'RSD' ? ' RSD' : '');
+const [exactFull, exactMoney] = [full, money];
 
 export function plural(n, [one, few, many]) {
   const d = n % 10;
@@ -159,7 +164,7 @@ export function txPath(state) {
   return `/api/tx?${q}`;
 }
 
-function exchange(op) {
+function exchange(op, full = wholeFull) {
   const out = op.legs.filter((l) => l.number < 0);
   const into = op.legs.filter((l) => l.number > 0);
   const rate = op.rate ? ` · по ${money(op.rate.deal)}, НБС ${money(op.rate.nbs)}` : '';
@@ -201,7 +206,9 @@ function tileOfOp(op) {
 // пояснении. bare — экран самой регулярной (и карточка): там значок ничего не добавляет
 const GLYPHS = [['regular', '🔁'], ['mandatory', '📌']];
 
-export function opRow(op, { inCategory = false, account = '', bare = false } = {}) {
+export function opRow(op, { inCategory = false, account = '', bare = false, exact = false } = {}) {
+  const full = exact ? exactFull : wholeFull;   // R2: список — целые динары, карточка (exact) — копейки
+  const money = exact ? exactMoney : whole;
   const marks = [op.receipt && 'чек', op.flag && '!', op.secret && 'секрет'].filter(Boolean);
   const glyph = bare ? '' : GLYPHS.filter(([k]) => op[k]).map(([, g]) => g).join('');
   const base = { ref: op.ref, where: op.count > 1 ? `${op.where} · ${records(op.count)}` : op.where, marks, note: itemName(op.hit), noteTone: '', gray: false,
@@ -209,7 +216,7 @@ export function opRow(op, { inCategory = false, account = '', bare = false } = {
   if (op.kind === 'exchange') {
     // R-6: у обмена регулярная — только разница к курсу НБС (решение 88): значок — у строки выигрыша или потери, после
     // неё, как в строке траты (повтор ревью p46a, п. 12)
-    const ex = exchange(op);
+    const ex = exchange(op, full);
     return { ...base, gray: true, ...ex, note: glyph && ex.note ? `${ex.note}\u00a0${glyph}` : ex.note };
   }
   if (op.kind === 'transfer') {
@@ -251,13 +258,13 @@ export function opRow(op, { inCategory = false, account = '', bare = false } = {
   const tail = op.opening === 'check' || own || !op.src ? null : { sep: cats ? ' · ' : '', text: op.src };
   if (op.kind === 'income') {
     return { ...base, sub, tail, amount: `+${full(op.amount.number, op.amount.currency)}`, noteTone: 'good',
-      amountSub: op.amount.currency !== 'RSD' ? `${money(op.rsd)} RSD` : '', income: true };
+      amountSub: op.amount.currency !== 'RSD' ? `≈ ${money(op.rsd)} RSD` : '', income: true };
   }
   const foreign = op.amount && op.amount.currency !== 'RSD' && op.total == null;
   // поправка дублей SMS (R-30, решение 98): fin шлёт одной строкой с `correction` — серая, как служебная
   return { ...base, sub, tail, gray: op.kind === 'other' || !!op.correction,
     amount: foreign ? cur(op.amount.number, op.amount.currency) : full(op.rsd, 'RSD'),   // RSD — у каждой суммы (ревью)
-    amountSub: op.total != null ? `из платежа ${money(op.total)}` : foreign ? `${money(op.rsd)} RSD` : '' };   // R-16: «из» в шапке — из нормы
+    amountSub: op.total != null ? `из платежа ${money(op.total)}` : foreign ? `≈ ${money(op.rsd)} RSD` : '' };   // R-16: «из» в шапке — из нормы
 }
 
 export function headView(ctx, body) {
@@ -360,7 +367,7 @@ function checkHead(row, after) {
 
 function similarRow(s) {
   // «Ещё в …» — сумма, как в списке «Операций» (решение 68); прежний сервер слал только ref, date, rsd — числом
-  if (!s.kind) return { ref: s.ref, label: dayLabel(s.date), value: money(s.rsd), sub: '' };
+  if (!s.kind) return { ref: s.ref, label: dayLabel(s.date), value: whole(s.rsd), sub: '' };
   const r = opRow(s);
   return { ref: s.ref, label: dayLabel(s.date), value: r.amount, sub: r.amountSub };
 }
@@ -402,7 +409,7 @@ export function cardView(c) {
   const sides = flow(postings);
   const simple = simpleOf(c.kind, sides);
   const payer = simple ? postings.find((p) => p.number < 0) : null;
-  const row = opRow(c, { bare: true });   // метка в карточке — своей строкой со словом (apart), значок у суммы не нужен
+  const row = opRow(c, { bare: true, exact: true });   // метка в карточке — своей строкой со словом (apart), значок у суммы не нужен
   return {
     simple, who: whoOf(c),
     wallet: payer ? { name: payer.name, tile: tileOf(payer.account || '', payer.name) } : null,
