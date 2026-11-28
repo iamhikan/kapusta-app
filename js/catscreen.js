@@ -213,7 +213,7 @@ export function barsChart(v) {
         b.normY == null ? null : h('svg:line', { x1: b.x - 3, x2: b.x + b.w + 3, y1: b.normY, y2: b.normY, class: 'norm-mark' }),
         h('svg:text', { x: b.cx, y: b.y - 5, 'text-anchor': 'middle', class: 'bar-value' }, b.v),
         h('svg:text', { x: b.cx, y: BARS.bottom + 18, 'text-anchor': 'middle', class: 'tick' }, b.m),
-        b.upto ? h('svg:text', { x: b.cx, y: BARS.bottom + 36, 'text-anchor': 'middle', class: 'tick' }, b.upto) : null]),
+        b.upto ? h('svg:text', { x: BARS.width, y: BARS.bottom + 36, 'text-anchor': 'end', class: 'tick' }, b.upto) : null]),
       n ? [h('svg:text', { x: n.x, y: n.y - 3, class: 'norm-label' }, 'норма'),
         h('svg:text', { x: n.x, y: n.y + 12, class: 'norm-label' }, n.value)] : null),
     v.legend ? h('p', { class: 'chart-legend muted small' }, v.legend) : null);

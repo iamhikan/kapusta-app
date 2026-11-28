@@ -568,15 +568,15 @@ test('находка 4, строки при 195 px: имя — целиком в
   for (const sel of ['.line.bal', '.op:not(.line)', '.line', '.ellipsis', '.plan-cap > span']) assert.deepEqual(decls(sel, 320), decls(sel), `320 px: ${sel}`);
 });
 
-test('находка 4, «Категории» при 195 px: имя — первой строкой во всю ширину, доля и «к …» — второй, сумма — третьей', () => {
+test('находка 4 (W3), «Категории» при 195 px: имя — первой строкой во всю ширину; сумма, доля и «к …» — второй, в порядке чтения; шапки нет', () => {
   assert.equal(decls('.cat-row > :first-child', NARROW)['grid-column'], '1 / -1');
   assert.equal(nameWidth(NARROW) - 20, card(NARROW) - 20, 'имени — вся строка без точки');
-  assert.equal(decls('.cat-row > :nth-child(2)', NARROW)['grid-row'], '3');
-  for (const cell of ['.cat-row > .cat-share', '.cat-row > .cat-delta']) assert.equal(decls(cell, NARROW)['grid-row'], '2', cell);
+  assert.equal(decls('.cat-row.cat-head', NARROW).display, 'none');
+  for (const cell of ['.cat-row > :nth-child(2)', '.cat-row > .cat-share', '.cat-row > .cat-delta']) assert.equal(decls(cell, NARROW)['grid-row'], '2', cell);
   assert.equal(decls('.cats-hero', NARROW)['flex-direction'], 'column', '«−340 367 к 1–26 октября» — под итогом');
   // две колонки: доля и «· к 1–26.10» (68 px) — в одной строке; третья пустая колонка с зазором её резала
-  assert.equal(tracksOf('cat-row', NARROW).length, 2);
-  assert.equal(tracksOf('cat-row no-cmp', NARROW).length, 2);
+  assert.equal(tracksOf('cat-row', NARROW).length, 3);
+  assert.equal(tracksOf('cat-row no-cmp', NARROW).length, 3);
 });
 
 test('находка 4, шапки и «Операции» при 195 px: месяц, имя траты, «чек» и подпись — целиком; стрелки месяца — касание 44 px', () => {

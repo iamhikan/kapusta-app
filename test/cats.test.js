@@ -34,8 +34,8 @@ test('цвет закреплён за категорией: один и тот 
 // правка 2 (ui-ux-pro-max, 13.11.2026): кольцо из 8 долей без подписей — полосой долей с подписями (no-pie-overuse)
 test('правка 2: вместо кольца — полоса долей: 5 самых больших и «ещё N», у каждой — процент', () => {
   const v = catsView(BODY);
-  assert.deepEqual(v.strip.map((s) => [s.name, s.pct]), [['продукты', '30 %'], ['рестораны', '15 %'],
-    ['путешествия', '12 %'], ['питомцы', '10 %'], ['здоровье', '9 %'], ['ещё 4 категории', '24 %']]);
+  assert.deepEqual(v.strip.map((s) => [s.name, s.pct]), [['продукты', '30\u00a0%'], ['рестораны', '15\u00a0%'],
+    ['путешествия', '12\u00a0%'], ['питомцы', '10\u00a0%'], ['здоровье', '9\u00a0%'], ['ещё 4 категории', '24\u00a0%']]);
   assert.equal(v.strip[5].more, true, '«ещё N категорий» — не число, подпись читается словами и отделена от процента');
   assert.deepEqual([v.strip[0].color, v.strip[5].color], [colorOf('Expenses:Family:Food'), OTHER]);
   assert.equal(v.strip.reduce((s, x) => s + x.share, 0).toFixed(6), '1.000000');
@@ -57,7 +57,7 @@ test('список: сумма, доля, лимит периода и изме�
   const [food, rest, travel, pets] = v.rows;
   // U3: сравнение — «больше на N» / «меньше на N», стрелкой и словами диктору, без цвета и знака «+»
   assert.deepEqual([food.name, food.sum, food.share, food.delta, food.deltaTone, food.deltaSay],
-    ['продукты', sp('3 000'), '30 %', '↑ 500', '', 'больше на 500']);
+    ['продукты', sp('3 000'), '30\u00a0%', '↑ 500', '', 'больше на 500']);
   assert.equal(food.limit, sp('лимит 9 000'));
   // P6: общий лимит — тоже полоса (всего лимита), подпись «лимит «…»» и «из N» справа; одна форма у всех строк с лимитом
   assert.deepEqual([rest.limitLabel, rest.of, rest.bar.fill], ['лимит «еда вне дома»', sp('из 5 000'), 0.4]);
@@ -190,12 +190,12 @@ test('P6: полоса к лимиту и «из N» / «сверх N» — у �
 });
 
 // правка 6 (ui-ux-pro-max, 13.11.2026): подписи 10 px, черта нормы без числа, «текущий месяц светлее» — сноской
-test('правка 6: «норма N» — подписью справа у черты последнего месяца, столбцы — левее; у текущего месяца — «по 13.11»', () => {
+test('правка 6: «норма N» — подписью справа у черты последнего месяца, столбцы — левее; у текущего месяца — «по 13 нояб.»', () => {
   const pts = [{ from: '2026-09-01', to: '2026-09-30', rsd: 150000, partial: false, norm: 200000 },
     { from: '2026-10-01', to: '2026-10-31', rsd: 250000, partial: false, norm: 200000 },
     { from: '2026-11-01', to: '2026-11-30', rsd: 40000, partial: true, norm: 210000 }];
   const v = barsView({ scope: 'scale', points: pts }, '2026-11-13');
-  assert.deepEqual(v.bars.map((b) => b.upto), ['', '', 'по 13.11']);
+  assert.deepEqual(v.bars.map((b) => b.upto), ['', '', 'по 13 нояб.']);
   assert.deepEqual([v.norm.value, v.norm.y], ['210', v.bars[2].normY]);
   assert.ok(v.bars.every((b) => b.x + b.w + 4 <= v.norm.x), 'подпись не наезжает на столбцы');
   const plain = barsView({ scope: 'all', points: pts.map((p) => ({ ...p, norm: null })) }, '2026-11-13');
@@ -285,6 +285,6 @@ test('R-31 п. 3: на «Категориях» имена 11 категорий
 test('U3: «По месяцам» — легенда словами: штриховка — месяц ещё идёт, до какого числа', () => {
   const pts = [{ from: '2026-10-01', to: '2026-10-31', rsd: 100000, norm: 200000 },
     { from: '2026-11-01', to: '2026-11-30', rsd: 50000, norm: 200000, partial: true }];
-  assert.equal(barsView({ scope: 'all', points: pts }, '2026-11-28').legend, 'Контур — месяц ещё идёт, данные по 28.11.');
+  assert.equal(barsView({ scope: 'all', points: pts }, '2026-11-28').legend, 'Контур — месяц ещё идёт, данные по 28 ноября.');
   assert.equal(barsView({ scope: 'all', points: [pts[0]] }, '2026-11-28').legend, '');
 });

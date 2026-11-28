@@ -45,7 +45,7 @@ export function stepEntry(top, dir, d) {
     d.movePeriod(top, dir);
     return periodTitle(next);
   }
-  if (top.kind === 'budget') {
+  if (top.kind === 'budget' || top.kind === 'days') {   // W3: «По дням» листается как «Бюджет»
     if (dir > 0 && top.month >= now) return null;
     top.month = shiftMonth(top.month, dir);
     d.loadMore(top);

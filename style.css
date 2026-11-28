@@ -700,12 +700,13 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   .section-head { flex-wrap: wrap; row-gap: 0; }
   .section-head > span { text-align: left; }
   .chips.periods { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
-  .cat-row, .cat-row.no-cmp { grid-template-columns: minmax(0, 1fr) auto; }
+  /* W3 (200 % текста): шапки столбцов нет; строка — имя, под ним сумма, доля и «к прошлому» в порядке чтения диктора */
+  .cat-row, .cat-row.no-cmp { grid-template-columns: auto auto minmax(0, 1fr); column-gap: var(--space-2); }
+  .cat-row.cat-head { display: none; }
   .cat-row > :first-child { grid-column: 1 / -1; }
-  .cat-row > :nth-child(2) { grid-row: 3; grid-column: 1 / -1; padding-left: 18px; text-align: left; }
-  .cat-row > .cat-share { grid-row: 2; grid-column: 1; padding-left: 18px; text-align: left; }
-  .cat-row > .cat-delta { grid-row: 2; grid-column: 2; }
-  .cat-row.cat-head > :nth-child(2) { grid-row: 1; grid-column: 2; padding-left: 0; text-align: right; }
+  .cat-row > :nth-child(2) { grid-row: 2; grid-column: 1; padding-left: 18px; text-align: left; }
+  .cat-row > .cat-share { grid-row: 2; grid-column: 2; padding-left: 0; text-align: left; }
+  .cat-row > .cat-delta { grid-row: 2; grid-column: 3; text-align: left; }
   /* подписи полосы долей и «пришло / ушло» счёта — переносом и в столбик (195 px: страница была 209 и 207 px) */
   .strip-legend .legend-item { white-space: normal; }
   .acct-flow { grid-template-columns: minmax(0, 1fr); }
@@ -883,3 +884,19 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .help-do .help-go { display: inline; min-height: 0; padding: 0; font: inherit; text-align: left; position: relative; }
 /* B5: касание 44 px — невидимая добавка, как у .term, без сдвига строки */
 .help-do .help-go::after { content: ''; position: absolute; inset: -12px -4px; border-radius: 6px; }
+
+/* W3 ——————————————————————————————————————————————————————————————————————————————————————————————————————————— */
+/* «По дням», «к плану»: над планом — знак в углу клетки и в легенде (● выше, ●● вдвое выше), не один цвет */
+.day-cell { position: relative; }
+.day-mark { position: absolute; top: 2px; right: 3px; font-size: 7px; line-height: 1; letter-spacing: -1px; color: var(--fg); }
+.day-mark.legend-mark { position: static; font-size: 8px; letter-spacing: 0; margin-right: -2px; }
+/* вид периода «Категорий»: кнопка с рамкой и заливкой — видно, что её можно нажать; касание 44 px */
+.kind-btn { border: 1px solid var(--muted); border-radius: 22px; padding: 0 var(--space-3); background: var(--card);
+  min-height: 44px; }
+/* справка: подсказка о клавишах — только где есть мышь и клавиатура; на телефоне её нет */
+.help-keys-hint { display: none; margin: 0; font-size: var(--text-s); color: var(--muted); }
+@media (hover: hover) and (pointer: fine) {
+  .help-keys-hint { display: block; }
+}
+/* доля и «к …» не рвутся: «42 %» остаётся одним словом */
+.cat-share { white-space: nowrap; }

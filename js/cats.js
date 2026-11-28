@@ -11,6 +11,8 @@ export { colorOf, OTHER };   // цвет категории живёт в catcol
 const SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const NAMES = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь',
   'декабрь'];
+const OF = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const ABBR = ['янв.', 'февр.', 'марта', 'апр.', 'мая', 'июня', 'июля', 'авг.', 'сент.', 'окт.', 'нояб.', 'дек.'];
 const SHADES = [100, 80, 66, 54, 44, 36, 28, 20];
 const STRIP = 5;                    // полоса долей: 5 самых больших и «ещё N» (правка 2; было кольцо: 7 и «прочее»)
 
@@ -77,7 +79,7 @@ export function catsView(input) {
     top: (input.top || []).map((o) => ({ ...o, cats: (o.cats || []).map((n) => (n === input.name ? own(n) : n)) })) } : input;
   const base = sub ? colorOf(body.cat) : null;
   const rows = body.cats.map((c, i) => ({
-    key: c.key, name: c.name, sum: fmt(c.rsd), share: `${Math.round(c.share * 100)} %`,
+    key: c.key, name: c.name, sum: fmt(c.rsd), share: `${Math.round(c.share * 100)}\u00a0%`,
     delta: c.prev == null ? '' : diff(c.rsd - c.prev).text, deltaTone: '', deltaSay: c.prev == null ? '' : diff(c.rsd - c.prev).say,
     color: sub ? `color-mix(in srgb, ${base} ${SHADES[Math.min(i, SHADES.length - 1)]}%, var(--track))` : colorOf(c.key),
     limit: sub ? '' : limitText(c.limit, c.name), exact: !!c.exact,
@@ -92,7 +94,7 @@ export function catsView(input) {
   const others = many ? plus.slice(STRIP) : [];
   const rest = others.reduce((s, c) => s + c.rsd, 0);
   const whole = parts.reduce((s, c) => s + c.rsd, 0) + rest || 1;
-  const part = (name, rsd, color, more = false) => ({ name, color, more, share: rsd / whole, pct: `${Math.round((rsd / whole) * 100)} %` });
+  const part = (name, rsd, color, more = false) => ({ name, color, more, share: rsd / whole, pct: `${Math.round((rsd / whole) * 100)}\u00a0%` });
   const strip = parts.map((c) => part(c.name, c.rsd, c.color));
   if (rest > 0) strip.push(part(`ещё ${plural(others.length, ['категория', 'категории', 'категорий'])}`, rest, OTHER, true));
   const prev = body.prev;
@@ -125,13 +127,15 @@ export function barsView(s, today = '') {
   const step = plot / Math.max(pts.length, 1);
   const w = Math.min(30, step * 0.66);
   const y = (v) => +(BARS.bottom - (Math.max(0, v) / max) * (BARS.bottom - BARS.top)).toFixed(1);
-  const upto = today ? `по ${Number(today.slice(8))}.${today.slice(5, 7)}` : '';
+  // W3: дата словами («по 29 ноября»); под столбцом, где тесно, — «по 29 нояб.»
+  const upto = today ? `по ${Number(today.slice(8))} ${OF[Number(today.slice(5, 7)) - 1]}` : '';
+  const uptoShort = today ? `по ${Number(today.slice(8))} ${ABBR[Number(today.slice(5, 7)) - 1]}` : '';
   const bars = pts.map((p, i) => {
     const m = Number(p.from.slice(5, 7)) - 1;
     const x = +(i * step + (step - w) / 2).toFixed(1);
     return { m: SHORT[m], v: String(Math.round(p.rsd / 1000)), x, w: +w.toFixed(1), cx: +(x + w / 2).toFixed(1),
       y: y(p.rsd), h: +(BARS.bottom - y(p.rsd)).toFixed(1), partial: p.partial, normY: p.norm == null ? null : y(p.norm),
-      upto: p.partial ? upto : '' };
+      upto: p.partial ? uptoShort : '' };
   });
   return {
     bars,

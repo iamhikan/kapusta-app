@@ -59,7 +59,9 @@ const open = (nav, entry) => { tap(); nav.push(entry); };
 const head = (title, sub, help = 'ops') => monthNav({ title, sub, help });
 // R2: «Бюджет» — та же шапка месяца, что на других экранах (стрелки, ключи ← →, свайп); sub — подпись данных, если они есть
 // S2: заголовок — «Бюджет», месяц — в блоке стрелок (v.title «Бюджет · Ноябрь 2026» остаётся для диктора и тестов вида)
-const budgetHead = (entry, nav, title, sub) => monthNav({ title: 'Бюджет', period: monthTitle(entry.month), sub, word: 'месяц', help: 'budget',
+// W3: «По дням» — та же шапка (стрелки ‹ ›, ← →, свайп), заголовок «Траты по дням»
+const budgetHead = (entry, nav, title, sub) => monthNav({ title: entry.kind === 'days' ? 'Траты по дням' : 'Бюджет', period: monthTitle(entry.month), sub,
+  word: 'месяц', help: entry.kind === 'days' ? 'cats' : 'budget',
   names: monthNames(entry.month), home: monthHome(entry.month, nav.today ? nav.today() : '0000-00-00', (m) => { entry.month = m; nav.focus('title'); loadMore(entry, nav); }),
   canNext: entry.month < (nav.today ? nav.today() : '9999-12').slice(0, 7),
   step: (dir) => { entry.month = shiftMonth(entry.month, dir); loadMore(entry, nav); } });
@@ -202,9 +204,10 @@ function daysBody(entry, nav) {
     if (c.future) return h('span', { class: 'day-cell future', 'aria-label': `${c.d}: ещё не прошёл` }, h('span', {}, c.d));
     const cls = c.neg ? 'neg' : v.mode === 'plan' ? `tone-${c.tone}` : `heat-${c.level}`;   // R-8: меньше нуля — контуром
     return h('button', { type: 'button', class: `day-cell ${cls}`, 'aria-label': c.aria, 'data-focus': `day:${c.date}`, on: { click: () => open(nav,
-      newOps(c.date.slice(0, 7), daysScreenCellCtx(c, v.scale))) } }, h('span', {}, c.d), h('span', { class: 'day-k' }, c.k));
+      newOps(c.date.slice(0, 7), daysScreenCellCtx(c, v.scale))) } }, h('span', {}, c.d), h('span', { class: 'day-k' }, c.k),
+    c.mark ? h('span', { class: 'day-mark', 'aria-hidden': 'true' }, c.mark) : null);   // W3: над планом — ещё и знак, не только цвет
   };
-  return [head(v.title, v.sub, 'cats'),
+  return [budgetHead(entry, nav, v.title, v.sub),
     v.canPlan ? h('div', { class: 'segmented', role: 'radiogroup', 'aria-label': 'Как красить дни' },
       opt('sum', 'По сумме'), opt('plan', 'К плану на день')) : null,
     h('section', { class: 'card pad stack' },
@@ -212,7 +215,8 @@ function daysBody(entry, nav) {
       h('div', { class: 'cal' }, ...v.cells.map(cell)),
       h('p', { class: 'legend-unit muted small' }, v.unit),
       h('div', { class: 'legend muted small' }, ...v.legend.map((l) => h('span', { class: 'legend-item' },
-        h('span', { class: `swatch-box ${l.neg ? 'neg' : l.tone ? `tone-${l.tone}` : `heat-${l.level}`}` }), l.text)))),
+        h('span', { class: `swatch-box ${l.neg ? 'neg' : l.tone ? `tone-${l.tone}` : `heat-${l.level}`}` }),
+        l.mark ? h('span', { class: 'day-mark legend-mark', 'aria-hidden': 'true' }, l.mark) : null, l.text)))),
     v.rule ? h('p', { class: 'note-text muted small' }, h('span', { 'aria-hidden': 'true' }, v.rule.text),
       h('span', { class: 'sr' }, v.rule.say)) : null,
     h('p', { class: 'note-text muted small' }, v.note)];
@@ -275,9 +279,9 @@ export function moreScreen(entry, nav) {
   if (entry.missing) {
     body = h('div', { class: 'empty' }, h('h2', {}, 'Истории цены нет'), h('p', { class: 'muted small' }, 'Такой позиции нет в архиве покупок.'));
   } else if (entry.kind !== 'hidden' && entry.error && !entry.data) {
-    body = [entry.kind === 'budget' ? budgetHead(entry, nav) : null, failBody(entry.kind, entry, nav, () => loadMore(entry, nav))];
+    body = [entry.kind === 'budget' || entry.kind === 'days' ? budgetHead(entry, nav) : null, failBody(entry.kind, entry, nav, () => loadMore(entry, nav))];
   } else if (entry.kind !== 'hidden' && !entry.data) {
-    body = [entry.kind === 'budget' ? budgetHead(entry, nav) : null, busy()];
+    body = [entry.kind === 'budget' || entry.kind === 'days' ? budgetHead(entry, nav) : null, busy()];
   } else {
     body = BODIES[entry.kind](entry, nav);
   }

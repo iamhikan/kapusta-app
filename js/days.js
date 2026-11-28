@@ -29,6 +29,7 @@ const RULE = { text: 'В клетке — потрачено за день. Эт
 
 const SAY = { good: 'в плане', warn: 'выше плана', bad: 'вдвое выше плана' };   // цвет клетки — словами для диктора
 const GONE = 'нормы почти нет';
+const MARK = { warn: '●', bad: '●●' };   // W3: над планом — знак в клетке и в легенде, цвет не один
 const level = (v) => (v <= 0 ? 0 : v <= LEVELS[0] ? 1 : v <= LEVELS[1] ? 2 : v <= LEVELS[2] ? 3 : 4);
 
 // tiny — план дня, ниже которого нормы на день почти нет (десятая доля обычного дня)
@@ -58,7 +59,7 @@ export function daysView(b, mode) {
     const v = plan ? p.scale : p.rsd;
     // R-8: день меньше нуля — контуром, не цветом «мало трат»; диктору — словами
     const neg = v < 0;
-    cells.push({ d: String(d), date: p.date, k: thousands(v), level: level(v), tone: canPlan ? toneOf(p) : 'good', neg,
+    cells.push({ d: String(d), date: p.date, k: thousands(v), level: level(v), tone: canPlan ? toneOf(p) : 'good', neg, mark: plan && !neg ? MARK[toneOf(p)] || '' : '',
       aria: (plan ? sayOf(p, d) : `${name(d)}: ${fmt(v)} RSD`)
         + (neg ? `, ${NEG.replace('меньше нуля — ', '')}` : '') });
   }
@@ -86,7 +87,7 @@ export function daysView(b, mode) {
     sub: `1–${last} ${OF_MONTH[m - 1]} · ${plan ? 'к плану на день' : b.scope === 'scale' ? 'в лимитах' : 'потрачено за день'}`,
     cells,
     unit: 'Число в клетке — тысячи RSD.',
-    legend: [...(plan ? [{ text: 'в плане', tone: 'good' }, { text: 'выше', tone: 'warn' }, { text: 'вдвое выше', tone: 'bad' },
+    legend: [...(plan ? [{ text: 'в плане', tone: 'good' }, { text: 'выше', tone: 'warn', mark: MARK.warn }, { text: 'вдвое выше', tone: 'bad', mark: MARK.bad },
       ...(cells.some((c) => c.tone === 'gone' && !c.blank && !c.future) ? [{ text: GONE, tone: 'gone' }] : [])]
       : [{ text: 'до 4 тыс.', level: 1 }, { text: 'до 8', level: 2 }, { text: 'до 15', level: 3 }, { text: 'больше 15 тыс.', level: 4 }]),
     ...(negative ? [{ text: NEG, neg: true }] : [])],

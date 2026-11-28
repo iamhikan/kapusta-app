@@ -119,7 +119,7 @@ test('правка 5: карточка «Деньги на …» — снача�
   assert.equal(one(el, 'fill').style.width, '25.0%');
 });
 
-test('правка 6: «По месяцам» — текущий месяц контуром и «по 13.11», у черты — «норма 210», сноски «светлее» нет', () => {
+test('правка 6: «По месяцам» — текущий месяц контуром и «по 13 нояб.», у черты — «норма 210», сноски «светлее» нет', () => {
   const v = barsView({ scope: 'scale', points: [{ from: '2026-10-01', to: '2026-10-31', rsd: 250000, partial: false, norm: 200000 },
     { from: '2026-11-01', to: '2026-11-30', rsd: 40000, partial: true, norm: 210000 }] }, '2026-11-13');
   const el = barsChart(v);
@@ -129,7 +129,7 @@ test('правка 6: «По месяцам» — текущий месяц ко
   assert.equal(now.getAttribute('fill'), null, 'R2: штриховка значит «сверх» — месяц, что идёт, контуром (style.css)');
   assert.equal(all(svg, '<pattern').length, 0);
   const words = all(svg, '<text').map(seen);
-  assert.ok(words.includes('по 13.11') && words.includes('норма') && words.includes('210'), words.join('|'));
+  assert.ok(words.includes('по 13 нояб.') && words.includes('норма') && words.includes('210'), words.join('|'));
   assert.ok(!seen(el).includes('светлее'));
 });
 
