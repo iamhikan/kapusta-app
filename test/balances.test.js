@@ -97,7 +97,7 @@ test('«Остатки» — из «Здоровья» в памяти, без �
 test('Мак молчит: «Остатки» из снимка — с пометкой, когда снимок сделан; без Мака и снимка — «Остатки приходят с Мака»', () => {
   const n = navOf(NOV, { snapped: (m) => m === '2026-11' });
   const s = moreScreen({ kind: 'balances', month: '2026-11', data: NOV }, n);
-  assert.match(text(one(s, 'fresh')), /^снимок из Telegram от 28\.11 в 21:33/);
+  assert.match(text(one(s, 'fresh')), /^снимок из Telegram от 28 ноября, 21:33/);
   assert.equal(offline('balances', false).title, 'Остатки не загрузились');
 });
 
