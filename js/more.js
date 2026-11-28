@@ -127,36 +127,47 @@ function budgetBody(entry, nav) {
     r.deal.rate ? h('span', { class: 'muted small' }, r.deal.rate) : null),
   h('span', { class: 'nowrap' }, r.sum), icon(ICONS.right, 16));
   const pct = (x) => `${(x * 100).toFixed(1)}%`;
-  // куда идёт доход (только Алексею, решение 11): полоса долей и подписи к ней
+  // R1 (ревью ui2: минимализм 2, «Бюджет» ≈ 2 860 px): второстепенное — свёрнуто, в заголовке свёрнутого — его вывод
+  // (сумма, «хватает»). Раскрытое переживает перерисовку: «Здоровье» месяца догружается — экран рисуется ещё раз
+  const opened = entry.open || (entry.open = {});
+  const fold = (key, summary, ...body) => h('details', { class: 'fold', open: !!opened[key],
+    on: { toggle: (e) => { opened[key] = !!e.target.open; } } },
+  h('summary', { class: `fold-head${key === 'income' ? ' income-row' : ''}`, 'data-focus': `fold:${key}` }, ...summary,
+    icon(ICONS.down, 16)), h('div', { class: 'fold-body' }, ...body));
+  // куда идёт доход (только Алексею, решение 11): доход — в заголовке, полоса долей и подписи — раскрытием
   // этап V: подпись числа — не термин (справка о доходе — кнопкой «?»)
-  const income = v.income ? [h('div', { class: 'row income-row' }, h('span', {}, v.income.label),
-    h('span', {}, h('b', { class: 'stat' }, v.income.value), v.income.set ? h('span', { class: 'muted small' }, ` · ${v.income.set}`) : null)),
+  const income = v.income ? fold('income', [h('span', { class: 'grow' }, v.income.label),
+    h('span', { class: 'nowrap' }, h('b', {}, v.income.value), v.income.set ? h('span', { class: 'muted small nowrap' }, ` · ${v.income.set}`) : null)],
   h('div', { class: 'alloc', role: 'img', 'aria-label': v.alloc.map((a) => `${a.name} ${a.sum}`).join(', ') },
     ...v.alloc.map((a) => h('span', { style: { width: pct(a.share), background: a.color } }))),
   h('div', { class: 'list' }, ...v.alloc.map((a) => h('div', { class: 'line flush' },
     h('span', { class: 'legend-item' }, h('span', { class: 'swatch-box', style: { background: a.color } }), a.name),
-    h('span', { class: 'nowrap' }, a.sum))))] : null;
-  // редизайн U1: вывод — первой карточкой: норма на переменные траты и из чего она; у Алексея под ним — доход и его доли
+    h('span', { class: 'nowrap' }, a.sum))))) : null;
+  // редизайн U1: вывод — первой карточкой: норма на переменные траты и из чего она; у Алексея под ним — доход
   const top = v.norm ? h('section', { class: 'card pad stack budget-head' },
     // тире — в конце строки, не в начале следующей (неразрывный пробел перед ним)
     h('p', { class: 'verdict' }, term('Норма', 'norm'), ' на переменные траты\u00a0— ', h('span', { class: 'nowrap' }, `${v.norm.sum} RSD`)),
     v.norm.parts ? h('p', { class: 'budget-parts small' }, ...words(v.norm.parts)) : null,
-    income ? [h('div', { class: 'sep' }), ...income] : null)
-    : income ? h('section', { class: 'card pad stack budget-head' }, ...income) : null;
+    income ? [h('div', { class: 'sep' }), income] : null)
+    : income ? h('section', { class: 'card pad stack budget-head' }, income) : null;
+  // R1 (узнавание): у лимита — план и сколько потрачено или осталось, полосой, как на «Здоровье»; трат не знаем — сумма
+  const openLimit = (r) => open(nav, newOps(entry.month, { title: r.name.charAt(0).toUpperCase() + r.name.slice(1),
+    params: { limit: r.key } }));
+  const limit = (r) => (r.gauge ? limitRow(r.gauge, { plan: v.limits.plan, open: () => openLimit(r) })
+    : h('button', { type: 'button', class: 'line op', 'data-focus': `limit:${r.name}`, on: { click: () => openLimit(r) } },
+      h('span', { class: 'grow' }, h('span', {}, r.name), r.note ? h('span', { class: 'muted small' }, r.note) : null),
+      h('span', { class: 'nowrap' }, r.sum), icon(ICONS.right, 16)));
+  // значок группы (📌, 🔁) — как метка в «Операциях», диктору не читается
+  const group = (g) => fold(`group:${g.name}`, [h('span', { class: 'grow' },
+    h('span', {}, g.glyph ? h('span', { 'aria-hidden': 'true' }, `${g.glyph} `) : null, g.name)), h('span', { class: 'muted small' }, g.sum)],
+  h('div', { class: 'list' }, ...g.rows.map((r) => (r.gauge ? gauged(r) : r.deal ? deal(r) : r.regular ? regular(r) : row(r.name, r.sum, r.note)))),
+  g.sub ? h('p', { class: 'fold-note muted small' }, g.sub) : null);
+  const plan = v.plan ? fold('plan', [h('span', { class: 'grow' }, v.plan.title), pill(v.plan.verdict)], ...planBody(v.plan)) : null;
   return [head(v.title, v.sub), top,
-    v.plan ? planCard(v.plan) : null,
-    // значок группы (📌, 🔁) — как метка в «Операциях», диктору не читается
-    ...v.groups.map((g) => [h('div', { class: 'section-head' },
-      h('h2', {}, g.glyph ? h('span', { 'aria-hidden': 'true' }, `${g.glyph} `) : null, g.name), h('span', { class: 'muted small' }, g.sum)),
-      h('section', { class: 'card list' }, ...g.rows.map((r) => (r.gauge ? gauged(r) : r.deal ? deal(r) : r.regular ? regular(r) : row(r.name, r.sum, r.note)))),
-      g.sub ? h('p', { class: 'note-text muted small' }, g.sub) : null]),
     h('div', { class: 'section-head' }, h('h2', {}, v.limits.title),
       h('span', { class: 'muted small' }, v.limits.sub)),
-    h('section', { class: 'card list' }, ...v.limits.rows.map((r) => h('button', { type: 'button', class: 'line op',
-      'data-focus': `limit:${r.name}`, on: { click: () => open(nav, newOps(entry.month, { title: r.name.charAt(0).toUpperCase()
-        + r.name.slice(1), params: { limit: r.key } })) } },
-    h('span', { class: 'grow' }, h('span', {}, r.name), r.note ? h('span', { class: 'muted small' }, r.note) : null),
-    h('span', { class: 'nowrap' }, r.sum), icon(ICONS.right, 16))))];
+    h('section', { class: 'card list' }, ...v.limits.rows.map(limit)),
+    plan || v.groups.length ? h('section', { class: 'card list folds' }, plan, ...v.groups.map(group)) : null];
 }
 
 function daysBody(entry, nav) {
@@ -207,11 +218,17 @@ const WARN = ['M12 7v6', 'M12 17h.01'];
 
 // «Деньги на …» (правка 5, ui-ux-pro-max 13.11): вывод — первой строкой с плашкой (слово и значок, не только цвет),
 // ниже «есть / нужно» числами и полоса; разбивка сумм — под «Из чего суммы» (details: раскрыть может и диктор)
+const pill = (v) => h('span', { class: `pill ${v.tone}` }, icon(v.tone === 'good' ? OK : WARN, 14), v.word);
+
 export function planCard(p) {
-  const v = p.verdict;
   return h('section', { class: 'card pad stack plan' },
-    h('div', { class: 'plan-head' }, h('span', { class: 'title' }, p.title),
-      h('span', { class: `pill ${v.tone}` }, icon(v.tone === 'good' ? OK : WARN, 14), v.word)),
+    h('div', { class: 'plan-head' }, h('span', { class: 'title' }, p.title), pill(p.verdict)), ...planBody(p));
+}
+
+// R1: тело «Денег на …» — и в карточке, и раскрытием в «Бюджете» (заголовок с плашкой — в заголовке раскрытия)
+function planBody(p) {
+  const v = p.verdict;
+  return [
     h('div', { class: 'stack-0' }, h('b', { class: 'plan-verdict' }, v.text), h('span', { class: `small ${v.tone === 'good' ? 'muted' : v.tone}` }, v.value)),
     h('div', { class: 'plan-cols' },
       h('div', { class: 'stack-0' }, h('span', { class: 'muted small' }, p.have.label), h('b', { class: 'stat' }, p.have.value)),
@@ -221,7 +238,7 @@ export function planCard(p) {
     h('details', { class: 'plan-more' }, h('summary', {}, 'Из чего суммы', icon(ICONS.down, 16)),
       h('div', { class: 'stack-s' }, h('span', { class: 'small' }, `${p.have.label}: ${p.have.sub}`),
         h('span', { class: 'small' }, `${p.need.label}: ${p.parts.join(', ')}`))),
-    p.salary ? h('span', { class: 'muted small' }, p.salary) : null);
+    p.salary ? h('span', { class: 'muted small' }, p.salary) : null];
 }
 
 const BODIES = { price: priceBody, basket: basketBody, budget: budgetBody, days: daysBody, hidden: hiddenBody,

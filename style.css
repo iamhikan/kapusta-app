@@ -707,6 +707,19 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 }
 
 /* R1 ——————————————————————————————————————————————————————————————————————————————————————————————————————— */
+/* доли дохода в «Бюджете» (R1, ревью ui2: норма была цветом ссылки, регулярные — оранжевым, как «сверх»): нейтральная
+   лестница чернил текста на карточке; «Отложить» — контуром (эти деньги не тратятся). Не ссылка, не «сверх», не «в норме» */
+:root {
+  --split-1: color-mix(in srgb, var(--fg) 78%, var(--card));
+  --split-2: color-mix(in srgb, var(--fg) 55%, var(--card));
+  --split-3: color-mix(in srgb, var(--fg) 36%, var(--card));
+  --split-4: color-mix(in srgb, var(--fg) 20%, var(--card));
+  --split-5: transparent;
+}
+.alloc { background: var(--card); }
+.alloc > span[style*="--split-5"], .swatch-box[style*="--split-5"] { box-shadow: inset 0 0 0 1.5px var(--split-2); }
+.alloc > span[style*="--split-5"] { border-radius: 0 6px 6px 0; }
+
 /* «Здоровье»: что исчерпанная норма значит для оставшихся дней — второй фразой под выводом, тише вывода */
 .means { color: var(--muted); text-wrap: pretty; margin-top: calc(-1 * var(--space-2)); }
 /* строка лимита в пределах лимита: «осталось N» под полосой — тихо, как подпись */
@@ -719,6 +732,34 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 /* «Остатки»: шапка с «?» — имя по центру, кнопка справки справа (её место слева пустое, имя не сдвигается) */
 .month.solo.with-help { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; padding: 0; }
 .month.solo.with-help > .month-title { grid-column: 2; }
+
+/* «Бюджет»: второстепенное — раскрытием; заголовок — строкой списка (имя, вывод справа, шеврон), тело — под ним */
+.fold > summary { list-style: none; display: flex; align-items: center; gap: var(--space-3); min-height: var(--row-min);
+  padding: var(--row-y) var(--row-x); cursor: pointer; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary > svg { flex-shrink: 0; color: var(--muted); opacity: 0.7; }
+.fold[open] > summary > svg { transform: rotate(180deg); }
+.fold > summary:active { background-color: var(--press); }
+.fold > summary:focus-visible { outline-offset: -3px; border-radius: var(--radius-m); }
+.fold > summary .grow { font-size: var(--text-m); }
+.fold > summary > .muted.small, .fold > summary > .nowrap { text-align: right; }
+/* вывод группы в заголовке раскрытия — числом строки (15 px, цветом текста), как сумма в строке списка */
+.folds .fold > summary > .muted.small { color: var(--fg); font-size: var(--text-m); }
+.fold-body { display: flex; flex-direction: column; gap: var(--space-3); padding-bottom: var(--space-3); }
+.folds .fold-body { padding: 0 0 var(--space-2); }
+.folds .fold-body > .list > * { padding-left: calc(var(--row-x) + var(--space-3)); }
+.folds .fold-body > .stack-0, .folds .fold-body > .plan-cols, .folds .fold-body > .bar, .folds .fold-body > span,
+.folds .fold-body > details { margin: 0 var(--row-x); }
+.fold-note { padding: 0 var(--row-x); }
+/* доход в карточке нормы: раскрытие без своих полей — по краю текста карточки */
+.budget-head .fold > summary { padding: var(--space-1) 0; min-height: 44px; }
+.budget-head .fold-head b { font-size: var(--text-l); font-weight: 600; }
+.budget-head .fold-body { padding-bottom: 0; }
+/* текст 200 % (окно 195 px): заголовок раскрытия — имя во всю ширину, вывод строкой ниже справа, шеврон — сбоку */
 @media (max-width: 319px) {
+  .fold > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); row-gap: 2px; }
+  .fold > summary > .grow { grid-column: 1; }
+  .fold > summary > :not(.grow):not(svg) { grid-column: 1; grid-row: 2; justify-self: end; white-space: normal; }
+  .fold > summary > svg { grid-column: 2; grid-row: 1 / 3; }
   .nav-line .bal-total { white-space: normal; }
 }

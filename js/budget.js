@@ -6,9 +6,10 @@ import { FX, dealOf, regularOf } from './regular.js';
 
 const FOR_MONTH = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь',
   'ноябрь', 'декабрь'];
-// доли дохода: норма — акцент темы, остальное — свои спокойные цвета (те же на светлой и тёмной теме)
-const COLORS = { norm: 'var(--accent)', Обязательные: '#8d6e63', 'Регулярные платежи': '#e8833a', ПР: '#a1a1a6',
-  Отложить: '#1f8f4e' };
+// доли дохода (R1, ревью ui2: согласованность 2 — норма была цветом ссылки, регулярные — оранжевым, как «сверх»):
+// нейтральная лестница чернил текста --split-1…5 (style.css), «Отложить» — контуром: эти деньги не тратятся
+const COLORS = { norm: 'var(--split-1)', Обязательные: 'var(--split-2)', 'Регулярные платежи': 'var(--split-3)',
+  ПР: 'var(--split-4)', Отложить: 'var(--split-5)' };
 const NORM = 'Норма — переменные траты';   // решение 59: одна подпись нормы на экране
 const OF_MONTH = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября',
   'ноября', 'декабря'];
@@ -77,10 +78,11 @@ export function budgetView(b, health = null) {
   const income = b.income ? { label: 'Доход ПР', value: fmt(b.income.rsd), set: b.income.set || '' } : null;
   let alloc = [];
   if (b.income) {
-    const parts = [[NORM, b.norm, COLORS.norm], ...b.groups.map((g) => [g.name, g.rsd, COLORS[g.name]]),
+    const tone = (name) => COLORS[name] || (/^Регулярные/.test(name) ? COLORS['Регулярные платежи'] : '');
+    const parts = [[NORM, b.norm, COLORS.norm], ...b.groups.map((g) => [g.name, g.rsd, tone(g.name)]),
       ...(b.savings ? [['Отложить', b.savings.rsd, COLORS.Отложить]] : [])];
     alloc = parts.map(([name, v, color]) => ({ name, sum: fmt(v), share: b.income.rsd ? v / b.income.rsd : 0,
-      color: color || '#5ac8fa' }));
+      color: color || 'var(--split-4)' }));
   }
   const lim = b.limits;
   // коммуналка (решение 94): в «Обязательных» и в «Деньгах на месяц» — одна доля семьи, доля ПР — строка «ПР
@@ -117,12 +119,32 @@ export function budgetView(b, health = null) {
     limits: {
       title: `Лимиты — ${fmt(lim.rsd)}`,
       sub: lim.eur ? `${fmt(lim.eur)} €` : '',
-      rows: lim.rows.map((r) => ({ key: r.name, name: LABEL[r.name] ?? r.name, sum: fmt(r.rsd),
-        note: [r.set, r.hot != null ? `скрытый, виден от ${r.hot} %` : '', r.off_norm ? 'вне нормы' : '']
-          .filter(Boolean).join(' · ') })),
+      rows: lim.rows.map((r) => limitOf(r, health)),
+      // R1: черта плана на сегодня у полос лимитов — как на «Здоровье»
+      plan: health && !health.closed && health.days ? health.day / health.days : null,
     },
     plan: b.plan ? planView(b.plan, word, b.month) : null,
   };
+}
+
+// R1 (ревью ui2, узнавание: сегодняшние траты лимита были только на «Здоровье»): строка лимита — план и сколько
+// потрачено или осталось, полосой, как на «Здоровье». Траты — из «Здоровья» месяца (limits, скрытые — hidden), по key;
+// их нет — строка как была: сумма плана и пометка
+const STATE_COLOR = { over: 'var(--over)', covered: 'var(--muted)' };
+function limitOf(r, health) {
+  const name = LABEL[r.name] ?? r.name;
+  const marks = [r.hot != null ? `скрытый, виден от ${r.hot} %` : '', r.off_norm ? 'вне нормы' : ''];
+  const row = { key: r.name, name, sum: fmt(r.rsd), note: [r.set, ...marks].filter(Boolean).join(' · ') };
+  const l = health && [...(health.limits || []), ...(health.hidden || [])].find((x) => x.key === r.name);
+  if (!l) return row;
+  const over = Math.max(0, l.spent - l.limit);
+  const limitAt = over > 0 ? l.limit / l.spent : null;
+  return { ...row, gauge: { name, focus: `limit:${name}`, spent: fmt(l.spent), limit: fmt(l.limit),
+    over: over > 0 ? `сверх ${fmt(over)}` : '', covered: l.state === 'covered',
+    left: !health.closed && over === 0 && !l.eaten ? `осталось ${fmt(l.limit - l.spent)}` : '',
+    fill: limitAt ?? (l.limit > 0 ? Math.max(0, Math.min(1, l.spent / l.limit)) : 0), limitAt,
+    color: STATE_COLOR[l.state] || (over > 0 ? 'var(--over)' : 'var(--bar-used)'), state: '',
+    hint: [r.set ? `${r.set} в месяц` : '', ...marks].filter(Boolean).join(' · ') } };
 }
 
 // из чего норма — фразой: «Это лимиты 195 089 и резерв 62 886.»; лимиты больше нормы — словом предупреждения, без

@@ -391,10 +391,11 @@ test('R-11: «Бюджет» — строка регулярной с полос
   assert.ok(one(edu, 'bar') && one(edu, 'limit-mark'));
   const subs = all(screen, '<button').find((b) => b.getAttribute('data-focus') === 'regular:подписки');
   assert.equal(flat(heard(subs)), 'подписки: 12 610 из 20 684');
-  const heads = all(screen, 'section-head').map((x) => flat(shown(x)));
+  // R1: группы — свёрнутыми разделами, в заголовке — вывод группы
+  const heads = all(screen, 'fold-head').map((x) => flat(shown(x)));
   assert.ok(heads.includes('🔁 Регулярные платежи ушло 36 422 из 47 812'), heads.join(' | '));
   assert.ok(heads.includes('📌 Обязательные 121 290'), heads.join(' | '));
-  assert.ok(all(screen, 'section-head').every((x) => !/[🔁📌]/u.test(heard(x))));   // значок диктору не читается
+  assert.ok(all(screen, 'fold-head').every((x) => !/[🔁📌]/u.test(heard(x))));   // значок диктору не читается
   edu.handlers.click({});
   const entry = nav.pushed.at(-1);
   assert.deepEqual([entry.ctx.title, entry.ctx.params, entry.ctx.limitWord], ['Образование', { regular: 'образование' }, 'В норме']);
