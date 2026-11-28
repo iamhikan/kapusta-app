@@ -49,8 +49,12 @@ test('R-2: экран дня из «По дням» — в шапке «в «П�
   assert.equal(old.sub, '9 записей · 11 ноября');
   const screen = opsScreen(dayEntry({ sum: 107763, plain: 31238, spent: 21828 }), navOf());
   const head = one(screen, 'day-head');
-  assert.equal(flat(eye(head)), '11 ноября, ср107 763');
-  assert.doesNotMatch(eye(screen), /без\s🔁📌/, 'ни у дня, ни в пояснении (\s — и неразрывный пробел)');
+  // U3: вторая сумма — только на экране дня и словами, не значками; в пояснении «без 🔁📌» нет
+  assert.equal(flat(eye(head)), '11 ноября, ср107 763без регулярных и обязательных 31 238');
+  const hook = one(head, 'term');
+  assert.equal(hook.getAttribute('data-help'), 'day-total');
+  assert.equal(hook.tag, 'button');
+  assert.doesNotMatch(eye(screen), /без\s🔁📌/, 'значками — нет (\s — и неразрывный пробел)');
   assert.match(eye(screen), new RegExp(sp('в «Потрачено» 21 828')));
 });
 

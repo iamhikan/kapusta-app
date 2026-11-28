@@ -83,28 +83,29 @@ export function stripChart(v) {
   return h('div', { class: 'stack' },
     h('div', { class: v.cmp ? 'cats-hero' : 'cats-hero no-cmp' },
       h('div', { class: 'stack-0' }, h('span', { class: 'cats-total' }, v.total), h('span', { class: 'muted small' }, 'RSD')),
-      v.cmp ? h('div', { class: 'cmp' }, h('span', { class: `cmp-value ${v.cmp.tone}` }, v.cmp.value),
-        h('span', { class: 'muted small' }, v.cmp.label), h('span', { class: 'muted small' }, v.cmp.sub)) : null),
+      // U3: вывод словами, без цветного числа; «чем …» — слово со справкой «compare»
+      v.cmp ? h('div', { class: 'cmp' }, h('span', { class: 'cmp-text' }, `${v.cmp.lead} `, h('button', { type: 'button', class: 'term', 'data-help': 'compare' }, v.cmp.than)),
+        h('span', { class: 'muted small' }, v.cmp.sub)) : null),
     h('div', { class: 'strip', role: 'img', 'aria-label': v.aria },
       ...v.strip.map((s) => h('span', { class: 'strip-part', style: { width: pct(s.share), background: s.color } }))),
     h('div', { class: 'legend strip-legend small', 'aria-hidden': 'true' },
       ...v.strip.map((s) => h('span', { class: 'legend-item' }, h('span', { class: 'dot', style: { background: s.color } }),
-        `${s.name} `, h('b', {}, s.pct)))));
+        `${s.name}${s.more ? ' · ' : ' '}`, h('b', {}, s.pct)))));
 }
 
 // строка категории: имя, сумма, доля, «к …»; свой лимит — полоской «Здоровья» и «из N» (правка 2), лимит группы —
 // подписью «в лимите «…»»
 export function catRow(v, r, onClick) {
-  return h('button', { type: 'button', class: v.rowClass, 'aria-label': [`${r.name}${r.limit ? `, ${r.limit}` : ''}: `
-    + `${r.sum} RSD`, `доля ${r.share}`, r.delta ? `${v.cmpHead} ${r.delta}` : ''].filter(Boolean).join(', '),
+  return h('button', { type: 'button', class: v.rowClass, 'aria-label': [`${r.name}${r.limit ? `, ${r.limit}` : ''}${r.limitOver ? `, ${r.limitOver}` : ''}: `
+    + `${r.sum} RSD`, `доля ${r.share}`, r.delta ? `${v.cmpHead} ${r.deltaSay}` : ''].filter(Boolean).join(', '),
     'data-focus': `cat:${r.key}`, on: { click: () => onClick(r) } },
   h('span', { class: 'cat-name' }, h('span', { class: 'dot', style: { background: r.color } }),
     h('span', { class: 'grow' }, h('span', { class: 'ellipsis' }, r.name))),
   h('span', { class: 'num' }, r.sum), h('span', { class: 'num muted small cat-share' }, r.share),
-  v.cmpHead ? h('span', { class: `num small cat-delta ${r.deltaTone}` }, r.delta) : null,
-  r.bar ? h('span', { class: 'cat-bar' }, limitBar(r.bar), h('span', { class: 'muted small' }, r.of)) : null,
+  v.cmpHead ? h('span', { class: `num small cat-delta ${r.deltaTone}` }, /^[↑↓] /.test(r.delta) ? [h('span', { 'aria-hidden': 'true' }, r.delta.slice(0, 2)), r.delta.slice(2)] : r.delta) : null,
+  r.bar ? h('span', { class: 'cat-bar' }, limitBar(r.bar), h('span', { class: `small ${r.of.startsWith('сверх') ? 'over-word' : 'muted'}` }, r.of)) : null,
   // общий лимит — подписью с его числами своей строкой на всю ширину (R-27): в колонке имени при 320 px она резала имя
-  !r.bar && r.limit ? h('span', { class: 'muted small cat-of' }, r.limit) : null);
+  !r.bar && r.limit ? h('span', { class: 'muted small cat-of' }, h('button', { type: 'button', class: 'term', 'data-help': 'in-limits' }, 'в лимите'), r.limit.slice(8), r.limitOver ? [' · ', h('span', { class: 'over-word' }, r.limitOver)] : null) : null);
 }
 
 function list(entry, nav, v) {
@@ -119,7 +120,7 @@ function list(entry, nav, v) {
   };
   return h('section', { class: 'card list cats' },
     h('div', { class: `${v.rowClass} cat-head muted small` }, h('span', {}, entry.cat ? 'подкатегория' : 'категория'),
-      h('span', {}, 'сумма'), h('span', { class: 'cat-share' }, 'доля'), v.cmpHead ? h('span', { class: 'cat-delta' }, v.cmpHead) : null),
+      h('span', {}, 'сумма'), h('span', { class: 'cat-share' }, 'доля'), v.cmpHead ? h('span', { class: 'cat-delta' }, h('button', { type: 'button', class: 'term', 'data-help': 'compare' }, v.cmpHead)) : null),
     ...v.rows.map((r) => catRow(v, r, open)));
 }
 
@@ -145,7 +146,8 @@ export function barsChart(v) {
         h('svg:text', { x: b.cx, y: BARS.bottom + 18, 'text-anchor': 'middle', class: 'tick' }, b.m),
         b.upto ? h('svg:text', { x: b.cx, y: BARS.bottom + 36, 'text-anchor': 'middle', class: 'tick' }, b.upto) : null]),
       n ? [h('svg:text', { x: n.x, y: n.y - 3, class: 'norm-label' }, 'норма'),
-        h('svg:text', { x: n.x, y: n.y + 12, class: 'norm-label' }, n.value)] : null));
+        h('svg:text', { x: n.x, y: n.y + 12, class: 'norm-label' }, n.value)] : null),
+    v.legend ? h('p', { class: 'chart-legend muted small' }, v.legend) : null);
 }
 
 const FOOD = 'Expenses:Family:Food';

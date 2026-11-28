@@ -1,7 +1,7 @@
 // Экраны «Операции» и карточка операции (DOM). Данные — только из /api/tx и /api/tx/{ref}, в памяти страницы.
 import { healthPath, refusedStep, screen } from './api.js';
 import { h, icon, tap, ICONS, tg } from './dom.js';
-import { FLAG, accountView, cardView, dayLabel, daySay, dayTotal, emptyView, filters, headView, marksNote, money, monthRange, monthTitle,
+import { FLAG, accountView, cardView, dayExtra, dayLabel, dayTotal, emptyView, filters, headView, marksNote, money, monthRange, monthTitle,
   opRow, taxLink, txPath } from './ops.js';
 import { tile, tileOf } from './tiles.js';
 import { GLYPHS } from './catcolor.js';
@@ -139,7 +139,7 @@ function days(entry) {
   // день выигрышем или потерей (fx, повтор 2 ревью p48a, находка 1)
   const fx = !!(entry.ctx && entry.ctx.params && entry.ctx.params.regular === FX);
   const out = [];
-  for (const p of pagesOf(entry)) {
+  for (const p of entry.pages) {
     for (const d of p.days) {
       const last = out[out.length - 1];
       if (last && last.date === d.date) last.ops.push(...d.ops);
@@ -178,13 +178,14 @@ function glyphs(text) {
     .map((p) => (SAY[p] ? [h('span', { 'aria-hidden': 'true' }, p), h('span', { class: 'sr' }, ` ${SAY[p]} `)] : p));
 }
 
-function dayHead(d) {
-  // итог дня с 🔁📌 — диктору словами (daySay), глазам — как в чате
-  const say = daySay(d);
-  const total = !d.sum ? null : say ? h('span', {}, h('span', { 'aria-hidden': 'true' }, dayTotal(d)), h('span', { class: 'sr' }, say))
-    : h('span', {}, dayTotal(d));
+function dayHead(d, dayScreen = false) {
+  // U3: в списке у дня одно число. Экран дня из «По дням» — ещё «без регулярных и обязательных N» словами (справка day-total)
+  const total = !d.sum ? null : h('span', { class: 'day-total' }, dayTotal(d));
+  const extra = dayScreen ? dayExtra(d) : null;
   // заголовок h2 под h1 экрана: диктор переходит по дням (повтор 2 ревью p48a, находка 6; был простой текст)
-  return h('h2', { class: 'day-head muted small' }, h('span', {}, dayLabel(d.date)), total);
+  return h('h2', { class: 'day-head muted small' }, h('span', {}, dayLabel(d.date)), total,
+    extra ? h('span', { class: 'day-extra' }, h('button', { type: 'button', class: 'term', 'data-help': 'day-total' }, extra.label),
+      ` ${extra.value}`) : null);
 }
 
 // R-3 (стенд, 320 px): подпись с меткой — три части: категория, значок, «· откуда»; значок остаётся на виду (было
@@ -427,7 +428,7 @@ export function opsScreen(entry, nav) {
   } else {
     // «Обмен валюты»: день выигрыша или потери — цвет итога даёт класс дня (style.css)
     body = h('div', { class: 'stack' }, marksBlock(entry, nav), ...list.map((d) => h('div', { class: d.fx ? `day ${d.sum < 0 ? 'gain' : 'loss'}` : 'day' },
-      dayHead(d),
+      dayHead(d, !!(entry.ctx && entry.ctx.days)),
       h('section', { class: 'card list' }, ...d.ops.map((op, i) => opLine(opRow(op, { inCategory: !!(params.cat || params.limit || params.regular),
         account: entry.ctx ? '' : entry.f.account, bare: !!params.regular }), nav,
         { expanded: entry.expanded, key: groupKey(d, i, op) }))))),

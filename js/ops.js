@@ -58,7 +58,12 @@ export function money(n) {
 export function dayTotal(d) {
   if (!d.sum) return '';
   if (d.fx) return d.sum < 0 ? `выигрыш\u00a0+${money(-d.sum)}` : `потеря\u00a0${money(-d.sum)}`;
-  return d.plain == null ? money(d.sum) : `${money(d.sum)} · без 🔁📌 ${money(d.plain)}`;
+  return money(d.sum);   // U3: в списке у дня одно число; «без регулярных и обязательных» — только на экране дня (dayExtra)
+}
+
+// экран дня (из «По дням»): вторая сумма словами, не значками — траты дня совсем без регулярных и обязательных
+export function dayExtra(d) {
+  return d.sum && d.plain != null && d.plain !== d.sum ? { label: 'без регулярных и обязательных', value: money(d.plain) } : null;
 }
 
 // R-4, R-8 (ревью 26.11): что значат 🔁 и 📌 — строками чата (apart сервера, names.APART_NOTE fin), «без 🔁📌» — если у
@@ -79,11 +84,6 @@ export function marksNote(pages) {
   }
   if (days.some((d) => d.sum < 0 || d.plain < 0)) lines.push({ text: 'Минус — в этот день вернули больше, чем потратили.' });
   return lines;
-}
-
-// тот же итог для диктора — словами (R-5, ревью 26.11): значки 🔁📌 он читает названиями эмодзи. Без меток — не нужен
-export function daySay(d) {
-  return d.sum && d.plain != null ? `траты ${money(d.sum)}, без регулярных и обязательных ${money(d.plain)}` : '';
 }
 
 const cur = (number, currency) => `${money(number)}${currency in SYMBOL ? SYMBOL[currency] : ` ${currency}`}`;

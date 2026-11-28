@@ -35,6 +35,7 @@ test('по сумме: тысячи в клетке, четыре оттенка
   assert.equal(day('2').aria, sp('2 ноября: 22 000 RSD'));
   assert.equal(day('2').date, '2026-11-02');
   assert.deepEqual(v.legend.map((l) => l.text), ['до 4 тыс.', 'до 8', 'до 15', 'больше 15 тыс.']);
+  assert.equal(v.unit, 'Число в клетке — тысячи RSD.');
   assert.equal(v.note, sp('Самые дорогие дни: 2.11 — 22 000, 3.11 — 9 000. Нажмите на день — откроются его операции.'));
   assert.equal(v.scale, false);
 });
