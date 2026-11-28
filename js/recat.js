@@ -50,7 +50,7 @@ export function picker(card, { q = '', chosen = null, item = null, group = null 
   });
   const top = group && all.find((c) => c.account === group);
   return {
-    title: item == null ? `Категория для ${card.where}` : card.receipt.items[item].name,
+    title: item == null ? `Категория: ${card.where}` : card.receipt.items[item].name,
     often: needle ? null : [...all.filter((c) => c.current), ...all.filter((c) => !c.current)].slice(0, OFTEN),
     all: needle ? all.filter((c) => c.name.toLowerCase().includes(needle)) : all,
     groups,

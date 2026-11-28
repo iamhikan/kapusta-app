@@ -37,7 +37,7 @@ test('сменить нельзя — причина словами и куда 
 
 test('выбор категории: «Часто» — 5 первых, текущая помечена «сейчас»; поиск — по всем; кнопка — после выбора', () => {
   const v = picker(CARD, {});
-  assert.equal(v.title, 'Категория для Сушилка');
+  assert.equal(v.title, 'Категория: Сушилка');
   assert.deepEqual(v.often.map((c) => c.name), ['хозяйство', 'продукты', 'техника', 'дом', 'одежда']);
   assert.deepEqual(v.often[0], { name: 'хозяйство', account: H, hint: 'сейчас', on: false, current: true });
   assert.equal(v.allLabel, 'Все категории — 6');                              // верхние (решение 39)

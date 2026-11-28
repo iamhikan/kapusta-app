@@ -6,6 +6,7 @@ import { all, one, seen } from './fakedom.js';
 import { catsScreen, newCats, barsChart } from '../js/catscreen.js';
 import { barsView } from '../js/cats.js';
 import { periodOf } from '../js/period.js';
+import { newOps, opsScreen } from '../js/screens.js';
 
 const cat = (i, rsd) => ({ key: `Expenses:Family:C${i}`, name: `категория ${i}`, rsd, share: rsd / 100000, limit: null, prev: rsd - 10 });
 const MANY = Array.from({ length: 22 }, (_, i) => cat(i + 1, 10000 - i * 300));
@@ -94,4 +95,40 @@ test('R2: доход и перевод в списке — целые динар
   const tr = opRow({ ref: 't:1', kind: 'transfer', where: 'Перелив', date: '2026-11-11', rsd: 2000.5, legs: [
     { name: 'нал Алексея', number: -2000.5, currency: 'RSD' }, { name: 'нал Ангелины', number: 2000.5, currency: 'RSD' }] });
   assert.equal(tr.amount, sp('2 001 RSD'));
+});
+
+// ——— листы: кнопка «Показать» знает число фильтров; «Сменить» не уходит за край ———
+import { readFileSync } from 'node:fs';
+import { loadOps } from '../js/screens.js';
+import { picker } from '../js/recat.js';
+
+test('R2: лист «Фильтры» — на кнопке число выбранных фильтров; «Сбросить» всегда на виду', () => {
+  const e = newOps('2026-11');
+  e.pages = [{ days: [], total: 0, count: 0, next: null }];
+  e.sheet = true;
+  const n = { ...nav(), accounts: () => [], balanceOf: () => null, queued: () => [] };
+  const label = (t) => seen(all(t, '<button').find((b) => b.attrs['data-focus'] === 'sheet:show'));
+  assert.equal(label(opsScreen(e, n)), 'Показать');
+  e.draft = { ...e.f, who: 'aleksey', flag: true };
+  assert.equal(label(opsScreen(e, n)), 'Показать · 2 фильтра');
+  e.draft = { ...e.f, source: 'receipt' };
+  assert.equal(label(opsScreen(e, n)), 'Показать · 1 фильтр');
+  const reset = all(opsScreen(e, n), '<button').find((b) => b.attrs['data-focus'] === 'sheet:reset');
+  assert.equal(seen(reset), 'Сбросить');
+});
+
+test('R2: лист выбора категории — «Категория: Кофейня», не «Категория для Кофейня»', () => {
+  const card = { where: 'Кофейня', change: { accounts: ['a:Food'], choices: [{ account: 'a:Food', name: 'продукты' }] }, receipt: null };
+  assert.equal(picker(card).title, 'Категория: Кофейня');
+});
+
+const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+test('R2: кнопка листа не уходит за край — прилипает к низу листа', () => {
+  assert.match(css, /\.sheet > \.button\s*\{[^}]*position: sticky/);
+});
+
+test('R2: поле поиска — одна «×» (родную скрываем), лупа не сжимается, поле не ниже 44 px', () => {
+  assert.match(css, /\.search input::-webkit-search-cancel-button\s*\{[^}]*display: none/);
+  assert.match(css, /\.search > svg\s*\{[^}]*flex: none/);
+  assert.match(css, /\.search\s*\{[^}]*min-height: 44px/);
 });

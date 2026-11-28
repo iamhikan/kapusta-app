@@ -307,11 +307,12 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 
 /* 4.10 Поиск, переключатель, дата */
 .search { display: flex; align-items: center; gap: var(--space-2); background: var(--card); border-radius: var(--radius-m);
-  padding: 0 var(--space-3); min-height: 40px; color: var(--muted); }
+  padding: 0 var(--space-3); min-height: 44px; color: var(--muted); }
 .search input { flex-grow: 1; min-width: 0; border: 0; background: none; font: inherit; color: var(--fg); outline: none;
-  min-height: 40px; }
+  min-height: 44px; }
 .search input::placeholder { color: var(--muted); opacity: 1; }
-.search input::-webkit-search-cancel-button { opacity: 0.6; }
+.search input::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }   /* R2: одна «×» — своя (.search-clear) */
+.search > svg { flex: none; }
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); background: var(--card);
   border-radius: var(--radius-m); padding: var(--row-y) var(--row-x); min-height: 48px; }
 .toggle input { width: 22px; height: 22px; accent-color: var(--accent); }
@@ -705,3 +706,12 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   .strip-legend .legend-item { white-space: normal; }
   .acct-flow { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* R2 ——————————————————————————————————————————————————————————————————————————————————————————————————————————— */
+/* шапка месяца: имя вкладки над заголовком — тихо, без заглавных */
+.month-kicker { font-size: var(--text-s); font-weight: 600; color: var(--muted); line-height: 1.2; }
+.month-h { font-size: var(--text-xl); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+/* кнопка листа прилипает к низу: «Все категории» раскрыты — «Сменить» не уходит за край */
+.sheet > .button { position: sticky; bottom: calc(var(--space-4) + var(--tg-safe-area-inset-bottom, 0px)); z-index: 1;
+  box-shadow: 0 calc(var(--space-4) + var(--tg-safe-area-inset-bottom, 0px)) 0 0 var(--sheet), 0 -10px 12px -2px var(--sheet); }

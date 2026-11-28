@@ -2,7 +2,7 @@
 import { healthPath, refusedStep, screen } from './api.js';
 import { h, icon, tap, ICONS, tg } from './dom.js';
 import { FLAG, accountView, cardView, dayExtra, dayLabel, dayTotal, emptyView, filters, headView, marksNote, money, monthRange, monthTitle,
-  opRow, taxLink, txPath } from './ops.js';
+  opRow, plural, taxLink, txPath } from './ops.js';
 import { tile, tileOf } from './tiles.js';
 import { GLYPHS } from './catcolor.js';
 import { shiftMonth } from './health.js';
@@ -16,6 +16,7 @@ import { limitBar } from './limitrow.js';
 import { arm, undoOf } from './undo.js';
 import { searchBits, searchKey } from './recent.js';
 import { pinToggle } from './pins.js';
+import { cap } from './cats.js';
 import { monthNav, stepKey, TITLE } from './monthnav.js';
 
 // фаза 15: ключи фокуса (js/a11y.js). Заголовок открытого экрана и лист принимают фокус скриптом; стрелка «вперёд»
@@ -317,6 +318,8 @@ function toolbar(entry, nav) {
 function sheet(entry, nav) {
   const draft = entry.draft || (entry.draft = { ...entry.f });
   const close = () => { entry.sheet = false; entry.draft = null; nav.focus('filters'); nav.render(); };
+  // R2: число выбранных фильтров — на кнопке (сколько записей, лист не знает: список считает сервер после «Показать»)
+  const active = ['account', 'who', 'source'].filter((k) => draft[k]).length + (draft.flag ? 1 : 0);
   return h('div', { class: 'sheet-back', on: { click: (e) => { if (e.target === e.currentTarget) close(); } } },
     h('div', { class: 'sheet', ...DIALOG, 'aria-label': 'Фильтры' },
       h('div', { class: 'row' }, h('h2', {}, 'Фильтры'),
@@ -333,7 +336,7 @@ function sheet(entry, nav) {
         h('input', { type: 'checkbox', checked: draft.flag, 'data-focus': 'sheet:flag', on: { change: (e) => { draft.flag = e.target.checked; } } })),
       h('button', { type: 'button', class: 'button', 'data-focus': 'sheet:show', on: { click: () => {
         tap(); entry.f = { ...draft }; entry.sheet = false; entry.draft = null; nav.focus('filters'); loadOps(entry, nav); } } },
-      'Показать')));
+      active ? `Показать · ${plural(active, ['фильтр', 'фильтра', 'фильтров'])}` : 'Показать')));
 }
 
 // key — ключ фокуса «Повторить»: под списком (М14) — тот же, что у «Показать ещё», фокус остаётся внизу (R-18)
@@ -558,13 +561,13 @@ function pickerSheet(entry, nav) {
   const close = () => { entry.picker = null; nav.focus(p.from); nav.render(); };
   const choice = (c) => h('button', { type: 'button', class: `line op choice${c.on ? ' on' : ''}`,
     'aria-pressed': String(c.on), 'data-focus': `cat:${c.account}`, on: { click: () => { tap(); p.chosen = c.account; nav.render(); } } },
-  h('span', { class: 'grow' }, h('span', {}, c.name)), c.hint ? h('span', { class: 'muted small' }, c.hint) : null);
+  h('span', { class: 'grow' }, h('span', {}, cap(c.name))), c.hint ? h('span', { class: 'muted small' }, c.hint) : null);
   const it = p.item == null ? null : card.receipt.items[p.item];
   // решение 39: «Все категории» — верхние; категория с подкатегориями открывает их, первой — она сама
   const group = (g) => (g.subs ? h('button', { type: 'button', class: `line op choice${g.on ? ' on' : ''}`,
-    'aria-label': `${g.name}${g.hint ? `, ${g.hint}` : ''}: подкатегории, ${g.subs + 1}`, 'data-focus': `catg:${g.account}`,
+    'aria-label': `${cap(g.name)}${g.hint ? `, ${g.hint}` : ''}: подкатегории, ${g.subs + 1}`, 'data-focus': `catg:${g.account}`,
     on: { click: () => { tap(); p.group = g.account; nav.focus('cats-back'); nav.render(); } } },
-  h('span', { class: 'grow' }, h('span', {}, g.name), g.hint ? h('span', { class: 'muted small' }, g.hint) : null),
+  h('span', { class: 'grow' }, h('span', {}, cap(g.name)), g.hint ? h('span', { class: 'muted small' }, g.hint) : null),
   h('span', { class: 'muted small' }, String(g.subs + 1)), icon(ICONS.right, 16)) : choice(g));
   let lists;
   if (p.group && v.subs) {
