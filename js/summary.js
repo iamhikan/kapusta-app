@@ -6,7 +6,7 @@ import { h, icon, tap, ICONS } from './dom.js';
 import { BOX, curve } from './chart.js';
 import { limitRow, limitsSummary, meter, term, words } from './limitrow.js';
 import { newOps } from './screens.js';
-import { order } from './pins.js';
+import { captioned, order } from './pins.js';
 import { newLimit } from './catscreen.js';
 
 const pct = (x) => `${(x * 100).toFixed(1)}%`;
@@ -131,15 +131,14 @@ function limits(v, data, nav) {
       on: { click: () => { tap(); ui.all = !ui.all; nav.render(); } } },
     h('span', { class: 'grow' }, ui.all ? 'Свернуть' : v.moreLabel), icon(ui.all ? ICONS.up : ICONS.down, 16))
     : null;
-  const caption = v.normGone ? shown.find((l) => l.left) : null;
   const marks = v.marksNote && shown.some((l) => l.ops && l.ops.regular);
   return [
     h('div', { class: 'section-head' }, h('h2', {}, 'Лимиты')),
     limitsSummary(v.limitsHead),
-    h('section', { class: 'card list limits-list' }, ...shown.flatMap((l) => [
-      l === caption ? h('div', { class: 'within-head small muted' }, v.leftLabel) : null,
-      limitRow(l, { plan: data.closed ? null : v.plan, open: opsOf(l, data, nav) }), l.detail ? more(l) : null]),
-    toggle),
+    h('section', { class: 'card list limits-list' },
+      ...captioned(shown, { normGone: v.normGone, isLeft: (l) => !!l.left, leftLabel: v.leftLabel,
+        draw: (l) => [limitRow(l, { plan: data.closed ? null : v.plan, open: opsOf(l, data, nav) }), l.detail ? more(l) : null] }).flat(),
+      toggle),
     marks ? h('p', { class: 'note-text muted small marks-note' }, v.marksNote) : null,
     pinHint(nav),
   ];

@@ -55,3 +55,27 @@ export function pinControl(key, entry, nav) {
 export function pinToggle(entry, nav) {
   return pinControl(entry.ctx && entry.ctx.params && entry.ctx.params.limit, entry, nav);
 }
+
+// P5 (повтор ревью, статус): подпись над строками «осталось N» (норма месяца кончилась) стоит ТОЛЬКО над блоком лимитов в
+// пределах, а не над всей карточкой. Закреплённые — своя группа («Закреплённые»), остальные после неё — «Остальные», пока
+// блок «осталось» не начался. Нормы нет или она не кончилась — подписей нет. rows — после order(); isLeft(row) — у строки
+// есть «осталось N»; draw(row) — её DOM; возвращает плоский список узлов для карточки
+export const PINNED_LABEL = 'Закреплённые';
+export const REST_LABEL = 'Остальные';
+export function captioned(rows, { normGone, isLeft, leftLabel, draw }) {
+  const cap = (text) => h('div', { class: 'within-head small muted' }, text);
+  if (!normGone) return rows.map(draw);
+  const out = [];
+  const pinned = rows.filter((r) => r.pinned);
+  const rest = rows.filter((r) => !r.pinned);
+  if (pinned.length) {
+    out.push(cap(PINNED_LABEL), ...pinned.map(draw));
+    if (rest.length && !isLeft(rest[0])) out.push(cap(REST_LABEL));
+  }
+  let done = false;
+  for (const r of rest) {
+    if (!done && isLeft(r)) { out.push(cap(leftLabel)); done = true; }
+    out.push(draw(r));
+  }
+  return out;
+}

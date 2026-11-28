@@ -1,0 +1,70 @@
+// Этап P5 (повтор ревью ui2: 32/40). Подпись «осталось в лимитах» — только над блоком лимитов в пределах; закреплённые
+// лимиты — своя группа.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { all, seen } from './fakedom.js';
+import { view } from '../js/health.js';
+import { homeBody, ui } from '../js/summary.js';
+import { createPins } from '../js/pins.js';
+import { budgetView } from '../js/budget.js';
+import { moreScreen } from '../js/more.js';
+
+const text = (el) => String(seen(el)).replace(/\s+/g, ' ').trim();
+const L = (key, spent, limit, state, extra = {}) =>
+  ({ key, name: key, label: key, state, spent, limit, over: Math.max(0, Math.round(spent - limit)), ...extra });
+const NOV = {
+  month: '2026-11', date: '2026-11-28', day: 28, days: 30, closed: false,
+  zone: { status: 'savings', word: 'тратим отложенное' }, norm: 257975, spent: 258233, left: -257, plan_today: 240777,
+  per_day: null, regular: 133132, oneoff: 47053, hidden: [], forecast: 276678,
+  limits: [L('красота', 53342, 5876, 'over'), L('транспорт', 26273, 5876, 'over'), L('продукты', 43275, 52886, 'ok'),
+    L('спорт', 3649, 8814, 'ok'), L('одежда', 0, 15278, 'ok')],
+  regulars: [], balances: [], balances_total: 1, empty: [], curve: [[1, 2000], [28, 258233]],
+  fresh: { last: '2026-11-28 15:19', now: '2026-11-28T21:33' }, view: 'all', available: { total: 316737, left: 58504 },
+};
+const nav = (pins) => ({ pins, push() {}, render() {}, focus() {}, today: () => '2026-11-28', health: () => NOV });
+const pinned = (...keys) => { const p = createPins(null); p.list = keys; return p; };
+// порядок подписей и строк в карточке: «#caption» / ключ строки
+const flow = (tree) => tree.kids.flat(Infinity).filter((k) => k && k.classes)
+  .map((k) => (k.classes.includes('within-head') ? `# ${text(k)}` : k.getAttribute && k.getAttribute('data-focus')))
+  .filter(Boolean).filter((x) => x.startsWith('#') || x.startsWith('limit:'));
+const card = () => all(homeBody(view(NOV), NOV, nav(pinned())).flat(Infinity).filter(Boolean).find((x) => x.classes && x.classes.includes('limits-list')), 'limits-list')[0];
+const healthFlow = (pins, data = NOV) => {
+  ui.all = true;
+  const body = homeBody(view(data), data, nav(pins)).flat(Infinity).filter(Boolean);
+  return flow(body.find((x) => x.classes && x.classes.includes('limits-list')));
+};
+const CAP = '# Осталось в лимитах, но норма месяца кончилась';
+
+test('P5: никто не закреплён — подпись только над блоком «осталось»', () => {
+  assert.deepEqual(healthFlow(pinned()), ['limit:красота', 'limit:транспорт', CAP, 'limit:продукты', 'limit:спорт', 'limit:одежда']);
+});
+
+test('P5: закреплён лимит в пределах — своя группа, подпись не над всей карточкой и не над «сверх»', () => {
+  assert.deepEqual(healthFlow(pinned('продукты')), ['# Закреплённые', 'limit:продукты', '# Остальные', 'limit:красота', 'limit:транспорт',
+    CAP, 'limit:спорт', 'limit:одежда']);
+});
+
+test('P5: закреплён лимит сверх — группа «Закреплённые», потом «осталось» с подписью', () => {
+  assert.deepEqual(healthFlow(pinned('красота')), ['# Закреплённые', 'limit:красота', '# Остальные', 'limit:транспорт', CAP,
+    'limit:продукты', 'limit:спорт', 'limit:одежда']);
+});
+
+test('P5: закреплены оба вида — после группы сразу блок «осталось», без лишней метки', () => {
+  const rest = { ...NOV, limits: NOV.limits.filter((l) => l.key !== 'транспорт') };
+  assert.deepEqual(healthFlow(pinned('красота', 'продукты'), rest), ['# Закреплённые', 'limit:красота', 'limit:продукты', CAP,
+    'limit:спорт', 'limit:одежда']);
+});
+
+test('P5: норма не кончилась — подписей нет, даже при закреплённом', () => {
+  const calm = { ...NOV, left: 100000, norm: 400000, spent: 100000 };
+  assert.deepEqual(healthFlow(pinned('продукты'), calm).filter((x) => x.startsWith('#')), []);
+});
+
+test('P5: «Бюджет» — те же группы при закреплённом лимите', () => {
+  const B = { month: '2026-11', norm: 257975, free: 62886, income: null, groups: [], plan: null, savings: null,
+    limits: { rsd: 100, eur: null, rows: NOV.limits.map((l) => ({ name: l.key, rsd: l.limit })) } };
+  const tree = moreScreen({ kind: 'budget', month: '2026-11', data: B }, nav(pinned('продукты')));
+  const list = all(tree, 'list').find((l) => l.kids.flat(Infinity).some((k) => k && k.classes && k.classes.includes('within-head')));
+  assert.deepEqual(flow(list), ['# Закреплённые', 'limit:продукты', '# Остальные', 'limit:красота', 'limit:транспорт', CAP,
+    'limit:спорт', 'limit:одежда']);
+});

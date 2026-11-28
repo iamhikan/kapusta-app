@@ -8,7 +8,7 @@ import { budgetView } from './budget.js';
 import { daysView } from './days.js';
 import { failBody, newOps, TITLE } from './screens.js';
 import { newLimit } from './catscreen.js';
-import { order } from './pins.js';
+import { captioned, order } from './pins.js';
 import { monthHome, monthNames, monthNav } from './monthnav.js';
 import { shiftMonth } from './health.js';
 import { dayLabel, monthTitle } from './ops.js';
@@ -234,9 +234,8 @@ function hiddenBody(entry, nav) {
 
 // лимиты «Бюджета» (T1): строки по порядку; норма кончилась — над первой строкой «осталось N» подпись, как на «Здоровье»
 function limitsCard(v, rows, limit) {
-  const first = v.normGone ? rows.find((r) => r.gauge && r.gauge.left) : null;
-  return h('section', { class: 'card list' }, ...rows.flatMap((r) => [
-    r === first ? h('div', { class: 'within-head small muted' }, v.leftLabel) : null, limit(r)]));
+  return h('section', { class: 'card list' }, ...captioned(rows, { normGone: v.normGone, isLeft: (r) => !!(r.gauge && r.gauge.left),
+    leftLabel: v.leftLabel, draw: limit }));
 }
 
 const OK = 'M5 12.5l4.5 4.5L19 7.5';
