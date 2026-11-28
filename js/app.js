@@ -5,8 +5,8 @@ import { balanceRow, shiftMonth, view } from './health.js';
 import { h, icon, tap, ICONS, tg } from './dom.js';
 import { homeBody } from './summary.js';
 import { cardScreen, loadCard, loadOps, monthHead, newOps, opsScreen, problemScreen } from './screens.js';
-import { catsScreen, loadCats, newCats } from './catscreen.js';
-import { isPeriod, periodOf } from './period.js';
+import { catsScreen, loadCats, movePeriod, newCats } from './catscreen.js';
+import { isPeriod, periodOf, shiftPeriod } from './period.js';
 import { familyWords, keepView, restore, save, snapView, viewOf } from './snapshot.js';
 import { isMore, loadMore, moreScreen } from './more.js';
 import { body as jobBody, flush, path as jobPath, queue } from './recat.js';
@@ -17,6 +17,7 @@ import { startAt } from './start.js';
 import { fit, probe, reporter } from './theme.js';
 import { createRecent } from './recent.js';
 import { createPins } from './pins.js';
+import { bindKeys, stepEntry } from './keys.js';
 
 // правка 7: на iOS :active у кнопок срабатывает, только если на странице есть слушатель touchstart
 document.addEventListener('touchstart', () => {}, { passive: true });
@@ -386,6 +387,11 @@ if (!tg || !tg.initData) {
   tg.onEvent('themeChanged', theme);
   try { tg.BackButton.onClick(back); } catch { /* старый клиент */ }
   bind(document, openHelp);
+  // этап F: ← / →, «/», «?» и свайп по шапке месяца; новый месяц — в живую зону
+  bindKeys(document, { top: () => stack[stack.length - 1], help: (topic) => openHelp(topic, null),
+    say: (text) => { document.getElementById('say').textContent = text; },
+    step: (dir) => stepEntry(stack[stack.length - 1], dir, { today, month, snapped: !!(snap && !cache.has(month)), load, nav,
+      movePeriod: (e, d) => movePeriod(e, nav, shiftPeriod(e.period, d)) }) });
   document.addEventListener('keydown', (e) => {
     // Escape закрывает лист, как «Назад» (фаза 15); в поле поиска с текстом Escape сначала очищает поле
     if (e.key !== 'Escape' || !escapes(stack)) return;
