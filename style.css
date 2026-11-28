@@ -1,5 +1,11 @@
-/* Тема A · Telegram: цвета — themeParams (--tg-theme-*), запасные — макет «Родной» (светлая и тёмная). */
+/* «Капуста» — семейная тетрадь (этап V, 28.11.2026). Один мир на все экраны: цвета поверхностей, текста, ссылок и
+   кнопок — из темы Telegram (themeParams, --tg-theme-*); свои — только чернила смысла: «в норме» и приход (капустный
+   зелёный), «сверх» (чернила предупреждения). Числа — первыми, табличные; группы — карточками-списками (inset grouped).
+   Описание системы — DESIGN.md. Порядок файла: токены → основа → раскладка → компоненты → экраны → узкое окно. */
+
+/* ——— 1. Токены ——————————————————————————————————————————————————————————————————————————————————————————— */
 :root {
+  /* поверхности и текст — тема Telegram; запасные — светлая iOS (стенд) */
   --bg: var(--tg-theme-secondary-bg-color, #efeff4);
   --card: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #ffffff));
   --fg: var(--tg-theme-text-color, #000000);
@@ -8,34 +14,36 @@
   --button: var(--tg-theme-button-color, #2481cc);
   --button-text: var(--tg-theme-button-text-color, #ffffff);
   --line: var(--tg-theme-section-separator-color, #e3e3e8);
-  /* свои цвета текста — не ниже 4,5:1 и на белом, и на подложке плашки своего цвета (фаза 12) */
-  --good: #19723e;
-  --fast: #7c5f00;           /* выше плана на сегодня: тёмно-жёлтый текст */
-  --warn: #985300;
   --bad: var(--tg-theme-destructive-text-color, #d6342c);
-  /* цвета темы Telegram не меняем: текст меток на их подложке — тот же цвет, притемнённый (светлая тема) */
+  /* свои чернила смысла: не ниже 4,5:1 на фоне, карточке и своей подложке 14 % (js/theme.js поправит на теме Telegram).
+     --good — «в норме», приход, выигрыш, бренд; --over — «сверх N» и штриховка перерасхода; --fast — «выше плана» */
+  --good: #27703a;
+  --over: #a84300;
+  --fast: #7c5f00;
+  --warn: var(--over);
+  --zone-fast: #b88a00;      /* точка «выше плана» — графика, 3:1 */
+  --brand: #3f8f4f;          /* знак «К» на экране входа */
+  /* производные цвета темы: текст на подложке своего цвета — притемнённый (светлая тема) */
   --accent-ink: color-mix(in srgb, var(--accent) 70%, #000000);
   --bad-ink: color-mix(in srgb, var(--bad) 70%, #000000);
-  --bad-fill: color-mix(in srgb, var(--bad) 80%, #000000);   /* заливка с белым текстом */
-  /* выбранный чип и сегмент: цвет ссылки на 20 % темнее — белый текст 5,9:1 и 5,1:1 (у самого цвета 4,1 и 3,5) */
+  --bad-fill: color-mix(in srgb, var(--bad) 80%, #000000);
+  /* выбранный чип: цвет ссылки на 20 % темнее — белый текст 5,9:1; основная кнопка — так же */
   --accent-fill: color-mix(in srgb, var(--accent) 80%, #000000);
-  /* правка 7: белый на кнопке темы — 4,13:1 и 3,46:1; заливка кнопки на 20 % темнее — 5,96:1 (как у чипа) */
   --button-fill: color-mix(in srgb, var(--button) 80%, #000000);
-  --press: color-mix(in srgb, var(--fg) 8%, transparent);   /* подложка нажатия */
-  --heat-top: var(--accent-ink);                               /* самый тёмный день «По сумме», белый текст */
-  --bar-green: #34c759;      /* полоски — яркие цвета iOS: зелёный, жёлтый, оранжевый */
-  --bar-yellow: #ffcc00;
-  --bar-orange: #ff9500;
+  --press: color-mix(in srgb, var(--fg) 8%, transparent);
   --track: color-mix(in srgb, var(--muted) 20%, transparent);
-  --tile-ink: 100%;          /* значок плитки категории: в светлой — цвет категории, в тёмной — светлее (правка 4) */
   --skel: color-mix(in srgb, var(--muted) 16%, transparent);
-  /* лист снизу (R-28, ревью 26.11): в светлой — фон экрана с белыми карточками; в тёмной — см. ниже */
+  /* полоса: одна нейтральная заливка «потрачено» на всех экранах; сверх — штриховка за меткой лимита */
+  --bar-used: color-mix(in srgb, var(--fg) 45%, var(--card));
+  --tick: var(--fg);
+  --seg-on: var(--card);     /* выбранный сегмент — карточка на дорожке */
+  --tile-ink: 100%;          /* значок плитки категории: в светлой — цвет категории, в тёмной — светлее */
+  /* лист снизу: в светлой — фон экрана с белыми карточками; в тёмной — см. ниже */
   --sheet: var(--bg);
   --sheet-card: var(--card);
   --sheet-line: var(--line);
   --scrim: rgba(0, 0, 0, 0.35);
-  /* редизайн U1 (28.11): шкалы отступов и текста — этапы ссылаются на них, этап V задаёт им новые значения. Имена
-     прежних переменных не меняются: их берут другие этапы */
+  /* шкалы: отступы 4/8/12/16/24/32, текст 12/13/15/17/22/40, скругления 8/12/16/20 */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -48,8 +56,16 @@
   --text-l: 17px;
   --text-xl: 22px;
   --text-num: 40px;
-  /* полоса сверх лимита до метки — «лимит израсходован»: нейтральный цвет, тревога — только штриховка за меткой */
-  --bar-used: color-mix(in srgb, var(--fg) 45%, var(--card));
+  --radius-s: 8px;
+  --radius-m: 12px;
+  --radius-l: 16px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+  --row-min: 52px;           /* строка списка: касание и ровный ритм */
+  --row-x: 16px;
+  --row-y: 10px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur: 200ms;
   color-scheme: light;
 }
 :root[data-scheme="dark"] {
@@ -59,273 +75,455 @@
   --muted: var(--tg-theme-hint-color, #98989f);
   --accent: var(--tg-theme-link-color, #3e88f7);
   --line: var(--tg-theme-section-separator-color, #2c2c2e);
-  --good: #34c26b;
-  --fast: #ffd60a;
-  --warn: #f0a020;
   --bad: var(--tg-theme-destructive-text-color, #ff5d55);
+  --good: #6cc17a;
+  --over: #ff9f4a;
+  --fast: #ffd60a;
+  --zone-fast: #f0b429;
+  --brand: #3f8f4f;
   --accent-ink: color-mix(in srgb, var(--accent) 85%, #ffffff);
   --bad-ink: var(--bad);
   --bad-fill: color-mix(in srgb, var(--bad) 70%, var(--card));
-  --heat-top: color-mix(in srgb, var(--accent) 80%, var(--card));
-  --bar-green: #30d158;
-  --bar-yellow: #ffd60a;
-  --bar-orange: #ff9f0a;
+  --bar-used: color-mix(in srgb, var(--fg) 45%, var(--card));
+  --seg-on: color-mix(in srgb, var(--fg) 22%, var(--card));
   --tile-ink: 65%;
-  /* лист — цвета карточки над чёрным экраном (было: фон #000 на затемнении поверх чёрного, края не видно); карточки
-     в листе — на ступень светлее, как в iOS (#2c2c2e); серый темы на них — 4,9:1 */
+  /* лист — цвета карточки над чёрным экраном (край виден); карточки в листе — на ступень светлее, как в iOS */
   --sheet: var(--card);
   --sheet-card: color-mix(in srgb, var(--fg) 7%, var(--card));
   --sheet-line: color-mix(in srgb, var(--fg) 16%, var(--card));
   --scrim: rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }
+
+/* ——— 2. Основа ——————————————————————————————————————————————————————————————————————————————————————————— */
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--fg); }
-/* R-29 (ревью 26.11, WCAG 2.4.11): фокус с клавиатуры прокручивает строку выше нижних вкладок (55 px + безопасная зона) */
+/* фокус с клавиатуры прокручивает строку выше нижних вкладок (55 px + безопасная зона, WCAG 2.4.11) */
 html { scroll-padding-bottom: calc(64px + var(--tg-safe-area-inset-bottom, 0px)); }
 body {
-  font: 15px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, "Segoe UI", sans-serif;
+  font: var(--text-m)/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, "Segoe UI", sans-serif;
   font-variant-numeric: tabular-nums;
   -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  caret-color: var(--accent);
+  accent-color: var(--accent);
 }
+::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-h1, h2, p { margin: 0; }
-/* абзац — без одного слова в последней строке (детектор `straggler`, повтор 2 ревью p48a, находка 7: «минуту.» на экране
-   ошибки при 320 px, «октября» в шапке «Продуктов», «117,61)» в описании обмена) */
+h1, h2, h3, h4, p { margin: 0; }
+h1, h2, h3, h4 { text-wrap: balance; }
+/* абзац — без одного слова в последней строке (детектор `straggler`) */
 p { text-wrap: pretty; }
+/* нажатие видно сразу — подложка, без сдвига; серую вспышку WebKit убираем. На iOS :active — со слушателем touchstart */
+button { -webkit-tap-highlight-color: transparent; }
+
+/* ——— 3. Раскладка и мелочи ——————————————————————————————————————————————————————————————————————————————— */
+/* экран: блоки через 16 px, заголовок раздела — ближе к своей группе, чем к прошлой (см. .section-head) */
 .screen {
-  display: flex; flex-direction: column; gap: 14px; max-width: 560px; margin: 0 auto;
-  padding: calc(12px + var(--tg-content-safe-area-inset-top, 0px))
-    calc(16px + var(--tg-safe-area-inset-right, 0px))
-    calc(20px + var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px))
-    calc(16px + var(--tg-safe-area-inset-left, 0px));
+  display: flex; flex-direction: column; gap: var(--space-4); max-width: 560px; margin: 0 auto;
+  padding: calc(var(--space-3) + var(--tg-content-safe-area-inset-top, 0px))
+    calc(var(--space-4) + var(--tg-safe-area-inset-right, 0px))
+    calc(var(--space-5) + var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px))
+    calc(var(--space-4) + var(--tg-safe-area-inset-left, 0px));
 }
 .muted { color: var(--muted); }
-.small { font-size: 13px; }
+.small { font-size: var(--text-s); line-height: 1.35; }
 .good { color: var(--good); }
 .fast { color: var(--fast); }
 .warn { color: var(--warn); }
 .bad { color: var(--bad); }
 .nowrap { white-space: nowrap; }
 .grow { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
-.card { background: var(--card); border-radius: 14px; }
-.pad { padding: 16px; }
-.stack { display: flex; flex-direction: column; gap: 12px; }
-.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stack { display: flex; flex-direction: column; gap: var(--space-3); }
+.stack-s { display: flex; flex-direction: column; gap: var(--space-2); }
+.stack-0 { display: flex; flex-direction: column; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .sep { height: 1px; background: var(--line); }
+.num { white-space: nowrap; font-weight: 600; }
+.num.small { font-weight: 600; }
+.num.muted { font-weight: 400; }
+.unit { font-size: var(--text-s); font-weight: 400; color: var(--muted); }   /* «RSD» у суммы — тише числа */
+.ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.note-text { padding: 0 var(--space-1); margin-top: calc(-1 * var(--space-2)); color: var(--muted); text-wrap: pretty; }
+.why { text-wrap: pretty; }
+.fresh { text-align: center; padding-top: var(--space-2); }
+/* слова только для диктора: состояние полоски лимита и т. п. */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.month { display: flex; align-items: center; justify-content: space-between; }
-.month-title { text-align: center; }
-.month.solo { justify-content: center; padding: 6px 0; }
-.month h1 { font-size: 20px; letter-spacing: -0.01em; }
-.arrow { min-width: 44px; min-height: 44px; display: flex; align-items: center; color: var(--accent); }
-.arrow:last-child { justify-content: flex-end; }
-.arrow:disabled { color: color-mix(in srgb, var(--muted) 50%, transparent); cursor: default; }   /* видна, но тише (ревью) */
+/* ——— 4. Компоненты ——————————————————————————————————————————————————————————————————————————————————————— */
 
-.big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }   /* «≈ RSD» — строкой ниже, если не входит (решение 73) */
-.big > span { white-space: nowrap; }   /* «36 956,10 €» не делится: € не уходит на вторую строку */
-.big > .big-of { white-space: normal; }   /* «из нормы 257 975 RSD» — по словам; число и RSD склеены пробелом */
-.big-num { font-size: var(--text-num); font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
-.bar { position: relative; display: block; height: 10px; border-radius: 5px; background: var(--track); }
-.bar.thin { height: 6px; border-radius: 3px; }
-.bar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: var(--bar-green); }
-.bar .fill.fast { background: var(--bar-yellow); }
-.bar .fill.warn { background: var(--bar-orange); }
-.bar .fill.bad { background: var(--bad); }
-.plan-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--fg); }
-.plan-mark.soft { top: -3px; bottom: -3px; opacity: 0.45; }
-/* правка 1 (ui-ux-pro-max): сверх лимита — сплошная часть до метки, дальше штриховка цвета полоски (currentColor) */
-.bar .fill.to-mark { border-radius: 3px 0 0 3px; }
-.bar .over { position: absolute; top: 0; bottom: 0; right: 0; border-radius: 0 3px 3px 0;
-  background-color: color-mix(in srgb, currentColor 30%, transparent);
-  background-image: repeating-linear-gradient(135deg, currentColor 0 3px, transparent 3px 6px); }
-.limit-mark { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; border-radius: 1px; background: var(--fg); }
-/* план на сегодня — подписью у черты (решение 49): подпись сдвинута на ту же долю своей ширины — не вылезает за край */
-.plan-cap { position: relative; height: 18px; margin-top: -4px; margin-bottom: -6px; }
-.plan-cap > span { position: absolute; top: 0; white-space: nowrap; }
-/* редизайн U1: сводка «Здоровья» — вывод фразой, потрачено «из нормы N», полоса, не больше двух фактов. Факты — в ряд
-   до 320 px (две колонки по 120 px входят в 256 px строки), при крупном тексте (200 %, окно 195 px) — по одному */
-.hero { display: flex; flex-direction: column; gap: var(--space-3); }
-.verdict { font-size: var(--text-l); font-weight: 600; line-height: 1.3; text-wrap: pretty; }
-.hero-num { display: flex; flex-direction: column; gap: var(--space-1); }
-.facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-2) var(--space-3);
-  padding-top: var(--space-3); border-top: 1px solid var(--line); }
-.fact { display: flex; flex-direction: column; gap: 2px; }
-.fact > dt, .fact > dd { margin: 0; }
-.stat { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
-/* грамматика U1: перерасход — словом «сверх N» чернилами предупреждения (не красным числом, не «+N»); покрытый резервом —
-   спокойным (решение 63). Зона месяца — цветом статуса только у её слова */
-.over-word { color: var(--bad-ink); font-weight: 600; }
-.over-word.calm { color: var(--warn); }
-.zone-word.bad { color: var(--bad-ink); }
-/* термин со справкой (вид и лист — этап U2): кнопка не меняет текст фразы — шрифт, регистр и разрядка как у соседей */
-.term { letter-spacing: inherit; word-spacing: inherit; text-transform: inherit; text-align: inherit; line-height: inherit; }
-/* правка 5: «Деньги на …» — вывод плашкой первым, «есть / нужно» — двумя числами, разбивка — под раскрытием */
-.plan-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.pill { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; line-height: 20px;
-  padding: 2px 10px 2px 7px; border-radius: 99px; white-space: nowrap; }
-.pill.good { color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--card)); }
-.pill.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--card)); }
-.plan-verdict { font-size: 17px; }
-.plan-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.plan-cols > div { justify-content: space-between; }
-.bar .fill.plan-fill { background: var(--accent); }
-.plan-more > summary { min-height: 44px; display: flex; align-items: center; gap: 6px; color: var(--accent-ink); cursor: pointer;
-  list-style: none; }
-.plan-more > summary::-webkit-details-marker { display: none; }
-.plan-more[open] > summary svg { transform: rotate(180deg); }
+/* 4.1 Карточка и список (inset grouped): одна поверхность, скругление 16, без тени; строки — через линию с отступом
+   от левого края (у строки с плиткой — от текста) */
+.card { background: var(--card); border-radius: var(--radius-l); }
+.pad { padding: var(--space-4); }
+.list { overflow: hidden; }
+.list > * + * { border-top: 1px solid var(--line); }
+.list > * + * { border-top-color: transparent; background-image: linear-gradient(var(--line), var(--line));
+  background-size: calc(100% - var(--sep-x, var(--row-x))) 1px; background-position: right top; background-repeat: no-repeat; }
+.list > .op:has(> .cat-tile), .list > .bal { --sep-x: calc(var(--row-x) + 32px + var(--space-3)); }
+.card > p.why-norm { text-wrap: pretty; }   /* без висячего слова в последней строке (детектор) */
 
-/* строка-переход одного вида (редизайн U1): «Темп месяца», «Весь бюджет», «Скрытые лимиты» — имя, подпись, шеврон.
-   Подпись — переносом: при 320 px было «… выше нормы н…» (повтор ревью p46a, находка 4) */
-.nav-row, .line.nav-row { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px;
-  min-height: 56px; text-align: left; }
+/* 4.2 Строки списка — одна мерка: поля 10/16, высота от 52 px, зазор 12, шеврон — тихий */
+.line { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3);
+  padding: var(--row-y) var(--row-x); min-height: 48px; }
+.line > :first-child { min-width: 0; }
+/* вправо — только вторая часть строки: одиночный блок («Категория», которую сменить нельзя) — слева */
+.line > :last-child:not(:first-child) { text-align: right; }
+.op, .limit, .nav-row, .line.nav-row { width: 100%; display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--row-y) var(--row-x); min-height: var(--row-min); text-align: left; }
+.line.op { min-height: var(--row-min); }
+.limit > svg, .line.op > svg, .op > svg, .nav-row > svg, .line > svg { color: var(--muted); flex-shrink: 0; opacity: 0.7; }
+.op:active, .limit:active, .cat-row:active, .more:active, .nav-row:active { background-color: var(--press); }
 .nav-title { font-size: var(--text-m); }
 .nav-sub { white-space: normal; text-wrap: pretty; }
-.nav-row > svg { color: var(--muted); flex-shrink: 0; }
-.link { font-size: 15px; color: var(--accent-ink); padding: 8px 0; }
-/* U2: подсказка о значках над первым днём «Операций» — строка-термин, см. «U2: справка» */
-.card > p.why-norm { text-wrap: pretty; }   /* без висячего слова в последней строке (детектор) */
-.curve-body { padding: 0 14px 12px; display: flex; flex-direction: column; gap: 8px; }
-.chart { display: block; }
-.chart .grid { stroke: var(--line); stroke-width: 1; }
-.chart .tick { font-size: 10px; fill: var(--muted); }
-.chart .norm { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
-.chart .plan { stroke: var(--muted); stroke-width: 1.5; }
-.chart .area { fill: var(--accent); fill-opacity: 0.14; }
-.chart .spent { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
-.chart .forecast { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 4; }
-.chart .dot { fill: var(--accent); stroke: var(--card); stroke-width: 2.5; }
-.legend { display: flex; gap: 16px; }
-.legend-item { display: flex; align-items: center; gap: 6px; }
-.swatch { width: 14px; height: 0; border-top: 3px solid var(--accent); }
-.swatch.plan { border-top: 2px solid var(--muted); }
-.swatch.forecast { border-top: 2px dashed var(--accent); }
-
-/* зазор — и без легенды (повтор ревью p46a, находка 10: при 320 px «ОСТАТКИналичные и карты…»); подпись в две строки —
-   справа, у своего края */
-.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 4px;
-  margin-bottom: -8px; }
-.section-head h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 8px 0; }
-.list > * + * { border-top: 1px solid var(--line); }
-.limit { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; min-height: 56px;
-  text-align: left; }
-.limit-body { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
-.limit > svg, .line.op > svg { color: var(--muted); flex-shrink: 0; }
-/* плашка «+N» не съедает имя: не входит рядом — уходит строкой ниже (R-3, ревью 26.11: 320 px — «комм…») */
-.limit-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
-/* значок метки 🔁 📌 — после имени, как в «Операциях» и в чате (повтор ревью p46a, п. 12); узко — многоточие у имени */
-.limit-title { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.limit-glyph { flex: none; }
-/* имя лимита — до двух строк, потом многоточие, как в «Операциях» (повтор 2 ревью p48a, находка 7: 320 px — «разовые и
-   подар…») */
-.limit-name .ellipsis { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* под полосой лимита: «сверх N» у штриховки и подпись — переносом по словам */
-.limit-note { text-wrap: pretty; }
-.limit b { font-weight: 600; }
-/* «Лимиты» (редизайн U1): итог фразами над списком — вывод, а не легенда; у резерва под строкой — «Из чего резерв» */
-.limits-sum { display: flex; flex-direction: column; gap: var(--space-1); padding: 0 var(--space-1); margin-top: calc(-1 * var(--space-1)); }
-.limits-sum p { text-wrap: pretty; }
-.row-more > summary { min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 12px 0 16px;
-  color: var(--accent-ink); cursor: pointer; list-style: none; }
-.row-more > summary::-webkit-details-marker { display: none; }
-.row-more > summary > svg { flex-shrink: 0; }
-.row-more[open] > summary > svg { transform: rotate(180deg); }
-.row-more > p { padding: 0 16px 12px; text-wrap: pretty; }
-/* «Показать все: 13 лимитов и 3 траты сверх нормы» — слева, шеврон справа: в две строки текст не центрируется */
-.limits-list > .more { justify-content: space-between; padding: 8px 12px 8px 16px; text-align: left; }
-.more { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px;
-  color: var(--accent-ink); font-size: 15px; }
-.line { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 16px; min-height: 48px; }
-.line > :first-child { min-width: 0; }
-/* вправо — только вторая часть строки: одиночный блок («Категория», которую сменить нельзя) — слева (critique 12.11) */
-.line > :last-child:not(:first-child) { text-align: right; }
-/* «Откуда и куда» (решение 65): подпись части — над её строками */
-.flow-label { display: block; padding: 10px 16px 0; }
-.flow > .line { min-height: 40px; }
-.note-text { padding: 0 4px; margin-top: -6px; text-wrap: pretty; }
-.why { text-wrap: pretty; }
-/* правка 3: карточка траты — строки «название — значение» */
 .line.kv { justify-content: flex-start; }
 .kv-key { flex: 0 0 88px; }
 .line.kv > .grow { text-align: left; }
-.line.kv > .grow.kv-val { flex-direction: row; align-items: center; gap: 8px; }
+.line.kv > .grow.kv-val { flex-direction: row; align-items: center; gap: var(--space-2); }
+.line.flush { padding: 6px 0; min-height: 36px; }
+.line.op.strong { font-weight: 600; }
+.line.op.changed { background-color: color-mix(in srgb, var(--good) 10%, transparent); }
+.line .link { padding: var(--space-2) 0 var(--space-2) var(--space-2); flex-shrink: 0; }
 .line .link > svg { vertical-align: -2px; margin-left: 2px; }
-.fresh { text-align: center; padding-top: 6px; }
+.line.choice > .grow { text-align: left; }
+.choice.on { color: var(--accent-ink); font-weight: 600; }
+/* галочка выбранного варианта — рисунком, не знаком ✓ */
+.choice.on::after { content: ''; flex: none; width: 6px; height: 12px; margin: 0 4px 4px 0; border: solid var(--accent-ink);
+  border-width: 0 2px 2px 0; transform: rotate(45deg); }
 
-.skel { display: block; border-radius: 6px; background: var(--skel); }
+/* 4.3 Заголовок раздела — обычным регистром, 17 px; подпись справа — тихая. Над ним — больше воздуха, чем под ним */
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3);
+  padding: 0 var(--space-1); margin-top: var(--space-2); margin-bottom: calc(-1 * var(--space-2)); }
+.section-head h2 { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; padding: var(--space-1) 0; }
+.section-head > span { padding: var(--space-1) 0; text-align: right; color: var(--muted); font-size: var(--text-s); }
+section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.01em; }
+.group-label { padding: 0 var(--space-4); }
+.flow-label { display: block; padding: var(--space-3) var(--space-4) 0; }
+.flow > .line { min-height: 40px; }
+
+/* 4.4 Шапка экрана: месяц или имя по центру, стрелки по краям, «?» справа */
+.month { display: flex; align-items: center; justify-content: space-between; }
+.month-title { text-align: center; min-width: 0; }
+.month.solo { justify-content: center; padding: 6px 0; }
+.month h1 { font-size: var(--text-xl); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.month-title > p { margin-top: 2px; }
+.arrow { min-width: 44px; min-height: 44px; display: flex; align-items: center; color: var(--accent); }
+.arrow:last-child { justify-content: flex-end; }
+.month .arrow:nth-child(3) { justify-content: flex-end; }
+.arrow:disabled { color: color-mix(in srgb, var(--muted) 50%, transparent); cursor: default; }   /* видна, но тише */
+.help-btn { flex-shrink: 0; min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center;
+  color: var(--accent); }
 .month-skel { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0; }
 
-.problem { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 14px; padding: 32px 24px; text-align: center; max-width: 420px; margin: 0 auto; }
-.problem h1 { font-size: 22px; }
-.problem p { color: var(--muted); }
-.problem-icon { color: var(--muted); }
-.problem .detail { padding-top: 12px; overflow-wrap: anywhere; }
-/* S9C: ошибка «Здоровья» — с вкладками внизу (js/api.js, TABS) */
-.problem.with-tabs { padding-bottom: calc(84px + var(--tg-safe-area-inset-bottom, 0px)); }
-.logo { width: 72px; height: 72px; border-radius: 50%; background: #3f9d5f; color: #ffffff; font-size: 34px;
-  font-weight: 700; display: flex; align-items: center; justify-content: center; }
-.button { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 24px;
-  border-radius: 12px; background: var(--button-fill); color: var(--button-text); font-size: 16px; font-weight: 600;
-  text-decoration: none; }
-/* неактивная («Выберите категорию», «Меняем…») — серая: не похожа на ту, что нажимается (critique 12.11). Текст — подсказка,
-   что делать: 65 % цвета текста, не серый темы (3,5:1 → 5,1:1, R-20, ревью 26.11) */
-.button:disabled { background: var(--track); color: color-mix(in srgb, var(--fg) 65%, var(--bg)); cursor: default; }
-/* правка 7 (ui-ux-pro-max): нажатие видно сразу — подложка, без сдвига и смены размера; серую вспышку WebKit убираем.
-   На iOS :active срабатывает, только если на странице есть слушатель touchstart (app.js) */
-button { -webkit-tap-highlight-color: transparent; }
-.op:active, .limit:active, .cat-row:active, .more:active, .nav-row:active { background: var(--press); }
-.chip-btn:active, .button:active { box-shadow: inset 0 0 0 100px var(--press); }
-@media (prefers-reduced-motion: no-preference) { .bar .fill { transition: width 0.3s ease; } }
+/* 4.5 Крупное число: одно на экран — 40 px, табличные цифры; подпись «из …», «RSD» — рядом или строкой ниже */
+.big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-2); }   /* «≈ RSD» — строкой ниже, если не входит */
+.big > span { white-space: nowrap; }   /* «36 956,10 €» не делится */
+.big > .big-of { white-space: normal; }   /* «из нормы 257 975 RSD» — по словам; число и RSD склеены */
+.big-num { font-size: var(--text-num); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
+.stat { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.card-title { font-size: var(--text-xl); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+/* вывод экрана — фразой 17 px; цвет — только у слова «сверх N» и у точки зоны */
+.verdict { font-size: var(--text-l); font-weight: 600; line-height: 1.35; text-wrap: pretty; }
 
-/* вкладки: «Здоровье», «Операции», «Категории» */
+/* 4.6 Полоса (одна на все экраны): дорожка, нейтральная заливка «потрачено», черта плана, метка лимита, штриховка сверх
+   чернилами предупреждения (серой — покрыто резервом). Черты отделены от заливки кольцом цвета карточки */
+.bar { position: relative; display: block; height: 10px; border-radius: 5px; background: var(--track); }
+.bar.thin { height: 6px; border-radius: 3px; }
+.bar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: var(--bar-used); }
+.bar .fill.to-mark { border-radius: 3px 0 0 3px; }
+.bar .fill.plan-fill { background: var(--bar-used); }
+.bar .over { position: absolute; top: 0; bottom: 0; right: 0; border-radius: 0 3px 3px 0;
+  background-color: color-mix(in srgb, currentColor 18%, transparent);
+  background-image: repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 5px); }
+.limit-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--tick);
+  box-shadow: 0 0 0 1.5px var(--card); }
+.plan-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--tick);
+  box-shadow: 0 0 0 1.5px var(--card); }
+.plan-mark.soft { opacity: 0.55; }
+/* план на сегодня — подписью у черты: подпись сдвинута на ту же долю своей ширины — не вылезает за край */
+.plan-cap { position: relative; height: 18px; margin-top: calc(-1 * var(--space-1)); margin-bottom: -6px; }
+.plan-cap > span { position: absolute; top: 0; white-space: nowrap; }
+
+/* 4.7 Слова смысла: «сверх N» — чернила предупреждения; покрыто резервом — спокойно (цветом текста). Зона месяца — точкой
+   перед словом, слово — цветом текста */
+.over-word { color: var(--over); font-weight: 600; }
+.over-word.calm { color: var(--fg); }
+.zone-dot { display: inline-block; width: 10px; height: 10px; margin: 0 8px 0 1px; border-radius: 50%; vertical-align: 1px;
+  background: var(--muted); }
+.zone-dot.good { background: var(--good); }
+.zone-dot.fast { background: var(--zone-fast); }
+.zone-dot.warn { background: var(--over); }
+.zone-dot.bad { background: var(--bad); }
+.zone-dot.muted { background: var(--muted); }
+
+/* 4.8 Термин со справкой: тихо — цвет и шрифт фразы, тонкое точечное подчёркивание цветом подсказки; ярче — только
+   при наведении и фокусе. Касание 44 px — невидимые поля без сдвига строки */
+.term { display: inline; font: inherit; color: inherit; letter-spacing: inherit; word-spacing: inherit;
+  text-transform: inherit; text-align: inherit; line-height: inherit;
+  text-decoration: underline dotted; text-decoration-thickness: 1.5px;
+  text-decoration-color: color-mix(in srgb, var(--muted) 75%, transparent); text-underline-offset: 3px;
+  padding: 12px 4px; margin: -12px -4px; border-radius: 6px; }
+.term:hover, .term:focus-visible { text-decoration-color: var(--accent); }
+.term:active { background: var(--press); }
+
+/* 4.9 Чипы (фильтры: можно несколько) и сегменты (выбор одного из двух — пяти) */
+.chips { display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; padding-block: 5px; margin-block: -5px; }
+.chips.wrap { flex-wrap: wrap; overflow: visible; row-gap: 10px; }
+.chips::-webkit-scrollbar { display: none; }
+.chip-btn, .chip-month { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-m);
+  min-height: 34px; padding: 0 var(--space-3); border-radius: var(--radius-pill); background: var(--card);
+  border: 1px solid var(--line); white-space: nowrap; }
+.chip-btn > svg { color: var(--muted); }
+.chip-month { padding: 0 2px; font-weight: 600; }
+.chip-btn.on { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--button-text); }
+.chip-btn.on > svg { color: inherit; }
+.chip-btn:active, .button:active { box-shadow: inset 0 0 0 100px var(--press); }
+.chip-btn .tile { margin-left: -6px; }
+.chip-static { font-size: var(--text-s); background: var(--card); border-radius: var(--radius-pill); padding: 4px 10px; }
+/* сегменты: дорожка и выбранный — карточкой (как переключатель iOS); «Неделя … Свой» — та же дорожка из пяти */
+.segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 2px; border-radius: 10px; background: var(--track); }
+.seg { min-height: 34px; border-radius: var(--radius-s); font-size: var(--text-s); font-weight: 500; color: var(--fg); }
+.seg.on { background: var(--seg-on); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.chips.periods { display: grid; grid-template-columns: repeat(5, minmax(min-content, 1fr)); gap: 6px; }
+/* колонка не уже своей подписи: при 320 px «Квартал» касался краёв чипа; с 375 px — одной ширины */
+.chips.periods .chip-btn { padding: 0 5px; justify-content: center; font-size: var(--text-s); font-weight: 500; }
+/* стрелки месяца в ряду чипов — шире (32 px мелко); высота — в ряд с чипами */
+.small-arrow { min-width: 40px; min-height: 32px; justify-content: center; }
+/* касание 44 px: видимый размер прежний, невидимая добавка ::after (у чипа inset — от края внутри рамки 1 px); ряд
+   чипов обрезает всё за своими полями — добавка помещается в них; ряды при переносе — с зазором */
+.chip-btn, .seg, .small-arrow { position: relative; }
+.chip-btn::after { content: ''; position: absolute; inset: -6px -1px; }
+.seg::after { content: ''; position: absolute; inset: -5px 0; }
+.small-arrow::after { content: ''; position: absolute; inset: -6px; }
+
+/* 4.10 Поиск, переключатель, дата */
+.search { display: flex; align-items: center; gap: var(--space-2); background: var(--card); border-radius: var(--radius-m);
+  padding: 0 var(--space-3); min-height: 40px; color: var(--muted); }
+.search input { flex-grow: 1; min-width: 0; border: 0; background: none; font: inherit; color: var(--fg); outline: none;
+  min-height: 40px; }
+.search input::placeholder { color: var(--muted); opacity: 1; }
+.search input::-webkit-search-cancel-button { opacity: 0.6; }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); background: var(--card);
+  border-radius: var(--radius-m); padding: var(--row-y) var(--row-x); min-height: 48px; }
+.toggle input { width: 22px; height: 22px; accent-color: var(--accent); }
+.date { font: inherit; color: var(--fg); background: none; border: 0; min-height: 34px; }
+
+/* 4.11 Кнопки и ссылки: основная — заливка кнопки темы; ссылка — цвет ссылки, притемнённый до 4,5:1 */
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 var(--space-5);
+  border-radius: var(--radius-m); background: var(--button-fill); color: var(--button-text); font-size: 16px; font-weight: 600;
+  text-decoration: none; }
+/* неактивная («Выберите категорию», «Меняем…») — серая; текст — 65 % цвета текста (5,1:1) */
+.button:disabled { background: var(--track); color: color-mix(in srgb, var(--fg) 65%, var(--bg)); cursor: default; }
+.link { font-size: var(--text-m); color: var(--accent-ink); padding: var(--space-2) 0; }
+.back-link { display: inline-flex; align-items: center; gap: 2px; align-self: flex-start; }
+.more { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  color: var(--accent-ink); font-size: var(--text-m); }
+/* «Показать все: 13 лимитов и 3 траты сверх нормы» — слева, шеврон справа */
+.limits-list > .more { justify-content: space-between; padding: var(--space-2) var(--row-x); text-align: left; }
+/* раскрытие (details): «Подробнее», «Из чего резерв», «Из чего суммы» — ссылкой с шевроном */
+.row-more > summary, .plan-more > summary, .sum-more > summary { min-height: 44px; display: flex; align-items: center; gap: 6px;
+  color: var(--accent-ink); cursor: pointer; list-style: none; }
+.row-more > summary { padding: 0 var(--row-x); }
+.row-more > summary::-webkit-details-marker, .plan-more > summary::-webkit-details-marker,
+.sum-more > summary::-webkit-details-marker { display: none; }
+.row-more > summary > svg, .sum-more > summary > svg { flex-shrink: 0; }
+.row-more[open] > summary > svg, .plan-more[open] > summary svg, .sum-more[open] > summary > svg { transform: rotate(180deg); }
+.row-more > p { padding: 0 var(--row-x) var(--space-3); text-wrap: pretty; }
+
+/* 4.12 Метки у имени: «чек», «!», «секрет», «в очереди» — тихие; «!» — чернилами предупреждения */
+.mark { flex-shrink: 0; font-size: 11px; font-weight: 500; line-height: 17px; padding: 0 6px; border-radius: 6px;
+  color: var(--fg); background: color-mix(in srgb, var(--muted) 16%, transparent); }
+.mark.bad { color: var(--over); font-weight: 700; background: color-mix(in srgb, var(--over) 14%, transparent); }
+/* плашка вывода («хватает» / «не хватает»): слово и значок, не только цвет */
+.pill { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-s); font-weight: 600; line-height: 20px;
+  padding: 2px 10px 2px 7px; border-radius: var(--radius-pill); white-space: nowrap; }
+.pill.good { color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--card)); }
+.pill.warn { color: var(--over); background: color-mix(in srgb, var(--over) 14%, var(--card)); }
+
+/* 4.13 Плитки: категория — тон своего цвета и значок; счёт — цвет банка */
+.cat-tile { flex-shrink: 0; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; }
+.tile { position: relative; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-weight: 700;
+  line-height: 1; letter-spacing: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
+:root[data-scheme="dark"] .tile { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.tile svg { stroke-width: 2; }
+/* счёт ПР: портфель в углу плитки банка, кольцо цвета карточки отделяет его от плитки */
+.tile .tile-badge { position: absolute; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
+  background: #5856d6; color: #ffffff; box-shadow: 0 0 0 2px var(--card); }
+.tile .tile-badge svg { stroke-width: 2.6; }
+.dot { flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; }
+.swatch-box { flex-shrink: 0; width: 12px; height: 12px; border-radius: 3px; }
+
+/* 4.14 Плашка над экраном: Мак молчит (снимок), итог смены категории */
+.offline { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-4);
+  border-radius: var(--radius-m); background: color-mix(in srgb, var(--over) 10%, var(--card)); color: var(--fg);
+  font-size: var(--text-s); line-height: 1.35; min-height: 52px; }
+.offline > svg { color: var(--over); flex: none; }
+.offline-text { flex-grow: 1; min-width: 0; padding: var(--space-2) 0; }
+.offline .link { font-weight: 600; padding: var(--space-3) 0; background: none; border: 0; font-size: var(--text-m); white-space: nowrap; }
+.offline .link:disabled { color: var(--muted); }
+.notice { padding: var(--space-1) var(--space-3) var(--space-1) var(--space-4); }
+.notice.good { background: color-mix(in srgb, var(--good) 12%, var(--card)); }
+.notice.bad { background: color-mix(in srgb, var(--bad) 12%, var(--card)); }
+
+/* 4.15 Пустой экран, ошибка, вход */
+.empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center;
+  padding: var(--space-6) var(--space-4); }
+.empty h2 { font-size: var(--text-l); font-weight: 600; }
+.empty .detail { overflow-wrap: anywhere; }
+.problem { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--space-3); padding: var(--space-6) var(--space-5); text-align: center; max-width: 420px; margin: 0 auto; }
+.problem h1 { font-size: var(--text-xl); font-weight: 700; letter-spacing: -0.02em; }
+.problem p { color: var(--muted); }
+.problem .button { margin-top: var(--space-2); }
+.problem-icon { color: var(--muted); }
+.problem .detail { padding-top: var(--space-3); overflow-wrap: anywhere; }
+.problem.with-tabs { padding-bottom: calc(84px + var(--tg-safe-area-inset-bottom, 0px)); }
+.logo { width: 72px; height: 72px; border-radius: 22px; background: var(--brand); color: #ffffff; font-size: 34px;
+  font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.skel { display: block; border-radius: 6px; background: var(--skel); }
+[aria-busy="true"] > .card { background: color-mix(in srgb, var(--card) 70%, transparent); }
+
+/* 4.16 Нижние вкладки */
 .screen.with-tabs { padding-bottom: calc(84px + var(--tg-safe-area-inset-bottom, 0px)); }
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr);
   background: var(--card); border-top: 1px solid var(--line); padding-bottom: var(--tg-safe-area-inset-bottom, 0px); z-index: 5; }
 .tab { min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  font-size: 12px; color: var(--muted); }
+  font-size: var(--text-xs); font-weight: 500; color: var(--muted); }
 .tab.on { color: var(--accent-ink); font-weight: 600; }
 
-/* «Операции» */
-.toolbar { display: flex; flex-direction: column; gap: 10px; }
-.search { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 10px; padding: 0 10px;
-  min-height: 40px; color: var(--muted); }
-.search input { flex-grow: 1; min-width: 0; border: 0; background: none; font: inherit; color: var(--fg); outline: none;
-  min-height: 40px; }
-.search input::placeholder { color: var(--muted); opacity: 1; }
-/* поиск и «Фильтры» — одним рядом; месяц и «Переводы» — вторым (ревью: три чипа в 358 px не помещались) */
-.search-row { display: flex; align-items: center; gap: 8px; }
+/* 4.17 Лист снизу: ручка, край сверху, скругление 20; выезжает за 200 мс, когда открылся (data-shown — уже на месте) */
+.sheet-back { position: fixed; inset: 0; z-index: 10; background: var(--scrim); display: flex; align-items: flex-end; }
+.sheet { width: 100%; max-width: 560px; margin: 0 auto; background: var(--sheet); border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  border-top: 1px solid var(--sheet-line);
+  padding: var(--space-4) var(--space-4) calc(var(--space-4) + var(--tg-safe-area-inset-bottom, 0px)); display: flex;
+  flex-direction: column; gap: var(--space-4); max-height: 85vh; overflow-y: auto; overscroll-behavior: contain; }
+.sheet::before { content: ''; flex-shrink: 0; align-self: center; width: 36px; height: 5px; border-radius: 3px;
+  margin: -10px 0 -6px; background: color-mix(in srgb, var(--muted) 45%, transparent); }
+.sheet .card, .sheet .search, .sheet .toggle, .sheet .chip-btn:not(.on) { background: var(--sheet-card); }
+.sheet .list > * + *, .sheet .chip-btn:not(.on) { border-color: var(--sheet-line); }
+.sheet .list > * + * { background-image: linear-gradient(var(--sheet-line), var(--sheet-line)); }
+.sheet h2 { font-size: var(--text-l); font-weight: 600; }
+.sheet .link { color: var(--accent-ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-back:not([data-shown]) { animation: scrim-in var(--dur) ease-out; }
+  .sheet-back:not([data-shown]) > .sheet { animation: sheet-up var(--dur) var(--ease-out); }
+}
+@keyframes scrim-in { from { background-color: transparent; } }
+@keyframes sheet-up { from { transform: translateY(24%); opacity: 0.6; } }
+
+/* 4.18 Графики: данные трат — чернилами текста, сетка и подписи — тихие; норма — пунктиром */
+.chart { display: block; overflow: visible; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .tick { font-size: 11px; fill: var(--muted); }
+.chart .norm { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.chart .plan { stroke: var(--muted); stroke-width: 1.5; }
+.chart .area { fill: var(--fg); fill-opacity: 0.07; }
+.chart .spent { fill: none; stroke: var(--fg); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart .forecast { stroke: var(--fg); stroke-width: 2; stroke-dasharray: 4 4; opacity: 0.6; }
+.chart .dot { fill: var(--fg); stroke: var(--card); stroke-width: 2.5; }
+.chart .bar-col { fill: var(--bar-used); }
+.chart .bar-col.partial { fill: color-mix(in srgb, var(--fg) 25%, transparent); }
+.chart .norm-mark { stroke: var(--fg); stroke-width: 2; stroke-dasharray: 3 2; opacity: 0.7; }
+.chart .bar-value { font-size: 10px; fill: var(--fg); }
+.chart.bars .tick, .chart.bars .bar-value { font-size: 12px; }
+.chart.bars .norm-label { font-size: 12px; font-weight: 600; fill: var(--fg); }
+.chart.bars .hatch-bg { fill: color-mix(in srgb, var(--fg) 10%, var(--card)); }
+.chart.bars .hatch-fg { fill: var(--bar-used); }
+.chart.bars .bar-col.partial { fill: url(#bars-partial); }
+.chart .price-line { fill: none; stroke: var(--fg); stroke-width: 2.5; stroke-linejoin: round; }
+.chart .price-dot { fill: var(--fg); stroke: var(--card); stroke-width: 2; }
+.curve-body { padding: 0 var(--row-x) var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px var(--space-4); }
+.legend-item { display: flex; align-items: center; gap: 6px; }
+.legend-unit, .chart-legend { margin: 0; text-wrap: pretty; }
+.swatch { width: 14px; height: 0; border-top: 3px solid var(--fg); }
+.swatch.plan { border-top: 2px solid var(--muted); }
+.swatch.forecast { border-top: 2px dashed var(--fg); opacity: 0.6; }
+
+/* 4.19 Фокус с клавиатуры: кольцо цвета ссылки с отступом; строка списка — кольцо внутри карточки */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.list > :focus-visible, .tab:focus-visible, .nav-row:focus-visible, .row-more > summary:focus-visible { outline-offset: -3px;
+  border-radius: var(--radius-m); }
+.search:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.term:focus-visible, .help-btn:focus-visible, .help-sheet :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+/* заголовок открытого экрана и лист принимают фокус скриптом — они не кнопки, кольца не нужно */
+[tabindex="-1"]:focus { outline: none; }
+
+/* ——— 5. Экраны ——————————————————————————————————————————————————————————————————————————————————————————— */
+
+/* 5.1 «Здоровье»: вывод → потрачено «из нормы N» → полоса → не больше двух фактов */
+.hero { display: flex; flex-direction: column; gap: var(--space-3); }
+.hero-num { display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--space-1); }
+/* факты — в ряд до 320 px (две колонки по 120 px), при крупном тексте (окно 195 px) — по одному */
+.facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.fact { display: flex; flex-direction: column; gap: 2px; }
+.fact > dt, .fact > dd { margin: 0; }
+/* итог над лимитами: строка-вывод и «Подробнее» */
+.limits-sum { display: flex; flex-direction: column; padding: 0 var(--space-1); margin-top: calc(-1 * var(--space-1)); }
+.limits-sum p { text-wrap: pretty; }
+.sum-more > p { color: var(--muted); font-size: var(--text-s); }
+.sum-more > p + p { margin-top: var(--space-1); }
+.sum-more > summary { min-height: 40px; }
+/* строка лимита: имя и «N из M», полоса, под ней «сверх N» и подпись */
+.limit { min-height: 60px; }
+.limit-body { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+/* имя не съедается: «сверх» не входит рядом — уходит строкой ниже */
+.limit-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+/* значок метки 🔁 📌 — после имени; узко — многоточие у имени, значок виден */
+.limit-title { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.limit-glyph { flex: none; }
+/* имя лимита — до двух строк, потом многоточие */
+.limit-name .ellipsis { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.limit-note { text-wrap: pretty; margin-top: -2px; }
+.limit b { font-weight: 600; }
+.limit-sum b { font-size: var(--text-m); }
+.pace .nav-row { min-height: 60px; }
+/* остатки: итог словами, группы, строки с плиткой и суммами в две строки */
+.bal-sum { display: flex; flex-direction: column; gap: 2px; padding: 0 var(--space-1); margin-top: calc(-1 * var(--space-1)); }
+.bal-sum-line b { font-weight: 600; }
+.bal-group { display: flex; flex-direction: column; gap: 6px; }
+.line.bal { gap: var(--space-3); padding: var(--row-y) var(--row-x); min-height: 56px; }
+.bal-amounts { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; text-align: right; white-space: nowrap; }
+.bal-amounts .num { font-weight: 600; }
+.why-norm { color: var(--muted); }
+
+/* 5.2 «Бюджет»: вывод нормы, доли дохода, «Деньги на …», группы и лимиты */
+.budget-parts { color: var(--muted); text-wrap: pretty; }
+.income-row .stat { font-size: var(--text-l); }
+.alloc { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; }
+.alloc > span { display: block; min-width: 2px; }
+.plan-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.plan-verdict { font-size: var(--text-l); font-weight: 600; }
+.plan-cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.plan-cols > div { justify-content: space-between; }
+
+/* 5.3 «Операции»: поиск и фильтры, день — заголовком, строки с плиткой категории */
+.toolbar { display: flex; flex-direction: column; gap: var(--space-3); }
+.search-row { display: flex; align-items: center; gap: var(--space-2); }
 .search-row .search { flex: 1; min-width: 0; }
-.chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-.chips.wrap { flex-wrap: wrap; overflow: visible; }
-.chips::-webkit-scrollbar { display: none; }
-.chip-btn, .chip-month { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; font-size: 14px;
-  min-height: 34px; padding: 0 12px; border-radius: 99px; background: var(--card); border: 1px solid var(--line);
-  white-space: nowrap; }
-.chip-month { padding: 0 2px; font-weight: 600; }
-.chip-btn.on { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--button-text); }
-/* стрелки месяца — шире (critique 12.11: 32 px мелко); высота — в ряд с чипами */
-.small-arrow { min-width: 40px; min-height: 32px; justify-content: center; }
-.day { display: flex; flex-direction: column; gap: 6px; }
-.day-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; padding: 0 4px; font-weight: 600;
-  text-transform: none; }
-.day-head > span + span { margin-left: auto; text-align: right; }   /* итог строкой ниже — справа, как в ряд (R-33) */
-/* «Обмен валюты»: итог дня — выигрыш зелёным, потеря — цветом строки потери (повтор 2 ревью p48a, находка 1) */
+.search-row .help-btn { margin-right: -8px; }
+.marks-hint { text-wrap: pretty; padding: 0 var(--space-1); color: var(--muted); }
+.day { display: flex; flex-direction: column; gap: var(--space-2); }
+.day + .day { margin-top: var(--space-2); }
+/* день — заголовок раздела списка: дата цветом текста, итог — тихо справа; не входит рядом — строкой ниже */
+.day-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px var(--space-3);
+  padding: 0 var(--space-1); font-size: var(--text-m); font-weight: 600; color: var(--fg); text-transform: none; }
+.day-head > span + span { margin-left: auto; text-align: right; }
+.day-head .day-total { font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.day-head > .day-extra { flex-basis: 100%; text-align: right; font-size: var(--text-s); font-weight: 400; color: var(--muted); margin-left: 0; }
+/* «Обмен валюты»: итог дня — выигрыш зелёным, потеря — чернилами потери */
 .day.gain > .day-head > span + span { color: var(--good); }
 .day.loss > .day-head > span + span { color: var(--warn); }
-.op { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 16px; min-height: 56px; text-align: left; }
-.op.nested { padding-left: 32px; background: color-mix(in srgb, var(--muted) 6%, transparent); }
+.op.nested { padding-left: calc(var(--row-x) * 2); background-color: color-mix(in srgb, var(--muted) 6%, transparent); }
 .op.gray .op-where, .op.gray .op-amount > :first-child { color: var(--muted); }
 .op-where { display: flex; align-items: center; gap: 6px; min-width: 0; }
-/* правка 4 (ui-ux-pro-max): плитка категории слева; имя — до двух строк, потом многоточие */
-.cat-tile { flex-shrink: 0; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; }
+/* имя — до двух строк, потом многоточие */
 .op .op-where .ellipsis { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .op-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* R-3: подпись с меткой 🔁 📌 — категория, значок, «· откуда». Категория не сжимается (доли пикселя давали «ба…»),
-   длинная — до места без значка (1,6em). «откуда» не входит рядом — строкой ниже, а не «·» (повтор ревью p46a,
-   находка 11); длиннее строки — многоточием. Точка — ячейка 1em в начале «откуда»: подпись сдвинута влево на 1em и
-   обрезана слева на 1em — в начале новой строки точка за краем, рядом с категорией — на месте */
+/* подпись с меткой 🔁 📌 — категория, значок, «· откуда». Категория не сжимается, длинная — до места без значка (1,6em).
+   «откуда» не входит рядом — строкой ниже: подпись сдвинута влево на 1em и обрезана слева на 1em — в начале новой
+   строки точка за краем, рядом с категорией — на месте */
 .op-sub.split { display: flex; flex-wrap: wrap; min-width: 0; margin-left: -1em; clip-path: inset(0 0 0 1em); }
 .op-sub.split > span { white-space: pre; }
 .op-sub.split > :first-child { margin-left: 1em; }
@@ -333,197 +531,101 @@ button { -webkit-tap-highlight-color: transparent; }
 .sub-glyph { flex: none; }
 .sub-tail { flex: 0 1 auto; min-width: 0; display: flex; }
 .sub-sep { display: inline-block; flex: none; width: 1em; text-align: center; }
-/* «откуда» длиннее строки — переносом по словам рядом с точкой, а не «Райффайзен Ангел…» (повтор 2 ревью p48a,
-   находка 7); строка без метки — та же подпись без значка, категориям — вся строка (Q3) */
+/* «откуда» длиннее строки — переносом по словам рядом с точкой; строка без метки — категориям вся строка */
 .sub-src { min-width: 0; white-space: normal; }
 .op-sub.plain > .sub-cats { max-width: calc(100% - 1em); }
-/* перевод «откуда → куда»: «→ куда» не входит — строкой ниже целиком, со стрелкой (Q3: было «нал Алексея → на…») */
+/* перевод «откуда → куда»: «→ куда» не входит — строкой ниже целиком, со стрелкой */
 .op-sub.flow { display: flex; flex-wrap: wrap; column-gap: 0.3em; }
 .op-sub.flow > span { min-width: 0; white-space: normal; }
 .op-note { font-weight: 600; }
-.op-amount { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; text-align: right;
-  font-weight: 600; }
+.op-amount { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-weight: 600; }
 .op-amount .small { font-weight: 400; }
-.unit { font-size: 13px; font-weight: 400; color: var(--muted); }   /* «RSD» у суммы — тише числа (ревью) */
-.mark { flex-shrink: 0; font-size: 11px; font-weight: 600; line-height: 17px; padding: 0 6px; border-radius: 6px;
-  color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 14%, transparent); }
-.mark.bad { color: var(--bad-ink); background: color-mix(in srgb, var(--bad) 14%, transparent); }
-.mark.secret { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
-.line.op.strong { font-weight: 600; }
-.empty { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 48px 16px; }
-.empty h2 { font-size: 18px; }
-.card-title { font-size: 22px; letter-spacing: -0.01em; }
-.sheet-back { position: fixed; inset: 0; z-index: 10; background: var(--scrim); display: flex; align-items: flex-end; }
-.sheet { width: 100%; max-width: 560px; margin: 0 auto; background: var(--sheet); border-radius: 16px 16px 0 0;
-  border-top: 1px solid var(--sheet-line);
-  padding: 16px 16px calc(16px + var(--tg-safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 14px;
-  max-height: 85vh; overflow-y: auto; }
-/* ручка листа 36×5 — знак, что это лист поверх экрана (R-28); закрывают его «Отмена», «Назад» или нажатие мимо */
-.sheet::before { content: ''; flex-shrink: 0; align-self: center; width: 36px; height: 5px; border-radius: 3px;
-  margin: -10px 0 -4px; background: color-mix(in srgb, var(--muted) 45%, transparent); }
-.sheet .card, .sheet .search, .sheet .toggle, .sheet .chip-btn:not(.on) { background: var(--sheet-card); }
-.sheet .list > * + *, .sheet .chip-btn:not(.on) { border-color: var(--sheet-line); }
-.sheet h2 { font-size: 18px; }
-/* лист — на --bg: ссылка цвета темы на нём 3,6:1 в светлой — притемнённая, как метки (critique 12.11) */
-.sheet .link { color: var(--accent-ink); }
-.stack-s { display: flex; flex-direction: column; gap: 6px; }
-.toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--card);
-  border-radius: 12px; padding: 10px 16px; min-height: 48px; }
-.toggle input { width: 22px; height: 22px; accent-color: var(--accent); }
+.op .unit { font-size: var(--text-xs); }
+/* «Операции» счёта: плитка, имя, остаток; пришло и ушло */
+.acct-top { display: flex; align-items: center; gap: var(--space-3); }
+.acct-name { font-size: var(--text-l); font-weight: 600; }
+.acct-flow { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.acct-flow > div { display: flex; flex-direction: column; gap: 2px; }
+.acct-flow .num { font-size: var(--text-l); font-weight: 600; }
+/* карточка операции и лист категории */
+.price-row { margin: 2px 0; }
+.help-sheet input:focus-visible { outline: none; }
 
-/* «Категории» */
-.segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 2px; border-radius: 10px;
-  background: var(--track); }
-.seg { min-height: 34px; border-radius: 8px; font-size: 14px; color: var(--fg); }
-.seg.on { background: var(--accent-fill); color: var(--button-text); font-weight: 600; }
-/* правка 2: итог и сравнение — по краям, под ними полоса долей с подписями (было кольцо 150 px) */
-.cats-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
-.cats-total { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; white-space: nowrap; }
-.stack-0 { display: flex; flex-direction: column; }
-.cats-hero .cmp { text-align: right; }
-.strip { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; }
-.strip-part { display: block; height: 100%; min-width: 3px; }
-.strip-legend { gap: 4px 12px; }
-.strip-legend .legend-item { gap: 5px; white-space: nowrap; }
-.strip-legend b { font-weight: 600; }
-.cat-bar { grid-column: 1 / 3; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px;
-  padding-left: 20px; margin-top: 4px; text-align: left; }
+/* 5.4 «Категории»: итог и сравнение по краям, полоса долей с подписями, строки — имя, сумма, доля, «к …» */
+.cats-hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-2) var(--space-3); }
+.cats-total { font-size: var(--text-num); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; white-space: nowrap; }
+.cats-hero .cmp { flex: 1 1 13em; text-align: right; }
+.cats-hero .cmp-text { font-size: var(--text-m); font-weight: 600; }
 .cmp { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.cmp-value { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+.strip { display: flex; gap: 2px; height: 12px; border-radius: 6px; overflow: hidden; }
+.strip-part { display: block; height: 100%; min-width: 3px; }
+.strip-legend { gap: 6px var(--space-3); }
+.strip-legend .legend-item { gap: 6px; white-space: nowrap; }
+.strip-legend b { font-weight: 600; }
 .cat-row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto 44px 76px; align-items: center;
-  gap: 8px; padding: 8px 16px; min-height: 52px; text-align: left; }
-.cat-row.no-cmp { grid-template-columns: minmax(0, 1fr) auto 44px; }   /* без сравнения — решение 76 */
+  gap: var(--space-2); padding: var(--row-y) var(--row-x); min-height: var(--row-min); text-align: left; }
+.cat-row.no-cmp { grid-template-columns: minmax(0, 1fr) auto 44px; }   /* без сравнения — три колонки */
 .cat-row.cat-head { min-height: 32px; padding-top: 6px; padding-bottom: 6px; }
 .cat-row > :not(:first-child) { text-align: right; }
-.cat-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
-/* имя — до двух строк, потом многоточие, как в «Операциях» (R-31 п. 3: «прочие продукты» при 390 px) */
+.cat-name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .cat-row .cat-name .ellipsis { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.dot { flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; }
-/* общий лимит на «Категориях» (R-27) — строкой под категорией: «в лимите «здоровье»: 31 144 из 14 103» */
-.cat-row > .cat-of { grid-column: 1 / -1; padding-left: 20px; margin-top: -4px; text-align: left; text-wrap: pretty; }
-/* уже 390 px (повтор ревью p46a, находка 1: при 320 px от имени — «жи…»): доля и «к …» — строкой под именем, «21 % · +86»;
-   в первой строке — имя и сумма. Шапка — так же: «категория … сумма», под ней «доля · к 1–26.10» */
+.cat-row .cat-delta { color: var(--muted); font-weight: 400; }
+.cat-bar { grid-column: 1 / 3; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2);
+  padding-left: 18px; margin-top: var(--space-1); text-align: left; }
+/* общий лимит — строкой под категорией: «в лимите «здоровье» · сверх 17 041» */
+.cat-row > .cat-of { grid-column: 1 / -1; padding-left: 18px; margin-top: -4px; text-align: left; text-wrap: pretty; }
+/* «По дням»: календарь — плотность чернил по сумме; к плану — в норме, выше, вдвое выше */
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.day-cell { aspect-ratio: 1; border-radius: var(--radius-s); display: flex; flex-direction: column; align-items: center;
+  justify-content: center; font-size: var(--text-s); line-height: 1.1; color: var(--fg); background: var(--track); }
+.day-cell.blank { background: transparent; }
+.day-cell.future { color: var(--muted); background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.day-k { font-size: 11px; }
+.heat-0 { background: color-mix(in srgb, var(--fg) 6%, var(--card)); }
+.heat-1 { background: color-mix(in srgb, var(--fg) 16%, var(--card)); }
+.heat-2 { background: color-mix(in srgb, var(--fg) 32%, var(--card)); }
+.heat-3 { background: color-mix(in srgb, var(--fg) 58%, var(--card)); color: var(--card); }
+.heat-4 { background: color-mix(in srgb, var(--fg) 84%, var(--card)); color: var(--card); }
+/* день меньше нуля (возвратов больше, чем трат) — контуром цвета прихода */
+.day-cell.neg, .swatch-box.neg { background: var(--card); box-shadow: inset 0 0 0 2px var(--good); }
+.tone-good { background: color-mix(in srgb, var(--good) 22%, var(--card)); }
+.tone-warn { background: color-mix(in srgb, var(--over) 30%, var(--card)); }
+.tone-bad { background: var(--over); color: var(--card); }
+
+/* 5.5 Справка: лист с заголовком, поиском и ответами карточками по разделам */
+.help-sheet { max-height: 85vh; height: 85vh; }
+.help-sheet [hidden] { display: none; }
+.help-head { position: sticky; top: calc(-1 * var(--space-4)); z-index: 1; background: var(--sheet); margin: 0 calc(-1 * var(--space-4));
+  padding: var(--space-1) var(--space-4) var(--space-2); display: flex; flex-direction: column; gap: var(--space-3); }
+.help-title-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.help-close { min-height: 44px; font-weight: 600; }
+.help-body { display: flex; flex-direction: column; gap: var(--space-5); }
+.help-group { display: flex; flex-direction: column; gap: var(--space-2); scroll-margin-top: 112px; }
+.help-group > h3 { font-size: var(--text-l); font-weight: 600; padding: 0 var(--space-1); }
+.help-item { display: flex; flex-direction: column; gap: var(--space-1); scroll-margin-top: 136px; background: var(--sheet-card);
+  border-radius: var(--radius-m); padding: var(--space-3) var(--space-4); }
+.help-item h4 { font-size: var(--text-m); font-weight: 600; }
+.help-item p { color: var(--muted); }
+.help-item > *, .help-group > h3, .help-empty { margin: 0; }
+.help-item p, .help-empty { text-wrap: pretty; }
+.help-sheet h2:focus, .help-sheet h3:focus, .help-sheet h4:focus { outline: none; }
+.help-sheet h2:focus-visible, .help-sheet h3:focus-visible, .help-sheet h4:focus-visible { outline: 2px solid var(--accent-ink); }
+
+/* ——— 6. Узкое окно ———————————————————————————————————————————————————————————————————————————————————————— */
+
+/* уже 390 px: доля и «к …» — строкой под именем, «21 % · +86»; в первой строке — имя и сумма */
 @media (max-width: 389px) {
   .cat-row, .cat-row.no-cmp { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 2px; }
   .cat-row > :first-child { grid-column: 1 / -2; }
-  .cat-row > .cat-share { grid-row: 2; grid-column: 1; padding-left: 20px; text-align: left; }
+  .cat-row > .cat-share { grid-row: 2; grid-column: 1; padding-left: 18px; text-align: left; }
   .cat-row > .cat-delta { grid-row: 2; grid-column: 2; margin-left: -4px; text-align: left; }
-  /* точка — для глаз, по 4 px с боков: диктор слышит строку её aria-label (вторая запись — для браузеров с текстом замены) */
+  /* точка — для глаз: диктор слышит строку её aria-label */
   .cat-row > .cat-delta::before { content: '·'; content: '·' / ''; margin-right: 4px; color: var(--muted); font-weight: 400; }
   .cat-row > .cat-bar { grid-column: 1 / -1; }
 }
-.num { white-space: nowrap; font-weight: 600; }
-.num.small { font-weight: 600; }
-.num.muted { font-weight: 400; }
-section .title { font-size: 17px; font-weight: 600; }
-.chart .bar-col { fill: var(--accent); }
-.chart .bar-col.partial { fill: color-mix(in srgb, var(--accent) 40%, transparent); }
-.chart .norm-mark { stroke: var(--fg); stroke-width: 2; stroke-dasharray: 3 2; opacity: 0.6; }
-.chart .bar-value { font-size: 10px; fill: var(--fg); }
-/* правка 6: «По месяцам» — подписи 12 px, «норма N» у черты, текущий месяц — штриховка */
-.chart.bars .tick, .chart.bars .bar-value { font-size: 12px; }
-.chart.bars .norm-label { font-size: 12px; font-weight: 600; fill: var(--fg); }
-.chart.bars .hatch-bg { fill: color-mix(in srgb, var(--accent) 25%, var(--card)); }
-.chart.bars .hatch-fg { fill: var(--accent); }
-.chart.bars .bar-col.partial { fill: url(#bars-partial); }
-.date { font: inherit; color: var(--fg); background: none; border: 0; min-height: 34px; }
-.chips.periods { display: grid; grid-template-columns: repeat(5, minmax(min-content, 1fr)); gap: 6px; }
-/* колонка не уже своей подписи: при 320 px «Квартал» касался краёв чипа (0,8 px) — теперь он шире, «Год» и «Свой» уже,
-   не меньше 44 px; с 375 px — одной ширины, как было (повтор 2 ревью p48a, находка 7) */
-.chips.periods .chip-btn { padding: 0 5px; justify-content: center; font-size: 13px; }
-/* Мак молчит — плашка над снимком «Здоровья» (холст 6.1) */
-.offline { display: flex; align-items: center; gap: 10px; padding: 4px 14px; border-radius: 12px;
-  background: color-mix(in srgb, var(--warn) 14%, var(--bg)); color: var(--fg); font-size: 14px; line-height: 1.3; }
-.offline > svg { color: var(--warn); flex: none; }
-.offline-text { flex-grow: 1; min-width: 0; }
-.offline .link { font-weight: 600; padding: 10px 0; background: none; border: 0; font-size: 15px; white-space: nowrap; }
-.offline .link:disabled { color: var(--muted); }
-/* смена категории из карточки (этап 6): итог над карточкой, выбор в листе */
-.notice { padding: 10px 14px; }
-.notice.good { background: color-mix(in srgb, var(--good) 14%, var(--bg)); }
-.notice.bad { background: color-mix(in srgb, var(--bad) 14%, var(--bg)); }
-.choice.on { color: var(--accent-ink); font-weight: 600; }
-.choice.on::after { content: '✓'; color: var(--accent); }
-.line.op.changed { background: color-mix(in srgb, var(--good) 10%, transparent); }
-.line .link { padding: 8px 0 8px 8px; flex-shrink: 0; }
-.line.choice > .grow { text-align: left; }
 
-/* этап 7: история цены, по товарам, бюджет, по дням, скрытые лимиты */
-.chart .price-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
-.chart .price-dot { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
-.chip-static { font-size: 13px; background: var(--card); border-radius: 99px; padding: 4px 10px; }
-.alloc { display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 2px; }
-.alloc > span { display: block; min-width: 2px; }
-.line.flush { padding: 6px 0; min-height: 36px; }
-.swatch-box { flex-shrink: 0; width: 12px; height: 12px; border-radius: 3px; }
-.back-link { display: inline-flex; align-items: center; gap: 2px; align-self: flex-start; }
-.price-row { margin: 2px 0; }
-.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; }
-.day-cell { aspect-ratio: 1; border-radius: 8px; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; font-size: 13px; line-height: 1.1; color: var(--fg); background: var(--track); }
-.day-cell.blank { background: transparent; }
-.day-cell.future { color: var(--muted); background: transparent; box-shadow: inset 0 0 0 1px var(--line); }   /* пустая клетка — рамкой */
-.day-k { font-size: 11px; }
-.heat-0 { background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
-/* R-8: день меньше нуля (возвратов больше, чем трат) — контуром, не цветом «мало трат» */
-.day-cell.neg, .swatch-box.neg { background: var(--card); box-shadow: inset 0 0 0 2px var(--accent); }
-.heat-1 { background: color-mix(in srgb, var(--accent) 22%, var(--card)); }
-.heat-2 { background: color-mix(in srgb, var(--accent) 45%, var(--card)); }
-.heat-3 { background: color-mix(in srgb, var(--accent) 70%, var(--card)); }
-.heat-4 { background: var(--heat-top); color: #ffffff; }
-.tone-good { background: color-mix(in srgb, var(--good) 35%, var(--card)); }
-.tone-warn { background: var(--bar-orange); color: #1c1c1e; }   /* оранжевый светлый в обеих темах — тёмный текст */
-.tone-bad { background: var(--bad-fill); color: #ffffff; }
-.legend { flex-wrap: wrap; row-gap: 6px; }
-
-/* остатки: плитки счетов и группы (решения 47, 48) */
-.tile { position: relative; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-weight: 700;
-  line-height: 1; letter-spacing: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
-:root[data-scheme="dark"] .tile { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
-.tile svg { stroke-width: 2; }
-/* счёт ПР: портфель в углу плитки банка, кольцо цвета карточки отделяет его от плитки (Алексей 20.11) */
-.tile .tile-badge { position: absolute; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
-  background: #5856d6; color: #ffffff; box-shadow: 0 0 0 2px var(--card); }
-.tile .tile-badge svg { stroke-width: 2.6; }
-.bal-group { display: flex; flex-direction: column; gap: 6px; }
-.group-label { padding: 0 16px; }
-.line.bal { gap: 12px; padding: 8px 12px 8px 16px; min-height: 56px; }
-.bal-amounts { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; text-align: right; white-space: nowrap; }
-.bal-amounts .num { font-weight: 600; }
-.section-head > span { padding: 8px 0; text-align: right; }
-/* итог остатков (редизайн U1) — строкой под заголовком: что сложено и что нет (было справа от «ОСТАТКИ» без пояснения) */
-.bal-sum { display: flex; flex-direction: column; gap: 2px; padding: 0 var(--space-1); margin-top: calc(-1 * var(--space-1)); }
-/* «Бюджет» (редизайн U1): первая карточка — норма и из чего она; у Алексея под ней — доход и его доли */
-.budget-parts { color: var(--muted); text-wrap: pretty; }
-.acct-top { display: flex; align-items: center; gap: 12px; }
-.acct-name { font-size: 17px; font-weight: 600; }
-.acct-flow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
-.acct-flow > div { display: flex; flex-direction: column; gap: 2px; }
-.acct-flow .num { font-size: 18px; font-weight: 700; }
-.chip-btn .tile { margin-left: -6px; }
-
-/* фокус с клавиатуры (фаза 12): кольцо цвета ссылки с отступом; строка списка — кольцо внутри карточки */
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.list > :focus-visible, .tab:focus-visible, .nav-row:focus-visible, .row-more > summary:focus-visible { outline-offset: -3px;
-  border-radius: 12px; }
-.search:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* заголовок открытого экрана и лист принимают фокус скриптом (фаза 15) — они не кнопки, кольца не нужно */
-[tabindex="-1"]:focus { outline: none; }
-
-/* касание 44 px (фаза 12): видимый размер прежний, невидимая добавка ::after (у чипа inset — от края внутри рамки
-   1 px); ряд чипов прокручивается вбок и обрезает всё за своими полями — добавка чипа помещается в них; ряды
-   чипов при переносе — с зазором, чтобы добавки не заходили друг на друга */
-.chip-btn, .seg, .small-arrow { position: relative; }
-.chip-btn::after { content: ''; position: absolute; inset: -6px -1px; }
-.seg::after { content: ''; position: absolute; inset: -5px 0; }
-.small-arrow::after { content: ''; position: absolute; inset: -6px; }
-.chips { padding-block: 5px; margin-block: -5px; }
-.chips.wrap { row-gap: 10px; }
-/* слова только для диктора (фаза 12): состояние полоски лимита */
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-/* текст 200 % и окна уже 320 px (R-33, M-часть; повтор ревью p46a, находка 4: окно 195 px, страница была шириной 278 px):
-   ничего не шире окна — подписи и имена переносом, числа строкой ниже, справа. 320 px и шире — как было */
+/* текст 200 % и окна уже 320 px (WCAG 1.4.4): ничего не шире окна — подписи и имена переносом, числа строкой ниже,
+   справа. 320 px и шире — как было */
 @media (max-width: 319px) {
   .row, .line, .search-row { flex-wrap: wrap; }
   .big-num { font-size: 30px; }
@@ -531,94 +633,36 @@ section .title { font-size: 17px; font-weight: 600; }
   .cats-hero { flex-wrap: wrap; align-items: flex-start; }
   .cats-hero .cmp { text-align: left; }
   .limit .row > .nowrap, .line > .nowrap { margin-left: auto; }
-  /* строка-переход: имя и подпись переносятся, шеврон — справа, а не строкой ниже */
   .line.nav-row { flex-wrap: nowrap; }
   .search-row .search { flex-basis: 100%; }
-  /* «‹ Ноябрь 2026 ›» в ряду чипов — уже на 16 px: касание стрелки — 32 px и добавка ::after по 6 px, те же 44 px */
   .small-arrow { min-width: 32px; }
   .chip-month { gap: 0; }
-  /* чип фильтра с длинным именем счёта («Райффайзен Ангелины» с плиткой) — переносом внутри чипа */
   .chips.wrap .chip-btn { white-space: normal; max-width: 100%; text-align: left; }
-  /* шапка с одним длинным словом («Продукты») и стрелками по 44 px — заголовок строкой выше стрелок */
   .month { flex-wrap: wrap; }
   .month-title { order: -1; flex-basis: 100%; }
-  /* «Операции»: «чек» — под именем, если рядом не входит; имя и подпись — целиком, переносом */
   .op-where { flex-wrap: wrap; }
   .op-sub, .op-sub.split > span { white-space: normal; }
   .op .op-where .ellipsis, .cat-row .cat-name .ellipsis, .limit-name .ellipsis { -webkit-line-clamp: none; }
-  /* имена с многоточием (лимит, трата, «Самые дорогие») — целиком, переносом; слово шире строки («SAMOSTALNA
-     TRGOVINSKA», «супермаркеты,») — переносом внутри слова, а не за край */
   .ellipsis { white-space: normal; }
   .ellipsis, .op-sub { overflow-wrap: anywhere; }
-  /* подпись с меткой — обычным текстом, по словам: сдвиг и обрезка слева (находка 11) срезали бы значок у края */
   .op-sub.split { display: block; margin-left: 0; clip-path: none; }
   .op-sub.split > :first-child { margin-left: 0; }
   .sub-sep, .sub-tail { display: inline; }
-  /* плитки счёта и категории — украшение (aria-hidden, имя — в тексте): отнимали у имени 48 px из 131 */
   .line.bal > .tile, .op:not(.line) > .cat-tile { display: none; }
-  /* остаток: имя — во всю ширину, под ним суммы, справа; стрелка — у правого края */
+  .list > .op:has(> .cat-tile), .list > .bal { --sep-x: var(--row-x); }
   .line.bal { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px;
     row-gap: 2px; }
   .line.bal > .bal-amounts { grid-row: 2; grid-column: 1; justify-self: end; }
   .line.bal > svg { grid-column: 2; grid-row: 1 / 3; }
-  /* строка «Операций»: имя и подпись — во всю ширину, под ними сумма, справа */
   .op:not(.line) { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
   .op:not(.line) > .op-amount { justify-self: end; }
-  /* «план на сегодня 223 578» шире полосы — строкой под полосой, а не за край карточки (место у черты — в style); шире
-     карточки — переносом по словам, число не делится (неразрывный пробел, повтор 2 ревью p48a, находка 4) */
   .plan-cap { height: auto; margin-bottom: 0; }
   .plan-cap > span { position: static; transform: none !important; white-space: normal; }
   .section-head { flex-wrap: wrap; row-gap: 0; }
   .section-head > span { text-align: left; }
-  /* «Категории»: имя — первой строкой во всю ширину, сумма — второй, «доля · к …» — третьей; чипы периода — по два */
   .chips.periods { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
   .cat-row, .cat-row.no-cmp { grid-template-columns: auto minmax(0, 1fr); }
   .cat-row > :first-child { grid-column: 1 / -1; }
-  .cat-row > :nth-child(2) { grid-row: 2; grid-column: 1 / -1; padding-left: 20px; text-align: left; }
+  .cat-row > :nth-child(2) { grid-row: 2; grid-column: 1 / -1; padding-left: 18px; text-align: left; }
   .cat-row > .cat-share, .cat-row > .cat-delta { grid-row: 3; }
 }
-
-/* U2: справка. Структурные правила: цвета и формы берут переменные темы, облик — за этапом V */
-.term { display: inline; font: inherit; color: var(--accent-ink); text-align: inherit; text-decoration: underline dotted;
-  text-decoration-color: var(--accent-ink); text-underline-offset: 3px; padding: 12px 4px; margin: -12px -4px;
-  border-radius: 4px; }
-.term:focus-visible, .help-btn:focus-visible, .help-sheet :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
-.marks-hint { text-wrap: pretty; padding: 0 4px; }
-.help-btn { flex-shrink: 0; min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center;
-  color: var(--accent); }
-.month .arrow:nth-child(3) { justify-content: flex-end; }
-.search-row .help-btn { margin-right: -8px; }
-.help-sheet { max-height: 85vh; height: 85vh; }
-.help-sheet input:focus-visible { outline: none; }
-.help-sheet [hidden] { display: none; }
-.help-head { position: sticky; top: -16px; z-index: 1; background: var(--sheet); margin: 0 -16px; padding: 4px 16px 8px;
-  display: flex; flex-direction: column; gap: 10px; }
-.help-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.help-close { min-height: 44px; font-weight: 600; }
-.help-body { display: flex; flex-direction: column; gap: 18px; }
-.help-group { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 112px; }
-.help-group > h3 { font-size: 15px; color: var(--muted); }
-.help-item { display: flex; flex-direction: column; gap: 4px; scroll-margin-top: 136px; }
-.help-item h4 { font-size: 16px; }
-.help-item > *, .help-group > h3, .help-empty { margin: 0; }
-.help-item p, .help-empty { text-wrap: pretty; }
-.help-sheet h2:focus, .help-sheet h3:focus, .help-sheet h4:focus { outline: none; }
-.help-sheet h2:focus-visible, .help-sheet h3:focus-visible, .help-sheet h4:focus-visible { outline: 2px solid var(--accent-ink); }
-@media (prefers-reduced-motion: no-preference) { .help-back { animation: help-in 0.2s ease-out; } }
-@keyframes help-in { from { opacity: 0; } to { opacity: 1; } }
-/* U3: «Операции» и «Категории» — структура и слова; цвет — только из темы Telegram и общих переменных */
-/* «сверх N» — слово в цвете предупреждения, не красное число (общая грамматика) */
-.over-word { color: var(--bad-ink); font-weight: 600; }
-/* итог дня: одно число справа; вторая сумма экрана дня — строкой ниже, тихо */
-.day-head .day-total { font-variant-numeric: tabular-nums; }
-.day-head > .day-extra { flex-basis: 100%; text-align: right; font-weight: 400; margin-left: 0; }
-/* сравнение «к …»: словами, нейтрально; стрелка и число — один цвет с текстом */
-.cats-hero .cmp-text { font-size: 15px; font-weight: 600; }
-.cat-row .cat-delta { color: var(--muted); font-weight: 400; }
-/* строка: «RSD» и пометки тише числа и имени; пометка «чек» — нейтральная, как у всех */
-.op .unit { font-size: 12px; opacity: 0.85; }
-.mark { color: var(--fg); background: color-mix(in srgb, var(--muted) 16%, transparent); font-weight: 500; }
-.mark.bad { color: var(--bad-ink); }
-.legend-unit, .chart-legend { margin: 0; text-wrap: pretty; }
-.cats-hero .cmp { flex: 1 1 13em; }
-.cats-hero { flex-wrap: wrap; }

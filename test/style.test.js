@@ -178,7 +178,8 @@ test('поле поиска без своей обводки показывае�
 
 // область касания: видимый размер (min-height, вместе с рамкой) + невидимая добавка ::after; её inset считается от
 // края внутри рамки, поэтому рамку вычитаем. 44 px — минимум Apple
-const px = (v) => Number(String(v).replace('px', '')) || 0;
+// этап V: размеры — токенами шкал (--space-*, --text-*): значение — как у браузера, через :root
+const px = (v) => Number(String(v && String(v).includes('var(') ? resolve(v, THEMES.light) : v).replace('px', '')) || 0;
 function hit(sel) {
   const d = decls(sel);
   const a = decls(`${sel}::after`);
@@ -417,7 +418,7 @@ test('R-33: факты под «Потрачено» — два в ряд до 3
 test('R-33: итог дня отделён от даты зазором и уходит строкой ниже, если рядом не входит (200 %: зазор 0 px)', () => {
   const d = decls('.day-head');
   assert.equal(d['flex-wrap'], 'wrap');
-  const [row, col = row] = (d.gap || '').split(/\s+/);
+  const [row, col = row] = (d.gap || '').split(/\s+(?![^(]*\))/);
   assert.ok(px(col) >= 8 && px(row) > 0, d.gap);
 });
 
@@ -460,7 +461,7 @@ test('S9C: экран ошибки «Здоровья» с вкладками �
 
 test('находка 10: заголовок раздела и подпись справа — с зазором и без легенды (320 px: «ОСТАТКИналичные и карты…»)', () => {
   // зазор был только у заголовка с легендой (.section-head:has(.legend)); легенда давно ушла под заголовок
-  const [row, col = row] = (decls('.section-head').gap || '').split(/\s+/);
+  const [row, col = row] = (decls('.section-head').gap || '').split(/\s+(?![^(]*\))/);
   assert.ok(px(col) >= 8, `зазор ${decls('.section-head').gap}`);
   // подпись в две строки при 320 px — справа, у своего края, как итог дня (R-33)
   assert.equal(decls('.section-head > span')['text-align'], 'right');
