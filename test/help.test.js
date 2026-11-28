@@ -43,7 +43,7 @@ test('лист: диалог, заголовок группы на каждую 
   assert.equal(dialog.attrs.role, 'dialog');
   assert.equal(dialog.attrs['aria-modal'], 'true');
   assert.ok(dialog.attrs['aria-label']);
-  assert.ok(all(sheet, '<h3').length >= 3, 'группы по экранам');
+  assert.ok(all(sheet, '<details').length >= 3, 'разделы по экранам');
   assert.ok(all(sheet, '<input')[0].attrs['aria-label']);
   press(all(sheet, 'help-close')[0]);
   assert.equal(closed, 1);
@@ -126,7 +126,8 @@ test('Операции: постоянной карточки меток нет;
   assert.equal(one(screen, 'marks-note'), null);
   const hint = all(screen, 'term').filter((t) => t.attrs['data-help'] === 'marks');
   assert.equal(hint.length, 1);
-  assert.match(text(hint[0]), /Значки 🔁 📌 — что значат\?/);
+  assert.ok(all(hint[0], '<span').some((e) => e.attrs['aria-hidden'] === 'true' && e.kids.join('') === '🔁 📌'));
+  assert.match(text(hint[0]), /Значки\s+— что значат\?/);
 });
 
 test('подсказка пропадает после того, как справку открывали; «?» в шапке Операций остаётся', () => {

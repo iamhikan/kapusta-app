@@ -43,17 +43,17 @@ const CASES = [
   ['404: отказ словами fin', 404, { error: 'нет такого адреса' },
     { title: 'Капуста не может это показать', text: 'Нет такого адреса.', small: null, snap: false }],
   ['503 от fin: Капуста ошиблась', 503, { error: 'ledger не грузится' },
-    { title: 'Капуста ошиблась', text: 'Мак на связи, но Капуста не смогла ответить. Попробуйте ещё раз через минуту.',
+    { title: 'Операции не загрузились', text: 'Капуста ответила ошибкой. Нажмите «Повторить». Если не пройдёт, подождите минуту.',
       small: 'HTTP 503 · ledger не грузится', snap: false }],
   ['500 от fin: Капуста ошиблась', 500, { error: 'сбой' },
-    { title: 'Капуста ошиблась', text: 'Мак на связи, но Капуста не смогла ответить. Попробуйте ещё раз через минуту.',
+    { title: 'Операции не загрузились', text: 'Капуста ответила ошибкой. Нажмите «Повторить». Если не пройдёт, подождите минуту.',
       small: 'HTTP 500 · сбой', snap: false }],
   ['сеть: Мак молчит', 'down', null,
-    { title: 'Капуста не отвечает', small: 'запрос не дошёл до Мака (Failed to fetch) · mac.tail0.ts.net', snap: true }],
+    { title: 'Операции не загрузились', small: 'запрос не дошёл до Мака (Failed to fetch) · mac.tail0.ts.net', snap: true }],
   ['тайм-аут: Мак молчит', 'hang', null,
-    { title: 'Капуста не отвечает', small: 'Мак не ответил за 0.02 с · mac.tail0.ts.net', snap: true }],
+    { title: 'Операции не загрузились', small: 'Мак не ответил за 0.02 с · mac.tail0.ts.net', snap: true }],
   ['502 от прокси без слов fin: fin serve лежит', 502, NOBODY,
-    { title: 'Капуста не отвечает', small: 'HTTP 502 · mac.tail0.ts.net', snap: true }],
+    { title: 'Операции не загрузились', small: 'HTTP 502 · mac.tail0.ts.net', snap: true }],
 ];
 
 for (const [what, status, body, want] of CASES) {
@@ -78,13 +78,13 @@ for (const [what, status, body, want] of CASES) {
   });
 }
 
-test('«Категории», 503 от fin: «Капуста ошиблась», не «не отвечает» и не снимок', async () => {
+test('«Категории», 503 от fin: «Категории не загрузились», без слов «Мак не ответил» и без снимка', async () => {
   const nav = navOf(503, { error: 'ledger не грузится' });
   const entry = newCats({ kind: 'month', from: '2026-11-01', to: '2026-11-30' });
   await loadCats(entry, nav);
   const text = seen(catsScreen(entry, nav));
-  assert.match(text, /Капуста ошиблась/);
-  assert.doesNotMatch(text, /не отвечает|Открыть снимок/);
+  assert.match(text, /Категории не загрузились/);
+  assert.doesNotMatch(text, /Мак не ответил|Открыть снимок/);
 });
 
 test('«Бюджет», 400 от fin: отказ его словами; «Повторить» — новый запрос', async () => {
@@ -115,8 +115,8 @@ const page = (where, next = null) => ({ days: [{ date: '2026-11-10', sum: 500, o
 const press = (el) => el.handlers.click({ target: el, currentTarget: el });
 const tick = () => new Promise((r) => setImmediate(r));
 
-for (const [what, fail, title] of [['Капуста ошиблась (503)', [503, { error: 'ledger не грузится' }], 'Капуста ошиблась'],
-  ['Мак молчит (сеть)', ['down', null], 'Капуста не отвечает']]) {
+for (const [what, fail, title] of [['Капуста ошиблась (503)', [503, { error: 'ledger не грузится' }], 'Операции не загрузились'],
+  ['Мак молчит (сеть)', ['down', null], 'Операции не загрузились']]) {
   test(`«Операции»: следующие 50 не пришли, ${what} — список на месте, под ним ошибка тем же видом и «Повторить» (М14)`, async () => {
     const answers = [[200, page('Lidl', '50')], fail, [200, page('Maxi')]];
     const asked = [];
@@ -172,8 +172,8 @@ test('R-22: экран ошибки «Здоровья» (М2) у Ангелин
 
 test('R-22: карточка без Мака — «Операция приходит с Мака», не «Операции приходят»', async () => {
   const { offline } = await import('../js/snapshot.js');
-  assert.match(offline('card', false).text, /^Операция приходит с Мака\./);
-  assert.match(offline('ops', false).text, /^Операции приходят с Мака\./);
+  assert.equal(offline('card', false).title, 'Операция не загрузилась');
+  assert.equal(offline('ops', false).title, 'Операции не загрузились');
 });
 
 // S9C (остаток R-22, находка 2 повтора 26.11): при первом открытии ответа «Здоровья» ещё нет — вид зрителя страница
@@ -194,7 +194,7 @@ test('S9C: первое открытие, ошибка «Здоровья» — 
     await keepView(cs, 'family');
     assert.equal(await detail(kind, why), 'Если не пройдёт, скажите Алексею.', `Ангелина: ${kind}`);
     await keepView(cs, 'all');
-    assert.equal(await detail(kind, why), `Если не пройдёт, проверьте fin serve на Маке.${why}`, `Алексей: ${kind}`);
+    assert.equal(await detail(kind, why), `ПодробностиЕсли не пройдёт, проверьте fin serve на Маке.${why}`, `Алексей: ${kind}`);
     delete items.view;
   }
   assert.equal(await viewOf(null), null, 'старый клиент без CloudStorage — вида нет');

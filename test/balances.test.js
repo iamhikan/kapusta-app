@@ -98,7 +98,7 @@ test('Мак молчит: «Остатки» из снимка — с поме�
   const n = navOf(NOV, { snapped: (m) => m === '2026-11' });
   const s = moreScreen({ kind: 'balances', month: '2026-11', data: NOV }, n);
   assert.match(text(one(s, 'fresh')), /^снимок из Telegram от 28\.11 в 21:33/);
-  assert.match(offline('balances', false).text, /^Остатки приходят с Мака\./);
+  assert.equal(offline('balances', false).title, 'Остатки не загрузились');
 });
 
 test('адрес ?screen=balances&month= открывает «Остатки» над «Здоровьем» того месяца; «Назад» — на строку «Остатки»', () => {

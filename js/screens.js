@@ -7,7 +7,7 @@ import { tile, tileOf } from './tiles.js';
 import { GLYPHS } from './catcolor.js';
 import { shiftMonth } from './health.js';
 import { canNext, periodEnd, periodOf, periodTitle, shiftPeriod } from './period.js';
-import { offline } from './snapshot.js';
+import { lost, offline } from './snapshot.js';
 import { body as jobBody, category, job, path as jobPath, picker, result } from './recat.js';
 import { itemPrice } from './shop.js';
 import { FX, gaugeOf } from './regular.js';
@@ -37,8 +37,15 @@ export function monthHead(v, { snapped = false, step, names = [], home = null })
 // раз через минуту» уже сказано текстом экрана
 export const ASK = 'Если не пройдёт, скажите Алексею.';
 export const MINE = 'Если не пройдёт, проверьте fin serve на Маке.';
-const detailFor = (detail, family) => (!detail ? detail : family === true ? ASK : family
-  ? null : [h('span', { class: 'step' }, MINE), h('span', { class: 'tech' }, detail)]);
+// T3 (ревью ui2, раунд 4: язык 3): системные слова («HTTP 503», «Failed to fetch», «fin serve») — не в предложении экрана, а
+// под «Подробности»; раскрытие — только у Алексея. Ангелине — шаг «скажите Алексею». Вид неизвестен — ничего
+export function detailNode(detail, family, { block = false } = {}) {
+  if (!detail || (family !== true && family)) return null;
+  const cls = `small detail muted${block ? ' detail-block' : ''}`;
+  if (family === true) return h(block ? 'span' : 'p', { class: cls }, ASK);
+  return h('details', { class: `${cls} detail-more` }, h('summary', { 'data-focus': 'detail' }, 'Подробности', icon(ICONS.down, 16)),
+    h('span', { class: 'step' }, MINE), h('span', { class: 'tech' }, detail));
+}
 const isFamily = (nav) => (nav && nav.family ? nav.family() : false);
 
 // М2 на весь экран: вход, «Здоровье» без ответа. У отказа fin его слова — текст экрана (s.text), мелким шрифтом — только
@@ -55,7 +62,7 @@ export function problemScreen(s, { retry, close, family = false, step = null }) 
       : h('button', { class: 'button', type: 'button', 'data-focus': 'problem', on: { click: () => close() } }, 'Закрыть');
   // S9C: у экрана с вкладками (s.tabs) — место под ними снизу
   return h('div', { class: s.tabs ? 'problem with-tabs' : 'problem', 'data-say': `${s.title}. ${s.text}` }, h('div', { class: 'problem-icon' }, pic),
-    h('h1', TITLE, s.title), h('p', {}, s.text), act, s.detail ? h('p', { class: 'small detail' }, detailFor(s.detail, family)) : null);
+    h('h1', TITLE, s.title), h('p', {}, s.text), act, detailNode(s.detail, family));
 }
 
 export function newOps(month, ctx = null) {
@@ -368,6 +375,7 @@ export function failBody(kind, entry, nav, retry, key = 'retry') {
   // снимка: Мак не спит
   if (entry.fail !== 'refused' && entry.fail !== 'fault') return offlineBody(kind, entry, nav, retry, key);
   const s = screen(entry.fail, entry.error);
+  if (entry.fail === 'fault') s.title = lost(kind);   // T3: заголовок говорит, что не загрузилось
   const text = kind === 'card' && entry.status === 404 ? `${s.text} Её могли удалить или\u00a0заменить.` : s.text;   // без висячего слова
   // R-19: отказ fin — действие по месту (js/refused.js): повтор дал бы тот же отказ; ошибка fin — «Повторить»
   const step = entry.fail === 'refused' ? refusedStep(kind, entry,
@@ -377,7 +385,7 @@ export function failBody(kind, entry, nav, retry, key = 'retry') {
     : step ? h('button', { type: 'button', class: 'button', 'data-focus': key,
       on: { click: () => { tap(); onRefused(step, kind, entry, nav, retry); } } }, step.label) : null;
   return h('div', { class: 'empty', 'data-say': `${s.title}. ${text}` }, h('h2', {}, s.title), h('p', { class: 'muted' }, text), act,
-    s.detail ? h('p', { class: 'small detail muted' }, detailFor(s.detail, isFamily(nav))) : null);
+    detailNode(s.detail, isFamily(nav)));
 }
 
 // действие по месту у отказа (R-19): «Назад»; следующие 50 — список с начала; иначе меняем месяц, период или фильтры
@@ -405,7 +413,7 @@ export function offlineBody(kind, entry, nav, retry, key = 'retry') {
   return h('div', { class: 'empty', 'data-say': `${o.title}. ${o.text}` }, h('h2', {}, o.title), h('p', { class: 'muted' }, o.text),
     h('button', { type: 'button', class: 'button', 'data-focus': key, on: { click: () => { tap(); retry(); } } }, 'Повторить'),
     o.link ? h('button', { type: 'button', class: 'link', 'data-focus': 'snapshot', on: { click: () => nav.snapshot() } }, o.link) : null,
-    h('p', { class: 'small detail muted' }, detailFor(entry.error, isFamily(nav))));
+    detailNode(entry.error, isFamily(nav)));
 }
 
 // R-14 (ревью 26.11): пустой список — правдой о своём месте; у поиска — «Очистить поиск» (фокус — на заголовок: поле
@@ -426,10 +434,12 @@ function marksBlock(entry, nav) {
   if (entry.ctx && entry.ctx.params && entry.ctx.params.regular) return null;
   if (nav.marksHidden && nav.marksHidden()) return null;
   if (!marksNote(pagesOf(entry)).length) return null;
-  const hint = term('marks', 'Значки 🔁 📌 — что значат?');
-  hint.setAttribute('aria-label', 'Что значат значки повтора и канцелярской кнопки?');   // эмодзи диктор читает названиями
-  return h('p', { class: 'marks-hint small' }, hint);
+  return h('p', { class: 'marks-hint small' }, marksHint());
 }
+
+// T3: значки — глазам, слова — диктору (раньше эмодзи читались названиями картинок)
+export const marksHint = () => term('marks', 'Значки ', h('span', { 'aria-hidden': 'true' }, '🔁 📌'),
+  h('span', { class: 'sr' }, 'регулярных и обязательных трат'), ' — что значат?');
 
 export function opsScreen(entry, nav) {
   const list = days(entry);
@@ -542,8 +552,7 @@ function notice(entry, nav) {
     tap(); const u = n.undo; delete n.undo; nav.focus(u.n == null ? 'recat' : `item:${u.n}`);
     send(entry, nav, job(entry.data, u.to, { n: u.n }), true); } } }, 'Отменить') : null;
   return h('div', { class: `offline notice ${n.tone}`, 'data-say': n.text, role: n.undo ? 'status' : null },
-    h('span', { class: 'offline-text' }, n.undo ? h('span', { class: 'undo-what', style: { display: 'block' } }, n.undo.label) : null, n.text, n.detail ? h('span', { class: 'small detail muted',
-      style: { display: 'block', overflowWrap: 'anywhere' } }, detailFor(n.detail, isFamily(nav))) : null),
+    h('span', { class: 'offline-text' }, n.undo ? h('span', { class: 'undo-what', style: { display: 'block' } }, n.undo.label) : null, n.text, detailNode(n.detail, isFamily(nav), { block: true })),
     cancel, again, undo);
 }
 
