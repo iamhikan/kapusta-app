@@ -573,7 +573,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .strip-legend { gap: 6px var(--space-3); }
 .strip-legend .legend-item { gap: 6px; white-space: nowrap; }
 .strip-legend b { font-weight: 600; }
-.cat-row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto auto 76px; align-items: center;
+.cat-row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto auto 86px; align-items: center;
   gap: var(--space-2); padding: var(--row-y) var(--row-x); min-height: var(--row-min); text-align: left; }
 .cat-row.no-cmp { grid-template-columns: minmax(0, 1fr) auto auto; }   /* без сравнения — три колонки */
 /* T2: доля — в строке имени (имя · доля · сумма · «к …»), не отдельной строкой под ним; шапка — те же колонки */
@@ -654,13 +654,14 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 
 /* ——— 6. Узкое окно ———————————————————————————————————————————————————————————————————————————————————————— */
 
-/* уже 390 px: доля и «к …» — строкой под именем, «21 % · +86»; в первой строке — имя и сумма */
+/* P7: уже 390 px — те же колонки, что на 390: имя · доля · сумма · «к …» (86 px); «к …» остаётся в строке имени, строка —
+   имя и полоса. Уже 340 px доли нет (она есть в полосе долей над списком и в имени строки для диктора) */
 @media (max-width: 389px) {
-  /* T2: имя · доля · сумма в первой строке, «к …» — под именем (без точки в начале строки) */
-  .cat-row, .cat-row.no-cmp { grid-template-columns: minmax(0, 1fr) auto auto; row-gap: 2px; }
-  .cat-row > .cat-delta { grid-row: 2; grid-column: 1 / -1; padding-left: 18px; text-align: left; }
-  .cat-row > .cat-sub.shared { grid-template-columns: minmax(0, 1fr) auto; }
-  .cat-sub.shared > .cat-of { grid-column: 1 / -1; }
+  .cat-row { grid-template-columns: minmax(0, 1fr) auto auto 80px; row-gap: 2px; }
+  .cat-row.cat-head > .cat-delta { font-size: 12px; }   /* «к прошлому» — в одну строку в 80 px */
+  /* общий лимит: подпись, полоса и «из N» — одной строкой; длинная подпись переносится внутри своей колонки */
+  .cat-row > .cat-sub.shared { grid-template-columns: minmax(0, auto) minmax(32px, 1fr) auto; }
+  .cat-sub.shared > .bar { min-width: 32px; }
   /* P5: шапка — в тех же колонках, что строки: «к 1–28.10» стоит второй строкой там же, где у строк стрелка (была колонкой справа) */
   /* «Операции»: сумма — не шире 42 % (имя «Univerexport» было «Un…») */
   .op-amount { max-width: 42%; }
@@ -779,7 +780,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .help-head .search, .help-head .search input { min-height: 44px; }
 
 /* S2 */
-.cat-row.cat-head > .cat-delta { white-space: normal; text-wrap: balance; }   /* P6: «к 1–29 октября» — словами, переносом в колонке 76 px (не nowrap: детектор — выход за рамку) */
+.cat-row.cat-head > .cat-delta { white-space: normal; text-wrap: balance; }   /* P6: «к 1–29 октября» — словами, переносом в колонке 86 px (не nowrap: детектор — выход за рамку) */
 /* S1 ————————————————————————————————————————————————————————————————————————————————————————————————————————— */
 /* «Здоровье»: одно «Подробнее» в сводке — сверка, доход, темп и кривая; отделено линией, текст тихий */
 .month-more { border-top: 1px solid var(--line); margin-bottom: calc(-1 * var(--space-2)); }
@@ -825,7 +826,14 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 /* P6, стенд (текст 200 %, окно 195 px): доля и сумма стояли в одной ячейке («76%460» поверх друг друга): сумма — третья
    строка, доля — вторая слева рядом с «к …» (в строке 389 px правило то же, отдельное 319 не нужно) */
 /* там же «сверх 17 041» ложилось на полосу: подстрока — в столбик, полоса на всю ширину, «из N» / «сверх N» под ней слева */
+@media (max-width: 339px) {
+  /* без доли пустая колонка не берёт зазор: отступы — внутри ячеек, чтобы имени осталось «Путешествия» */
+  .cat-row { column-gap: 0; }
+  .cat-row > .cat-share, .cat-row > :nth-child(2) { padding-left: 8px; }
+  .cat-row:not(.no-cmp) > .cat-share { display: none; }
+}
 @media (max-width: 319px) {
+  .cat-row:not(.no-cmp) > .cat-share { display: block; }
   .cat-row > .cat-sub, .cat-row > .cat-sub.shared { grid-template-columns: minmax(0, 1fr); }
   .cat-sub > .cat-end { text-align: left; }
 }

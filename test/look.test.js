@@ -231,13 +231,15 @@ test('P6: подстрока строки категории — одна фор
 });
 
 // P5 (повтор ревью, согласованность): при 320 px «к …» у строк — под именем; шапка не держит свою колонку справа
-test('P5: узкое окно — шапка «к …» не уходит в колонку справа, как стрелка у строк', () => {
+test('P7: 320–389 px — «к …» остаётся в строке имени справа (не отдельной строкой под ним), общий лимит — подпись, полоса, «из N» в одну строку', () => {
   const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
-  assert.doesNotMatch(css, /\.cat-row\.cat-head > \.cat-delta \{ grid-row: 1; grid-column: 4/);
-  assert.match(css, /max-width: 389px\) \{[^@]*\.cat-row > \.cat-delta \{ grid-row: 2; grid-column: 1 \/ -1;/);
+  const block = css.match(/max-width: 389px\) \{[^@]*\.cat-row \{[^}]*\}[^@]*\}/)[0];
+  assert.match(block, /\.cat-row \{ grid-template-columns: minmax\(0, 1fr\) auto auto 80px;/);
+  assert.doesNotMatch(block, /\.cat-delta \{ grid-row: 2/);
+  assert.match(block, /\.cat-sub\.shared \{ grid-template-columns: minmax\(0, auto\) minmax\(32px, 1fr\) auto; \}/);
 });
 
-// P6 (детектор, стенд): шапка столбца «к 1–29 октября» — словами; в колонке 76 px она переносится, а не выходит за рамку
+// P6 (детектор, стенд): шапка столбца «к 1–29 октября» — словами; в колонке 86 px она переносится, а не выходит за рамку
 test('P6: шапка «к …» переносится по словам, не nowrap', () => {
   const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /\.cat-row\.cat-head > \.cat-delta \{[^}]*white-space: nowrap/);

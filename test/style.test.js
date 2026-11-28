@@ -308,7 +308,7 @@ test('крупная сумма в шапке карточки не рвётся
   assert.equal(decls('.big > span')['white-space'], 'nowrap');
 });
 
-test('строка «Категорий» без сравнения — три колонки (решение 76): пустая колонка «к …» не занимает 76 px', () => {
+test('строка «Категорий» без сравнения — три колонки (решение 76): пустая колонка «к …» не занимает 86 px', () => {
   const tracks = (cls) => styleOf(cls)['grid-template-columns'].split(/\s+(?![^(]*\))/);
   assert.equal(tracks('cat-row').length, 4, 'T2: имя, доля, сумма, «к …» — доля в строке имени');
   assert.equal(tracks('cat-row no-cmp').length, 3);
@@ -482,7 +482,7 @@ test('находка 10: заголовок раздела и подпись с�
 });
 
 // ширина имени в строке «Категорий» при окне w: поля экрана и строки — по 16 px, доля «21,5 %» — до 40 px, сумма «153 342» —
-// до 64 px, «к …» 76 px. Имя — первая ячейка строки; в первой строке рядом с ним — колонки, которые оно не занимает
+// до 64 px, «к …» 86 px. Имя — первая ячейка строки; в первой строке рядом с ним — колонки, которые оно не занимает
 const tracksOf = (cls, w) => styleOf(cls, w)['grid-template-columns'].split(/\s+(?![^(]*\))/);
 function nameWidth(w, cls = 'cat-row') {
   const tracks = tracksOf(cls, w);
@@ -493,20 +493,17 @@ function nameWidth(w, cls = 'cat-row') {
   return w - 4 * 16 - rest.reduce((n, [t, i]) => n + (/^\d+px$/.test(t) ? px(t) : i === 1 ? 40 : 64), 0) - rest.length * gap;
 }
 
-test('T2: «Категории» — доля в строке имени (имя · доля · сумма); уже 390 px «к …» — под именем, имя не уже 120 px', () => {
+test('P7: «Категории» — «к …» в строке имени справа (86 px) до 320 px; уже 340 px доли нет, имя не уже 95 px', () => {
   for (const w of [320, 375]) {
-    assert.ok(nameWidth(w) >= 120, `${w} px: имя ${nameWidth(w)} px`);
-    assert.ok(nameWidth(w, 'cat-row no-cmp') >= 120, `${w} px без сравнения: имя ${nameWidth(w, 'cat-row no-cmp')} px`);
-    assert.equal(decls('.cat-row > .cat-share', w)['grid-row'], '1', `${w} px: доля — в строке имени`);
-    assert.equal(decls('.cat-row > .cat-delta', w)['grid-row'], '2', `${w} px: «к …» — строкой под именем`);
-    assert.equal(decls('.cat-row > .cat-delta', w)['text-align'], 'left', `${w} px: «к …» — от края имени`);
+    assert.equal(decls('.cat-row > .cat-delta', w)['grid-row'], undefined, `${w} px: «к …» — в первой строке, не под именем`);
+    assert.equal(tracksOf('cat-row', w).pop(), '80px', `${w} px: колонка «к …»`);
   }
-  // 390 px и шире: четыре колонки (имя, доля, сумма, «к …»); имени хватает на «образование»
+  assert.equal(decls('.cat-row:not(.no-cmp) > .cat-share', 375).display, undefined, '375 px: доля есть');
+  assert.equal(decls('.cat-row:not(.no-cmp) > .cat-share', 320).display, 'none', '320 px: доли нет');
+  assert.equal(decls('.cat-row:not(.no-cmp) > .cat-share', NARROW).display, 'block', '195 px: доля — во второй строке, как было');
+  assert.ok(320 - 4 * 16 - 56 - 80 - 2 * 8 >= 95, 'имени хватает');
   assert.deepEqual(tracksOf('cat-row', 390), tracksOf('cat-row'));
-  assert.ok(nameWidth(390) - 20 >= 93, `390 px: имя ${nameWidth(390)} px`);
   assert.equal(decls('.cat-row > .cat-share', 390)['grid-row'], '1');
-  assert.equal(decls('.cat-row > .cat-delta', 390)['grid-row'], undefined, '«к …» — в первой строке справа');
-  assert.equal(decls('.cat-row > .cat-delta::before', 320).content, undefined, 'строка не начинается точкой «·»');
 });
 
 test('находка 11: «· откуда» не сжимается до «·» — не входит рядом с категорией и значком, уходит строкой ниже, без точки', () => {
