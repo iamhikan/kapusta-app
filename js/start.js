@@ -16,7 +16,8 @@ export function startAt(search, today) {
   const now = today.slice(0, 7);
   const screen = q.get('screen');
   if (screen === 'ops') return { stack: [newOps(now)], month: null };
-  const month = q.get('month') || '';
+  // «Бюджет» и «Остатки» без месяца — текущий месяц (проверка B4, 28.11.2026); у «Категорий» месяц обязателен, как было
+  const month = q.get('month') || (screen === 'budget' || screen === 'balances' ? now : '');
   if (!MONTH.test(month) || month > now) return HEALTH;
   if (screen === 'budget') return { stack: [{ kind: 'health', focus: 'budget' }, { kind: 'budget', month }], month };
   // R1: остатки — своим экраном над «Здоровьем» того месяца; «Назад» — на строку «Остатки»

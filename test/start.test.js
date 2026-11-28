@@ -80,3 +80,11 @@ test('подкатегории по ссылке: заголовок — имя 
   await loadCats(own, nav);
   assert.equal(own.title, 'своё имя', 'имя строки, по которой открыли, не меняется');
 });
+
+test('«Бюджет» и «Остатки» без месяца в адресе — текущий месяц, а не «Здоровье» (проверка B4, 28.11.2026)', () => {
+  for (const screen of ['budget', 'balances']) {
+    const s = startAt(`${API}&screen=${screen}`, TODAY);
+    assert.deepEqual(s.stack.map((x) => x.kind), ['health', screen]);
+    assert.equal(s.stack[1].month, TODAY.slice(0, 7));
+  }
+});
