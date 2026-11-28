@@ -763,3 +763,5 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   .fold > summary > svg { grid-column: 2; grid-row: 1 / 3; }
   .nav-line .bal-total { white-space: normal; }
 }
+/* поиск в справке — касание 44 px (стенд R1: поле было 40 px) */
+.help-head .search, .help-head .search input { min-height: 44px; }
