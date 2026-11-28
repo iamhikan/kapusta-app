@@ -17,29 +17,41 @@ export function createPins(cs) {
   return p;
 }
 
-// view().limits и view().top с закреплёнными впереди (в порядке сервера); закреплённого лимита в месяце нет — пропускаем.
-// Строки регулярных (ops.regular) не закрепляются: у них нет лимита
-export function arrange(v, pins) {
-  if (!pins.length) return { limits: v.limits, top: v.top };
+// T1 (критика A3, P2: два порядка лимитов): один порядок строк лимитов везде («Здоровье», «Бюджет») — закреплённые, потом
+// по доле израсходованного (heat: сверх лимита — больше 1, выше всех); строка без чисел (heat null) — в конце, как была.
+// Закреплённого лимита в месяце нет — пропускаем. Строки регулярных (ops.regular) не закрепляются: у них нет лимита
+export function order(rows, pins = []) {
   const on = (l) => !!(l.ops && l.ops.limit && pins.includes(l.ops.limit));
-  const front = v.limits.filter(on).map((l) => ({ ...l, pinned: true }));
-  const rest = (list) => list.filter((l) => !on(l));
-  return { limits: [...front, ...rest(v.limits)], top: [...front, ...rest(v.top)] };
+  const heat = (l) => (l.heat == null || Number.isNaN(l.heat) ? -Infinity : l.heat);
+  const sorted = [...rows].map((l, i) => ({ l, i })).sort((a, b) => heat(b.l) - heat(a.l) || a.i - b.i).map((x) => x.l);
+  return [...sorted.filter(on).map((l) => ({ ...l, pinned: true })), ...sorted.filter((l) => !on(l))];
 }
 
 export const pinIcon = (size = 14) => icon(['M12 17v5', 'M9 3h6l-1 6 3 3H7l3-3z'], size);
 
-// переключатель на экране операций лимита: кнопка с одной подписью и aria-pressed (S2: подпись не меняется — раньше
-// «Закрепить» / «Открепить» вместе с aria-pressed давали два состояния сразу). Под кнопкой — строка: до нажатия объясняет,
-// после — подтверждает («Закреплено на «Здоровье»»), и это же слышит диктор (data-say)
-export function pinToggle(entry, nav) {
-  const key = entry.ctx && entry.ctx.params && entry.ctx.params.limit;
+const SAID = { on: 'Закреплено на «Здоровье»', off: 'Откреплено' };
+
+// закрепление на экране лимита (T1, критика A3, P3: кнопка «Закрепить» в обоих состояниях). Не закреплён — кнопка
+// «Закрепить на «Здоровье»» и строка, зачем; закреплён — «Закреплено ✓» и кнопка «Открепить». У обеих кнопок один ключ
+// фокуса: после нажатия фокус остаётся на месте; что сделано, диктор слышит из живой зоны (data-say строки)
+export function pinControl(key, entry, nav) {
   if (!key || !nav.pins) return null;
   const on = nav.pins.has(key);
-  const note = !entry.pinTouched ? { text: 'Закреплённый лимит всегда наверху «Здоровья».' }
-    : { text: on ? 'Закреплено на «Здоровье»' : 'Откреплено', say: true };
-  return h('div', { class: 'pin-row' }, h('button', { type: 'button', class: `chip-btn pin-toggle${on ? ' on' : ''}`,
-    'aria-pressed': String(on), 'data-focus': 'pin-toggle',
-    on: { click: () => { entry.pinTouched = true; nav.pins.toggle(key); nav.render(); } } }, pinIcon(16), 'Закрепить на «Здоровье»'),
-  h('p', { class: 'pin-note muted small', 'data-say': note.say ? note.text : null }, note.text));
+  const flip = () => { entry.pinTouched = true; nav.pins.toggle(key); nav.render(); };
+  const say = entry.pinTouched ? SAID[on ? 'on' : 'off'] : null;
+  if (on) {
+    return h('div', { class: 'pin-row on' },
+      h('span', { class: 'pin-state' }, pinIcon(16), 'Закреплено ✓'),
+      h('button', { type: 'button', class: 'link pin-toggle', 'data-focus': 'pin-toggle',
+        'aria-label': 'Открепить от «Здоровья»', on: { click: flip } }, 'Открепить'),
+      h('p', { class: 'pin-note muted small', 'data-say': say }, 'Стоит первым в лимитах «Здоровья».'));
+  }
+  return h('div', { class: 'pin-row' }, h('button', { type: 'button', class: 'chip-btn pin-toggle', 'data-focus': 'pin-toggle',
+    on: { click: flip } }, pinIcon(16), 'Закрепить на «Здоровье»'),
+  h('p', { class: 'pin-note muted small', 'data-say': say }, say || 'Закреплённый лимит всегда наверху «Здоровья».'));
+}
+
+// экран операций лимита (screens.js): ключ — limit из запроса
+export function pinToggle(entry, nav) {
+  return pinControl(entry.ctx && entry.ctx.params && entry.ctx.params.limit, entry, nav);
 }

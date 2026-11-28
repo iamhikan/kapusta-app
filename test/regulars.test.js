@@ -41,10 +41,12 @@ test('перебор регулярной — строкой в списке л�
   const row = limitRow(v.limits[1], { plan: v.plan, open() {} });
   assert.equal(seen(one(one(row, 'limit-name'), 'ellipsis')), 'связь');
   assert.equal(flat(shown(one(row, 'over-word'))), 'сверх 2 019');
-  assert.equal(flat(heard(row)), 'связь: 3 019 из 1 000, сверх на 2 019, обычная сумма заложена заранее, в «Потрачено» идёт только разница');   // R-9; число — на плашке (повтор 2 ревью)
+  // T1 (критика A3): что перебор делает с «Потрачено» — одной фразой под списком (marksNote), не в каждой строке
+  assert.equal(flat(heard(row)), 'связь: 3 019 из 1 000, сверх на 2 019');
   assert.equal(one(row, 'over').style.color, 'var(--over)');   // сверх — штриховка за меткой; до метки — «израсходовано»
   const sport = limitRow(v.limits[3], { plan: v.plan, open() {} });
-  assert.equal(flat(heard(sport)), 'спортпит: 9 000 из 8 000, сверх на 1 000, обычная сумма заложена заранее, в «Потрачено» идёт только разница');
+  assert.equal(flat(heard(sport)), 'спортпит: 9 000 из 8 000, сверх на 1 000');
+  assert.equal(v.marksNote, 'У 🔁 и 📌 обычная сумма уже в бюджете: в «Потрачено» идёт только то, что вышло больше неё.');
 });
 
 test('перебор регулярной не считается лимитом: «N лимитов из M» и резерв — только по лимитам', async () => {
@@ -78,8 +80,8 @@ test('коммуналка сверх своей доли — строкой с�
   const v = view(await served({ ...HEALTH, regulars: [utilities] }));
   const row = v.limits.find((l) => l.name === 'коммуналка');
   assert.deepEqual(row.ops, { regular: 'коммуналка' });
-  assert.equal(flat(heard(limitRow(row, { open() {} }))),
-    'коммуналка: 13 491 из 8 427, сверх на 5 064, обычная сумма заложена заранее, в «Потрачено» идёт только разница');
+  assert.equal(flat(heard(limitRow(row, { open() {} }))), 'коммуналка: 13 491 из 8 427, сверх на 5 064');
+  assert.match(v.marksNote, /в «Потрачено» идёт только то, что вышло больше/);
   assert.equal(row.glyph, '📌');
 });
 
@@ -88,7 +90,7 @@ test('коммуналка сверх своей доли — строкой с�
 // как метка в чате: 🔁 регулярная, 📌 обязательная (коммуналка). Было: «регулярная: сумма в норме — медиана за 3 мес.»
 const shown = (el) => (typeof el === 'string' ? el : el.classes.includes('sr') ? '' : el.kids.map(shown).join(' '));
 
-test('R-9: строка сверх нормы — «банк 🔁 сверх 406 … обычная сумма заложена заранее, в «Потрачено» идёт только разница»; коммуналка — 📌; без основы суммы', async () => {
+test('R-9, T1: строка сверх нормы — «банк 🔁 … сверх 406»; что это значит для «Потрачено» — одной фразой под списком; коммуналка — 📌', async () => {
   const bank = { key: 'банк', label: 'банк', kind: 'regular', basis: 'обычно за месяц', spent: 2941, limit: 2535,
     norm: 2535, carry: 0, over: 406 };
   const util = { key: 'коммуналка', label: 'коммуналка', kind: 'mandatory', basis: 'доля семьи, среднее с 05.2026',
@@ -97,19 +99,19 @@ test('R-9: строка сверх нормы — «банк 🔁 сверх 406
   const rowOf = (name) => limitRow(v.limits.find((l) => l.name === name), { open() {} });
   const b = rowOf('банк');
   assert.equal(flat(shown(one(b, 'limit-name'))), 'банк 🔁');   // повтор ревью, п. 12: значок — после имени
-  assert.equal(flat(shown(b)), 'банк 🔁 2 941 из 2 535 сверх 406 · обычная сумма заложена заранее, в «Потрачено» идёт только разница');
-  assert.equal(flat(heard(b)), 'банк: 2 941 из 2 535, сверх на 406, обычная сумма заложена заранее, в «Потрачено» идёт только разница');
+  assert.equal(flat(shown(b)), 'банк 🔁 2 941 из 2 535 сверх 406');
+  assert.equal(flat(heard(b)), 'банк: 2 941 из 2 535, сверх на 406');
   assert.equal(flat(shown(one(rowOf('коммуналка'), 'limit-name'))), 'коммуналка 📌');
   assert.equal(flat(shown(one(rowOf('коммуналка'), 'over-word'))), 'сверх 1 446');
-  assert.match(flat(shown(rowOf('коммуналка'))), /обычная сумма заложена заранее, в «Потрачено» идёт только разница$/);
-  // у спортпита с конвертом — тоже про «Потрачено»: «3 000 в норме + 5 000 конверт» — на его экране
-  assert.match(flat(shown(rowOf('спортпит'))), /обычная сумма заложена заранее, в «Потрачено» идёт только разница$/);
+  // у спортпита с конвертом — тоже без основы суммы: «3 000 в норме + 5 000 конверт» — на его экране
+  assert.equal(flat(shown(rowOf('спортпит'))), 'спортпит 🔁 9 000 из 8 000 сверх 1 000');
   for (const name of ['банк', 'коммуналка', 'спортпит']) {
     assert.doesNotMatch(shown(rowOf(name)) + heard(rowOf(name)), /медиана|сумма в норме|конверт|регулярная:/, name);
   }
   // лимит — без значка; число сверх нормы — на плашке, в подписи его нет (повтор 2 ревью, находка 2)
   assert.equal(one(rowOf('красота'), 'limit-glyph'), null);
-  assert.equal(v.limits.find((l) => l.name === 'банк').hint, 'обычная сумма заложена заранее, в «Потрачено» идёт только разница');
+  assert.equal(v.limits.find((l) => l.name === 'банк').hint, undefined);
+  assert.equal(v.marksNote, 'У 🔁 и 📌 обычная сумма уже в бюджете: в «Потрачено» идёт только то, что вышло больше неё.');
 });
 
 // E10 (Алексей 20.11.2026): «нажать на категорию регулярных трат и увидеть все её транзакции, внутри — свой
@@ -386,8 +388,11 @@ test('R-11: «Бюджет» — строка регулярной с полос
     tx: { 'образование 2026-11': { total: 15684, count: 4 } } });
   const screen = moreScreen({ kind: 'budget', month: '2026-11', data: nav.budget('2026-11') }, nav);
   const edu = all(screen, '<button').find((b) => b.getAttribute('data-focus') === 'regular:образование');
-  assert.equal(flat(shown(edu)), 'образование 15 684 из 14 322 сверх 1 362 · обычная сумма заложена заранее, в «Потрачено» идёт только разница');
-  assert.equal(flat(heard(edu)), 'образование: 15 684 из 14 322, сверх на 1 362, обычная сумма заложена заранее, в «Потрачено» идёт только разница');
+  // T1: что перебор делает с «Потрачено» — одной фразой у группы, не в строке
+  assert.equal(flat(shown(edu)), 'образование 15 684 из 14 322 сверх 1 362');
+  assert.equal(flat(heard(edu)), 'образование: 15 684 из 14 322, сверх на 1 362');
+  assert.equal(all(screen, 'marks-note').length, 1, 'пояснение — один раз, у группы регулярных');
+  assert.match(flat(shown(all(screen, 'marks-note')[0])), /в «Потрачено» идёт только то, что вышло больше/);
   assert.ok(one(edu, 'bar') && one(edu, 'limit-mark'));
   const subs = all(screen, '<button').find((b) => b.getAttribute('data-focus') === 'regular:подписки');
   assert.equal(flat(heard(subs)), 'подписки: 12 610 из 20 684');

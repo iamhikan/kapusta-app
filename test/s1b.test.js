@@ -54,15 +54,18 @@ const BUDGET = {
   plan: null,
 };
 
-test('S1: «Бюджет» начинается выводом — слово зоны месяца и что с лимитами; норма — следом', () => {
+// T1 (критика A3, согласованность): вывод «Бюджета» — та же фраза, что на «Здоровье»; что с лимитами — над лимитами
+test('S1: «Бюджет» начинается выводом — та же фраза, что на «Здоровье»; норма — следом; что с лимитами — над ними', () => {
   const screenOf = (health) => moreScreen({ kind: 'budget', month: '2026-11', data: BUDGET }, { health: () => health });
   const head = one(screenOf(NOV), 'budget-head');
   const ps = head.kids.filter((k) => k && k.tag === 'p');
-  assert.equal(text(ps[0]), 'Тратим отложенное: 5 лимитов сверх, резерв кончился.');
+  assert.equal(text(ps[0]), 'Норма кончилась: сверх 258.');
   assert.ok(ps[0].classes.includes('verdict'));
   assert.equal(all(ps[0], 'term')[0].getAttribute('data-help'), 'zone-savings');
   assert.ok(one(ps[0], 'zone-dot').classes.includes('warn'));
-  assert.equal(text(ps[1]), 'Норма на переменные траты — 257 975 RSD');
+  assert.ok(ps[1].classes.includes('means'));
+  assert.equal(text(ps[2]), 'Норма на переменные траты — 257 975 RSD');
+  assert.equal(text(one(screenOf(NOV), 'limits-sum')), '5 лимитов сверх, резерв кончился.');
   // ключи фокуса терминов на экране — по одному
   const keys = all(screenOf(NOV), 'term').map((t) => t.getAttribute('data-focus'));
   assert.deepEqual(keys, [...new Set(keys)]);
@@ -71,7 +74,7 @@ test('S1: «Бюджет» начинается выводом — слово з
   assert.equal(text(bare.kids.find((k) => k && k.tag === 'p')), 'Норма на переменные траты — 257 975 RSD');
   assert.equal(one(bare, 'zone-dot'), null);
   const calm = one(screenOf({ ...CALM, limits: [L('продукты', 5000, 25000, 'ok')] }), 'budget-head');
-  assert.equal(text(one(calm, 'verdict')), 'В норме: все лимиты в пределах.');
+  assert.equal(text(one(calm, 'verdict')), 'В норме: осталось 120 000, можно ~6 000 в день до конца месяца.');
 });
 
 // ——— 5. Справка: у каждого слова зоны — свой ответ; новые ответы под новый вид ———

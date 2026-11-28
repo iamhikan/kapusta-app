@@ -1,6 +1,6 @@
 // «Бюджет» (этап 7) — продолжение «Все лимиты» на «Здоровье»: ответ /api/budget -> что видит человек. Куда идёт доход
 // (fin limits) и деньги на месяц (fin plan) — только Алексею: Ангелине сервер их не шлёт (решение 11).
-import { amountLines, budgetVerdictOf, diff, fmt, OVER_HINT } from './health.js';
+import { amountLines, diff, fmt, LEFT_LABEL, limitsHeadOf, monthLine, OVER_HINT } from './health.js';
 import { monthTitle } from './ops.js';
 import { FX, dealOf, regularOf } from './regular.js';
 
@@ -57,7 +57,8 @@ function withGauge(row, e, note) {
   }
   const over = e.over > 0 && diff(e.spent, e.limit) > 0;   // S1: «сверх N» — разница показанных чисел
   const limitAt = over ? e.limit / e.spent : null;
-  const hint = over ? OVER_HINT
+  // T1: что перебор 🔁 📌 делает с «Потрачено» — одной фразой у группы (OVER_HINT), не под каждой строкой
+  const hint = over ? ''
     : e.carry ? `в норме ${fmt(e.norm)} + конверт ${fmt(e.carry)}` : BARE_NOTE.test(note) ? note : '';
   return { ...row, note: '', gauge: { name: row.name, focus: `regular:${row.name}`, spent: fmt(e.spent), limit: fmt(e.limit),
     over: over ? `сверх\u00a0${fmt(diff(e.spent, e.limit))}` : '', fill: limitAt ?? (e.limit > 0 ? Math.min(1, e.spent / e.limit) : 0), limitAt,
@@ -92,9 +93,16 @@ export function budgetView(b, health = null) {
   return {
     title: `Бюджет · ${monthTitle(b.month)}`,
     sub: b.income ? 'доход, норма, обязательные траты и лимиты' : 'норма, обязательные траты и лимиты',   // как строка «Весь бюджет»
-    // S1 (ревью ui2, принцип 1: «Бюджет» начинался числом): вывод — слово зоны месяца и строка над лимитами «Здоровья»;
+    // S1 (ревью ui2, принцип 1: «Бюджет» начинался числом): вывод первым. T1 (критика A3, согласованность): та же
+    // функция и та же фраза, что на «Здоровье» (monthLine), строка над лимитами — та же, что над лимитами «Здоровья».
     // «Здоровья» месяца ещё нет (догружается) — вывода нет, первой строкой — норма
-    verdict: budgetVerdictOf(health),
+    verdict: monthLine(health) ? monthLine(health).verdict : null,
+    means: monthLine(health) ? monthLine(health).means : '',
+    // «резерв» — термином уже в строке нормы выше: здесь — без терминов (только первое слово — термин)
+    limitsHead: health && health.norm != null ? limitsHeadOf(health, { plain: true }) : null,
+    // T1 (P1): норма кончилась — «осталось N» лимитов не значит «можно»: подпись над первой такой строкой, как на «Здоровье»
+    normGone: !!(health && !health.closed && health.norm != null && health.left != null && health.left < 0),
+    leftLabel: LEFT_LABEL,
     income,
     alloc,
     groups: b.groups.map((g) => {
@@ -112,8 +120,9 @@ export function budgetView(b, health = null) {
       const gone = /^Регулярные/.test(g.name) && spent.length && spent.every(Boolean)
         ? `ушло\u00a0${fmt(spent.reduce((x, e) => x + e.spent, 0))} из\u00a0${fmt(g.rsd)}` : '';   // узко — перенос только перед «из»
       return { name: g.name, glyph: glyphOf(g.name), sum: gone || fmt(g.rsd),
-        sub: g.avg_months ? `в среднем за ${g.avg_months} мес.` : '', rows };
-    }),
+        sub: g.avg_months ? `в среднем за ${g.avg_months} мес.` : '', rows,
+        marks: rows.some((r) => r.gauge && r.gauge.over) ? OVER_HINT : '' };
+    }).map((g, i, all) => (g.marks && all.findIndex((x) => x.marks) !== i ? { ...g, marks: '' } : g)),   // T1: один раз на экран
     // редизайн U1: вывод «Бюджета» — первой карточкой: норма на переменные траты и из чего она (лимиты и резерв —
     // решение 59; у Ангелины — norm_parts, S9C). «Отложить» — в долях дохода; строки «Резерв (норма без лимитов)» в конце
     // и карточки «Отложить» и нормы больше нет
@@ -137,9 +146,11 @@ const STATE_COLOR = { over: 'var(--over)', covered: 'var(--muted)' };
 function limitOf(r, health) {
   const name = LABEL[r.name] ?? r.name;
   const marks = [r.hot != null ? `скрытый, виден от ${r.hot} %` : '', r.off_norm ? 'вне нормы' : ''];
-  const row = { key: r.name, name, sum: fmt(r.rsd), note: [r.set, ...marks].filter(Boolean).join(' · ') };
+  // T1: ops и heat — для одного порядка строк с «Здоровьем» (pins.js, order); трат не знаем — heat нет, строка в конце
+  const row = { key: r.name, name, sum: fmt(r.rsd), note: [r.set, ...marks].filter(Boolean).join(' · '), ops: { limit: r.name }, heat: null };
   const l = health && [...(health.limits || []), ...(health.hidden || [])].find((x) => x.key === r.name);
   if (!l) return row;
+  row.heat = l.limit ? l.spent / l.limit : 0;
   const over = Math.max(0, diff(l.spent, l.limit));   // S1: разница показанных чисел
   const limitAt = over > 0 ? l.limit / l.spent : null;
   return { ...row, gauge: { name, focus: `limit:${name}`, spent: fmt(l.spent), limit: fmt(l.limit),

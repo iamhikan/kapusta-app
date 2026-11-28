@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { all, heard, one, seen } from './fakedom.js';
 import { view } from '../js/health.js';
 import { homeBody, ui } from '../js/summary.js';
-import { arrange, createPins } from '../js/pins.js';
+import { createPins, order } from '../js/pins.js';
 import { newOps, opsScreen } from '../js/screens.js';
 
 const tick = () => new Promise((r) => setImmediate(r));
@@ -22,15 +22,14 @@ const nav = (pins) => ({ pins, pushed: [], render() {}, push(e) { this.pushed.pu
 const rows = (tree) => all(tree, 'limit');
 const first = (r) => seen(one(r, 'ellipsis'));
 
-test('arrange: закреплённые — первыми, в порядке сервера; остальные — как были; в свёрнутом списке закреплённые есть всегда', () => {
+// T1 (критика A3, P2): один порядок — закреплённые (по доле), потом остальные по доле израсходованного
+test('order: закреплённые — первыми, по доле; остальные — по доле израсходованного; закреплённого нет в месяце — игнор', () => {
   const v = view(H);
-  const a = arrange(v, ['з', 'б']);
-  assert.deepEqual(a.limits.map((l) => l.key), ['б', 'з', 'а', 'в', 'г', 'д', 'е', 'ж']);
-  // S1: полосами по умолчанию — сверх лимита и резерв (здесь их нет) и закреплённые; остальные — коротким списком
-  assert.deepEqual(a.top.map((l) => l.key), ['б', 'з']);
-  assert.ok(a.limits[0].pinned && a.limits[1].pinned && !a.limits[2].pinned);
-  assert.deepEqual(arrange(v, []).top.map((l) => l.key), v.top.map((l) => l.key), 'без закреплённых — как раньше');
-  assert.deepEqual(arrange(v, ['нет такого']).limits.map((l) => l.key), v.limits.map((l) => l.key), 'закреплённого лимита в месяце нет — игнор');
+  const a = order(v.limits, ['з', 'б']);
+  assert.deepEqual(a.map((l) => l.key), ['б', 'з', 'а', 'в', 'г', 'д', 'е', 'ж']);
+  assert.ok(a[0].pinned && a[1].pinned && !a[2].pinned);
+  assert.deepEqual(order(v.limits, []).map((l) => l.key), v.limits.map((l) => l.key), 'без закреплённых — по доле, как в ответе');
+  assert.deepEqual(order(v.limits, ['нет такого']).map((l) => l.key), v.limits.map((l) => l.key), 'закреплённого лимита в месяце нет — игнор');
 });
 
 test('«Здоровье»: закреплённый лимит — первой строкой даже в свёрнутом списке; метка «закреплён» слышна, на глаз — значок', () => {
@@ -46,31 +45,31 @@ test('«Здоровье»: закреплённый — в начале свё�
   const pins = createPins(null);
   pins.toggle('ж');
   const card = homeBody(view(H), H, nav(pins)).flat(Infinity).find((n) => n && n.classes && n.classes.includes('limits-list'));
-  const [r0, r1] = rows(card);
+  const [r0, ...rest] = rows(card);
   assert.equal(first(r0), 'ж');
   assert.match(heard(r0), /закреплён/);
   assert.ok(one(r0, 'pin-mark'), 'у строки есть значок');
-  assert.equal(r1, undefined, 'S1: остальные — коротким списком');
-  assert.equal(all(card, 'limit-mini').length, 7, 'семь коротких строк без закреплённого');
-  assert.ok(all(card, 'limit-mini').every((b) => !/закреплён/.test(heard(b))));
+  // T1: по умолчанию пять строк одного вида — закреплённый и четыре с большей долей
+  assert.deepEqual(rest.map(first), ['а', 'б', 'в', 'г']);
+  assert.ok(rest.every((b) => !/закреплён/.test(heard(b))));
 });
 
-test('экран лимита: кнопка «Закрепить на «Здоровье»» (aria-pressed) закрепляет, «Открепить» снимает; сохраняется в CloudStorage', async () => {
+// T1 (критика A3, P3: «Закрепить» в обоих состояниях): закреплён — «Закреплено ✓» и кнопка «Открепить»
+test('экран лимита: «Закрепить на «Здоровье»» закрепляет, «Открепить» снимает; сохраняется в CloudStorage', async () => {
   const cs = fakeCloud();
   const pins = createPins(cs);
   await pins.ready;
   const entry = newOps('2026-11', { title: 'Здоровье', params: { limit: 'здоровье' } });
   entry.pages = [{ days: [], count: 0, total: 0, next: null }];
   const n = nav(pins);
-  const btn = (tree) => all(tree, '<button').find((b) => /Закрепить/.test(seen(b)));
+  const btn = (tree) => all(one(tree, 'pin-row'), '<button')[0];
   let b = btn(opsScreen(entry, n));
   assert.equal(seen(b), 'Закрепить на «Здоровье»');
-  assert.equal(b.getAttribute('aria-pressed'), 'false');
   b.handlers.click({ target: b });
   await tick();
   b = btn(opsScreen(entry, n));
-  assert.equal(seen(b), 'Закрепить на «Здоровье»', 'S2: подпись не меняется, меняется только aria-pressed');
-  assert.equal(b.getAttribute('aria-pressed'), 'true');
+  assert.equal(seen(b), 'Открепить');
+  assert.match(seen(one(opsScreen(entry, n), 'pin-state')), /Закреплено ✓/);
   assert.deepEqual(JSON.parse(cs.store.pins), ['здоровье']);
   const again = createPins(cs);
   await again.ready;
@@ -100,9 +99,9 @@ test('S2: закрепили — видно и объявляется «Закр
   const note = () => one(opsScreen(entry, n), 'pin-note');
   assert.match(seen(note()), /Закреплённый лимит всегда наверху «Здоровья»/);
   assert.equal(note().attrs['data-say'], undefined, 'открыли экран — молчим');
-  const press = () => { const b = all(opsScreen(entry, n), '<button').find((x) => /Закрепить/.test(seen(x))); b.handlers.click({ target: b }); };
+  const press = () => { const b = all(one(opsScreen(entry, n), 'pin-row'), '<button')[0]; b.handlers.click({ target: b }); };
   press();
-  assert.equal(seen(note()), 'Закреплено на «Здоровье»');
+  assert.match(seen(one(opsScreen(entry, n), 'pin-state')), /Закреплено ✓/);
   assert.equal(note().attrs['data-say'], 'Закреплено на «Здоровье»');
   press();
   assert.equal(seen(note()), 'Откреплено');

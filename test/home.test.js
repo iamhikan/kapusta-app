@@ -83,9 +83,9 @@ test('сводка: первой строкой — вывод словами; �
   const card = summary(view(NOV));
   const verdict = one(card, 'verdict');
   assert.equal(card.kids.find((k) => k && k.tag), verdict, 'вывод — первым в карточке');
-  assert.equal(text(verdict), 'Тратим отложенное: норма исчерпана, сверх 258.');   // S1: 258 233 − 257 975
+  assert.equal(text(verdict), 'Норма кончилась: сверх 258.');   // S1: 258 233 − 257 975; T1: слово зоны — простое
   const zone = all(verdict, 'term').find((t) => t.getAttribute('data-help') === 'zone-savings');   // R1: тема — этого слова
-  assert.equal(text(zone), 'Тратим отложенное:');
+  assert.equal(text(zone), 'Норма кончилась:');
   // этап V: зона месяца — одним знаком: цветная точка перед словом; слово — цветом текста, не цветом статуса
   const dot = one(verdict, 'zone-dot');
   assert.ok(dot.classes.includes('warn'), 'savings — точка цвета предупреждения, как 🟠 в чате');
@@ -97,7 +97,7 @@ test('сводка: первой строкой — вывод словами; �
   // уходил в начало строки или к правому краю
   assert.equal(all(verdict, 'glue').length, 0);
   assert.equal(text(summary(view(CALM)).kids[0]), 'В норме: осталось 120 000, можно ~6 000 в день до конца месяца.');
-  assert.equal(text(one(summary(view(OCT)), 'verdict')), 'Сверх дохода: норма исчерпана, сверх 300 000.');
+  assert.equal(text(one(summary(view(OCT)), 'verdict')), 'Сверх дохода: сверх нормы на 300 000.');
   const fast = view({ ...CALM, zone: { status: 'fast', word: 'тратим быстрее плана' } });
   assert.equal(text(one(summary(fast), 'verdict')), 'Тратим быстрее плана: осталось 120 000, можно ~6 000 в день до конца месяца.');
   assert.ok(one(one(summary(fast), 'verdict'), 'zone-dot').classes.includes('fast'));
@@ -139,7 +139,7 @@ test('сводка: фактов с подписями нет; доход, ре�
   ui.more = false;
   const more = (h) => all(one(summary(view(h), h), 'month-more'), '<p').map(text);
   for (const h of [NOV, CALM, OCT, ANGELINA]) assert.equal(all(summary(view(h)), 'fact').length, 0);
-  assert.ok(more(NOV).includes('Если ничего не откладывать, можно потратить ещё 58 504.'));
+  assert.ok(more(NOV).includes('Если ничего не откладывать, доход месяца покроет ещё 58 504.'));
   assert.ok(!more(ANGELINA).some((p) => /откладывать/.test(p)), 'дохода Ангелине нет');
   assert.ok(more((({ available, ...r }) => r)(CALM)).includes('Лимиты сверх на 2 000. Резерв покрыл всё, в нём осталось 27 500.'));
   assert.ok(more(OCT).includes('Обязательные и регулярные платежи за месяц: 90 000.'));
@@ -201,7 +201,9 @@ test('«Здоровье»: легенды цветов нет — полоск�
 });
 
 test('резерв: в строке — короткий вывод; из чего он — свёрнуто под строкой', () => {
+  ui.all = true;   // T1: по умолчанию — пять строк сверх лимита; резерв — в «Показать все»
   const nodes = body(NOV);
+  ui.all = false;
   const list = nodes.flat(Infinity).find((n) => n && n.classes && n.classes.includes('limits-list'));
   const res = all(list, 'limit').find((b) => b.getAttribute('data-focus') === 'limit:резерв');
   assert.equal(shown(res), 'резерв 62 886 из 62 886 кончился: покрыл перерасход других 43 324');
@@ -221,8 +223,8 @@ test('«Показать все» — работает: строки по умо
   const list = () => body(NOV, n).flat(Infinity).find((x) => x && x.classes && x.classes.includes('limits-list'));
   const count = () => all(list(), 'limit').length;
   ui.all = false;
-  assert.equal(count(), 6, 'S1: полосами — 5 сверх лимита и резерв');
-  assert.equal(all(list(), 'limit-mini').length, 7, 'остальные 7 лимитов — коротко');
+  assert.equal(count(), 5, 'T1: по умолчанию — пять строк одного вида');
+  assert.equal(all(list(), 'limit-mini').length, 0, 'второго вида строки нет');
   const more = all(list(), 'more')[0];
   assert.equal(text(more), 'Показать все: 13 лимитов и 3 траты сверх нормы');
   more.handlers.click({});

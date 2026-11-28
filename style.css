@@ -782,18 +782,11 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .month-more > p + p { margin-top: var(--space-2); }
 .month-more > p:last-of-type { margin-bottom: var(--space-2); }
 .month-more .curve-body { padding: 0 0 var(--space-3); }
-/* лимиты в пределах — коротким списком: подпись списка, строка 44 px — имя и сколько ещё можно, шеврон */
+/* T1: подпись в списке лимитов («Осталось в лимитах, но норма месяца кончилась») — над первой строкой «осталось N» */
 /* линия над подписью — рамкой с отступом слева, как у строк (не градиентом: детектор читал текст поверх градиента) */
 .within-head { padding: var(--space-3) var(--row-x) var(--space-1); }
 .list > .within-head { margin-left: var(--row-x); padding-left: 0; background-image: none; border-top-color: var(--line); }
-.list > .within-head + .limit-mini { background-image: none; }
-.limit-mini { width: 100%; display: flex; align-items: center; gap: var(--space-3); min-height: 44px;
-  padding: var(--space-2) var(--row-x); text-align: left; }
-.limit-mini:active { background-color: var(--press); }
-.limit-mini-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.limit-mini-sum { white-space: nowrap; text-align: right; }
-.limit-mini-sum b { font-weight: 600; }
-.limit-mini > svg { color: var(--muted); flex-shrink: 0; opacity: 0.7; }
+.list > .within-head + .limit { background-image: none; }
 /* подсказка о закреплении — под списком, по краю текста; «Понятно» — ссылкой */
 .pin-hint { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-3); padding: 0 var(--space-4);
   margin-top: calc(-1 * var(--space-2)); }
@@ -804,12 +797,30 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 /* ошибка: шаг и техническая строка — каждая своей строкой */
 .detail .step, .detail .tech { display: block; }
 .detail .tech { margin-top: var(--space-1); overflow-wrap: anywhere; }
-/* текст 200 % (окно 195 px): короткая строка лимита — имя во всю ширину, число строкой ниже справа, шеврон — сбоку */
+
+/* T1 ———————————————————————————————————————————————————————————————————————————————————————————————————————— */
+/* пояснение 🔁 📌 — одно, под списком лимитов «Здоровья» */
+.marks-note { text-wrap: pretty; }
+.limits-list + .marks-note { margin-top: calc(-1 * var(--space-2)); }
+/* экран лимита: вывод первым, потом «потрачено из лимита», полоса и «Все операции»; закрепление — строкой под карточкой */
+.limit-head .means { margin-top: calc(-1 * var(--space-2)); }
+.limit-empty { margin-top: 0; }
+.pin-row { padding: 0 var(--space-4); }
+.pin-row.on { column-gap: var(--space-2); }
+.pin-state { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; font-weight: 600; }
+.pin-state > svg { color: var(--muted); flex: none; }
+.pin-row .pin-toggle { min-height: 44px; }   /* чип закрепления — касание 44 px (стенд T1: было 34) */
+/* узко (200 %, 195 px) — подпись чипа переносом, чип не шире строки (стенд T1: уходил за край) */
+.pin-row .chip-btn.pin-toggle { flex-shrink: 1; max-width: 100%; white-space: normal; text-align: left; }
+.pin-row .pin-toggle > svg { flex: none; }
+.pin-row.on .pin-toggle { font-weight: 600; }
+.pin-row.on .pin-note { flex-basis: 100%; margin-top: calc(-1 * var(--space-2)); }
+/* «К плану на день»: нормы на день почти нет — день не сравниваем: серой подложкой, без цвета оценки */
+.tone-gone { background: color-mix(in srgb, var(--fg) 10%, var(--card)); }   /* не контур: контур — «день не прошёл» */
+/* T1, стенд (текст 200 %, окно 195 px): доля строки категории стояла второй строкой поверх суммы — у правила 1-й
+   ширины (`:not(:first-child).cat-share`) вес больше, чем у узкого; доля и «к …» — третьей строкой */
 @media (max-width: 319px) {
-  .limit-mini { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); row-gap: 2px; }
-  .limit-mini-name { grid-column: 1; }
-  .limit-mini-sum { grid-column: 1; grid-row: 2; justify-self: end; white-space: normal; }
-  .limit-mini > svg { grid-column: 2; grid-row: 1 / 3; }
+  .cat-row > :not(:first-child).cat-share { grid-row: 3; }
 }
 
 /* T2 ——————————————————————————————————————————————————————————————————————————————————————————————————————————— */
