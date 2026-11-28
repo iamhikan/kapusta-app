@@ -60,7 +60,9 @@ export function stepEntry(top, dir, d) {
   return null;
 }
 
-const SCREENS = ['health', 'ops', 'cats'];
+// экран -> раздел справки (S2: у «Бюджета», «Остатков», цены, «По товарам», «По дням» и скрытых лимитов раздела нет — ближайший)
+const HELP = { health: 'health', ops: 'ops', cats: 'cats', budget: 'budget', balances: 'balances', price: 'ops', basket: 'ops', days: 'cats',
+  hidden: 'health' };
 
 // api: top() — верх стека, step(dir) — шаг (текст или null), help(topic), say(text)
 export function bindKeys(doc, api) {
@@ -74,9 +76,9 @@ export function bindKeys(doc, api) {
       e.preventDefault();
       api.say(said);
     } else if (act === 'help') {
-      if (!SCREENS.includes(top.kind)) return;
+      if (!HELP[top.kind]) return;
       e.preventDefault();
-      api.help(`screen:${top.kind}`);
+      api.help(`screen:${HELP[top.kind]}`);
     } else if (top.kind === 'ops' && doc.querySelector) {
       const field = doc.querySelector('#ops-q');
       if (!field) return;

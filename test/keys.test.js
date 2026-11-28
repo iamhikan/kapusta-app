@@ -118,3 +118,13 @@ test('свайп по шапке месяца листает; вне шапки 
   doc.on.touchend(touch(110, 300, area()));
   assert.equal(log.stepped.length, 1, 'вертикальная прокрутка');
 });
+
+test('S2: «?» на «Бюджете», «Остатках», цене и «По дням» открывает ближайший раздел справки', () => {
+  const want = { budget: 'screen:budget', balances: 'screen:balances', price: 'screen:ops', basket: 'screen:ops', days: 'screen:cats',
+    hidden: 'screen:health' };
+  for (const [kind, topic] of Object.entries(want)) {
+    const s = setup({ kind });
+    s.doc.on.keydown(key('?'));
+    assert.deepEqual(s.log.help, [topic], kind);
+  }
+});

@@ -159,3 +159,38 @@ test('запрос с находками запоминается; запрос 
   await loadOps(e2, navOf(recent, { days: [], count: 0, total: 0, next: null }));
   assert.deepEqual(recent.list, ['лидл']);
 });
+
+// S2 (критика ui2: статус 3): после запроса — сколько нашлось и на какую сумму, глазами и для диктора (#say)
+test('S2 поиск: после запроса видно и объявляется «12 операций · 4 560 RSD» из count и total ответа', () => {
+  const e = newOps('2026-11');
+  e.f.q = 'лидл';
+  e.pages = [{ ...PAGE, count: 12, total: 4560 }];
+  const t = opsScreen(e, navOf(null));
+  const line = one(t, 'found');
+  assert.ok(line);
+  assert.equal(seen(line).replace(/ /g, ' '), '12 операций · 4 560 RSD');
+  assert.equal(line.attrs['data-say'].replace(/ /g, ' '), '12 операций · 4 560 RSD');
+  e.pages = [{ ...PAGE, count: 1, total: 100 }];
+  assert.match(seen(one(opsScreen(e, navOf(null)), 'found')), /^1 операция · 100\sRSD$/);
+});
+
+test('S2 поиск: без запроса строки итога нет; ничего не нашли — объявляет пустой экран, не строка итога', () => {
+  const e = loaded();
+  assert.equal(one(opsScreen(e, navOf(null)), 'found'), null);
+  e.f.q = 'нет такого';
+  e.pages = [{ days: [], count: 0, total: 0, next: null }];
+  const t = opsScreen(e, navOf(null));
+  assert.equal(one(t, 'found'), null);
+  assert.match(one(t, 'empty').attrs['data-say'], /ничего нет/);
+});
+
+test('S2 фильтры: чип «Только переводы» с aria-pressed; «Показать · N фильтров», пока число находок неизвестно', () => {
+  const e = loaded();
+  const chip = all(opsScreen(e, navOf(null)), '<button').find((b) => b.attrs['data-focus'] === 'transfers');
+  assert.equal(seen(chip), 'Только переводы');
+  assert.equal(chip.attrs['aria-pressed'], 'false');
+  e.sheet = true;
+  e.draft = { ...e.f, account: 'Assets:Family:Cash:Aleksey:RSD', flag: true };
+  const show = all(opsScreen(e, navOf(null)), '<button').find((b) => b.attrs['data-focus'] === 'sheet:show');
+  assert.match(seen(show).replace(/ /g, ' '), /^Показать · 2 фильтра$/);
+});

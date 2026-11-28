@@ -319,8 +319,18 @@ function toolbar(entry, nav) {
     chip('filters', 'Фильтры', false, () => { entry.sheet = true; nav.focus('sheet'); nav.render(); }, ICONS.filter)),
     bits.panel,
     h('div', { class: 'chips wrap' },
-      chip('transfers', 'Переводы', f.transfers, () => { f.transfers = !f.transfers; loadOps(entry, nav); }, ICONS.transfer),
-      ...active));
+      chip('transfers', 'Только переводы', f.transfers, () => { f.transfers = !f.transfers; loadOps(entry, nav); }, ICONS.transfer),
+      ...active),
+    found(entry));
+}
+
+// S2: итог поиска — «12 операций · 4 560 RSD» из count и total ответа; видно и объявляется (data-say). Ничего не нашли —
+// говорит пустой экран (emptyBody), не эта строка
+function found(entry) {
+  const page = entry.pages[0];
+  if (!entry.f.q || !page || !(page.count > 0)) return null;
+  const text = `${plural(page.count, ['операция', 'операции', 'операций'])} · ${money(page.total)} RSD`.replace(/ (?=RSD)/, '\u00a0');
+  return h('p', { class: 'found small muted', 'data-say': text }, text);
 }
 
 function sheet(entry, nav) {
@@ -400,7 +410,7 @@ function emptyBody(entry, nav) {
   const g = ctx && ctx.params && ctx.params.regular && nav.health
     ? gaugeOf(ctx.params.regular, nav.health(entry.month), nav.budget ? nav.budget(entry.month) : null) : null;
   const v = emptyView(entry, g, nav.today());
-  return h('div', { class: 'empty' }, h('h2', {}, v.title), v.text ? h('p', { class: 'muted' }, v.text) : null,
+  return h('div', { class: 'empty', 'data-say': entry.f.q ? v.title : null }, h('h2', {}, v.title), v.text ? h('p', { class: 'muted' }, v.text) : null,
     v.clear ? h('button', { type: 'button', class: 'button', 'data-focus': 'clear-q', on: { click: () => {
       tap(); entry.f.q = ''; entry.typed = ''; nav.focus('title'); loadOps(entry, nav); } } }, 'Очистить поиск') : null);
 }
