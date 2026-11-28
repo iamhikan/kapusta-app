@@ -62,7 +62,8 @@ test('решение 82: цвет полоски и слово диктору �
   const v = view(await served(HEALTH));
   const row = (label) => v.limits.find((l) => l.name === label);
   const color = (label) => one(limitRow(row(label), { plan: v.plan, open() {} }), 'fill').style.background;
-  assert.equal(color('подарки'), 'var(--bar-orange)');          // covered: своё правило без строки резерва — красная
+  // covered: своё правило без строки резерва — красная; сверх лимита цвет состояния — у штриховки (редизайн U1)
+  assert.equal(one(limitRow(row('подарки'), { plan: v.plan, open() {} }), 'over').style.color, 'var(--bar-orange)');
   assert.equal(color('еда вне дома'), 'var(--bar-green)');       // ok: свои пороги — жёлтая
   assert.equal(color('продукты'), 'var(--bar-yellow)');          // fast: свои пороги — зелёная
   const gifts = limitRow(row('подарки'), { plan: v.plan, open() {} });
@@ -70,8 +71,8 @@ test('решение 82: цвет полоски и слово диктору �
   assert.ok(!all(gifts, 'bad').length, 'покрытый перерасход — без красного');
   assert.match(heard(limitRow(row('еда вне дома'), { open() {} })), /в плане\s*$/);
   assert.match(heard(limitRow(row('продукты'), { open() {} })), /выше плана\s*$/);
-  // легенда — из цветов, которые дал state
-  assert.deepEqual(v.legend.filter((l) => !l.mark).map((l) => l.text), ['в плане', 'выше плана', 'покрыто резервом']);
+  // легенды цветов нет (редизайн U1): полоски объясняют себя, смысл — в справке «Лимиты»
+  assert.equal(v.legend, undefined);
 });
 
 test('решение 82: резерв покрыл не всё — «частично» и красная, только когда сервер сказал over; суммы страница не сверяет', async () => {
@@ -80,12 +81,14 @@ test('решение 82: резерв покрыл не всё — «части�
   const covered = { ...HEALTH, limits: [limit('подарки', 'подарки', 'covered', 7000, 5000), res,
     limit('банк', 'банк и страховки', 'covered', 6001, 5000)] };
   const v = view(await served(covered));
-  assert.equal(v.reserve, 'Резерв: свои 0 + перерасход других 3 000 — покрыл «подарки», «банк и страховки».');
+  assert.equal(v.reserve, 'Свои траты резерва 0 и перерасход других лимитов 3\u00a0000 — вместе 3\u00a0000. Покрыл «подарки», «банк и страховки».');
   assert.equal(v.limits.find((l) => l.note).note, 'перерасход «подарки», «банк и страховки» · резерв покрыл 3 000');
   assert.deepEqual(v.limits.filter((l) => l.over).map((l) => l.color), ['var(--bar-orange)', 'var(--bar-orange)']);
   const short = { ...covered, limits: covered.limits.map((l) => (l.state === 'covered' ? { ...l, state: 'over' } : l)) };
   const s = view(await served(short));
-  assert.equal(s.reserve, 'Резерв кончился: свои 0 + перерасход других 3\u00a0000 из\u00a03\u00a0001 — «подарки», «банк и страховки». Не\u00a0покрыто\u00a01: на столько меньше осталось другим лимитам.');   // R-10, повтор п. 8; вывод — повтор 2 ревью
+  assert.equal(s.reserve, 'Свои траты резерва 0 и перерасход других лимитов 3\u00a0000 — вместе 3\u00a0000. Весь перерасход других — 3\u00a0001: «подарки», «банк и страховки».');   // R-10, повтор п. 8
+  const sayIt = (parts) => parts.map((p) => (typeof p === 'string' ? p : p.text)).join('').replace(/\s+/g, ' ');
+  assert.equal(sayIt(s.overview[1]), 'Резерв покрыл 3 000 и кончился. Не покрыто 1 — на столько меньше осталось другим лимитам.');
   assert.deepEqual(s.limits.filter((l) => l.over).map((l) => l.color), ['var(--bad)', 'var(--bad)']);
 });
 

@@ -109,8 +109,11 @@ export function budgetView(b, health = null) {
       return { name: g.name, glyph: glyphOf(g.name), sum: gone || fmt(g.rsd),
         sub: g.avg_months ? `в среднем за ${g.avg_months} мес.` : '', rows };
     }),
-    savings: b.savings ? { name: 'Отложить', sum: fmt(b.savings.rsd), note: b.savings.set || '' } : null,
-    norm: b.norm != null ? { name: NORM, sum: fmt(b.norm) } : b.norm_parts ? normOf(b.norm_parts) : null,
+    // редизайн U1: вывод «Бюджета» — первой карточкой: норма на переменные траты и из чего она (лимиты и резерв —
+    // решение 59; у Ангелины — norm_parts, S9C). «Отложить» — в долях дохода; строки «Резерв (норма без лимитов)» в конце
+    // и карточки «Отложить» и нормы больше нет
+    norm: b.norm != null ? { name: NORM, sum: fmt(b.norm), parts: b.free == null ? null : partsOf(b.norm - b.free, b.free) }
+      : b.norm_parts ? normOf(b.norm_parts) : null,
     limits: {
       title: `Лимиты — ${fmt(lim.rsd)}`,
       sub: lim.eur ? `${fmt(lim.eur)} €` : '',
@@ -118,18 +121,20 @@ export function budgetView(b, health = null) {
         note: [r.set, r.hot != null ? `скрытый, виден от ${r.hot} %` : '', r.off_norm ? 'вне нормы' : '']
           .filter(Boolean).join(' · ') })),
     },
-    free: b.free == null ? null : b.free >= 0 ? { text: `Резерв (норма без лимитов): ${fmt(b.free)}`, tone: '' }   // решение 59: как на «Здоровье»
-      : { text: `Лимиты больше нормы на ${fmt(-b.free)}`, tone: 'bad' },
     plan: b.plan ? planView(b.plan, word, b.month) : null,
   };
 }
 
+// из чего норма — фразой: «Это лимиты 195 089 и резерв 62 886.»; лимиты больше нормы — словом предупреждения, без
+// минуса (грамматика U1). Слово и число — неразрывно: узко перенос только между частями
+function partsOf(limits, reserve) {
+  if (reserve < 0) return [{ text: `Лимиты больше нормы на\u00a0${fmt(-reserve)}`, over: true }, '.'];
+  return [`Это лимиты\u00a0${fmt(limits)} и `, { text: 'резерв', help: 'reserve' }, `\u00a0${fmt(reserve)}.`];
+}
+
 // S9C (находка 3 повтора ревью 26.11): Ангелине — из чего норма без дохода ПР: её лимиты и резерв (norm_parts fin)
 function normOf(p) {
-  // слово и число — неразрывно: узко — перенос только перед «+» или «—»
-  const note = p.reserve >= 0 ? `лимиты\u00a0${fmt(p.limits)} + резерв\u00a0${fmt(p.reserve)}`
-    : `лимиты\u00a0${fmt(p.limits)} — больше нормы на\u00a0${fmt(-p.reserve)}`;
-  return { name: NORM, sum: fmt(p.norm), note };
+  return { name: NORM, sum: fmt(p.norm), parts: partsOf(p.limits, p.reserve) };
 }
 
 // правка 5 (ui-ux-pro-max, 13.11): вывод — первым (плашка словом и значком, что делать, сколько), «есть» и «нужно» —

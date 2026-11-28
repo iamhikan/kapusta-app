@@ -1,60 +1,78 @@
-// Строка лимита (DOM): «Лимиты» на «Здоровье» и «Скрытые лимиты». Тап — операции лимита за месяц. Диктор слышит
-// строку одной фразой словами — «транспорт: 24 930 из 5 876, сверх на 19 054» (после v3, critique 12.11, P2 № 4: было
-// «транспорт +19 054 24 930 / 5 876»), видимые числа от него скрыты; состояние полоски — словами, цвет он не видит.
-// Перерасход в строке — одна кодировка (повтор 2 ревью p48a, находка 2): плашка словом «сверх N» и штриховка полосы
-// за меткой лимита. Число «потрачено» — без красного: было трижды (плашка «+N», красное число, штриховка).
+// Строка лимита (DOM): «Лимиты» на «Здоровье», «Скрытые лимиты», регулярные в «Бюджете». Тап — операции лимита за
+// месяц. Диктор слышит строку одной фразой словами — «транспорт: 24 930 из 5 876, сверх на 19 054» (после v3,
+// critique 12.11, P2 № 4), видимые числа от него скрыты; состояние полоски — словами, цвет он не видит.
+// Редизайн U1 (28.11, ревью p48a, находка 2): перерасход в строке — одна кодировка: штриховка полосы за меткой лимита и
+// слово «сверх N» под полосой, у штриховки. Плашки, красного числа и красной заливки до лимита нет: до метки полоса —
+// «лимит израсходован» (нейтральный цвет), тревога — только то, что за ней. Легенды цветов нет — смысл в справке.
+// Здесь же — общие кусочки грамматики экранов U1: термин справки (.term, лист — этап U2) и фраза из частей.
 import { h, icon, ICONS } from './dom.js';
 
 const pct = (x) => `${(x * 100).toFixed(1)}%`;
 
-// фраза диктора: имя, «N из M», сверх на сколько (или состояние полоски), подпись под полоской
+// термин со справкой: кнопка .term с data-help (обработчик и вид — этап U2); ключ фокуса — help:<тема>
+export function term(text, topic, key = topic) {
+  return h('button', { type: 'button', class: 'term', 'data-help': topic, 'data-focus': `help:${key}` }, text);
+}
+
+// фраза из частей: строка — как есть; { text, help } — термин; { text, over } — перерасход словом (чернила
+// предупреждения; calm — покрыто резервом); { text, tone } — слово цвета статуса (зона месяца)
+export function words(parts) {
+  return parts.map((p) => {
+    if (typeof p === 'string') return p;
+    const inner = p.help ? term(p.text, p.help, p.key) : p.text;
+    if (p.over) return h('span', { class: `over-word${p.calm ? ' calm' : ''}` }, inner);
+    if (p.tone != null) return h('span', { class: `zone-word ${p.tone}`.trim() }, inner);
+    return inner;
+  });
+}
+
+// фраза диктора: имя, «N из M», сверх на сколько (или состояние полоски), подпись под полосой
 export function limitSay(l) {
   return [`${l.name}: ${l.spent} из ${l.limit}`, l.over ? l.over.replace(/^сверх/, 'сверх на') : l.state, l.hint]
     .filter(Boolean).join(', ');
 }
 
-// полоска лимита (правка 1, ui-ux-pro-max 13.11): в лимите — доля и черта плана; сверх — сплошная часть до метки
-// лимита (limitAt), дальше штриховка того же цвета; черты плана нет — лимит уже пройден. Общая с «Категориями».
-export function limitBar(l, plan = null) {
-  const color = l.color || 'var(--bar-green)';
-  const at = l.limitAt == null ? null : pct(l.limitAt);
-  return h('span', { class: 'bar thin', 'aria-hidden': 'true' },
-    h('span', { class: `fill${at ? ' to-mark' : ''}`, style: { width: pct(l.fill), background: color } }),
+// полоса: в лимите — доля цветом состояния и черта плана; сверх — до метки лимита (limitAt) нейтральным «израсходовано»
+// (used; у полосы месяца — цвет зоны), дальше штриховка цвета состояния. Черта плана сверх лимита — только если её
+// просят (сводка месяца: «план на сегодня»)
+export function meter({ fill, limitAt = null, plan = null, color = 'var(--bar-green)', used = 'var(--bar-used)', thin = true }) {
+  const at = limitAt == null ? null : pct(limitAt);
+  return h('span', { class: thin ? 'bar thin' : 'bar', 'aria-hidden': 'true' },
+    h('span', { class: `fill${at ? ' to-mark' : ''}`, style: { width: pct(fill), background: at ? used : color } }),
     at ? h('span', { class: 'over', style: { left: at, color } }) : null,
     at ? h('span', { class: 'limit-mark', style: { left: at } }) : null,
-    at || plan == null ? null : h('span', { class: 'plan-mark soft', style: { left: pct(plan) } }));
+    plan == null ? null : h('span', { class: 'plan-mark soft', style: { left: pct(plan) } }));
 }
 
-// легенда полосок одной строкой под «Лимиты»: цвет — образцом полоски, перерасход — штриховкой, лимит — меткой
-export function limitLegend(items) {
-  const swatch = (l) => (l.mark ? h('span', { class: 'swatch-mark' })
-    : h('span', { class: l.hatch ? 'swatch-hatch' : 'swatch-bar', style: l.hatch ? { color: l.color } : { background: l.color } }));
-  return h('div', { class: 'legend limit-legend muted small' },
-    ...items.map((l) => h('span', { class: 'legend-item' }, swatch(l), l.text)));
+// полоска лимита (правка 1, ui-ux-pro-max 13.11): сверх лимита черты плана нет — лимит уже пройден. Общая с «Категориями»
+export function limitBar(l, plan = null) {
+  return meter({ fill: l.fill, limitAt: l.limitAt, plan: l.limitAt == null ? plan : null, color: l.color || 'var(--bar-green)' });
 }
 
-// итог над лимитами «Здоровья» (повтор 2 ревью, находка 2): вывод словами обычным текстом, до легенды и строк
-export function limitsSummary(text) {
-  return text ? h('p', { class: 'note-text small limits-sum' }, text) : null;
+// итог над лимитами «Здоровья»: строки-фразы (сколько сверх, что с резервом, траты сверх своей нормы); нечего сказать — null
+export function limitsSummary(lines) {
+  if (!lines || !lines.length) return null;
+  return h('div', { class: 'limits-sum' }, ...lines.map((parts) => h('p', {}, ...words(parts))));
 }
 
 // l — строка view().limits или скрытого лимита; plan — доля месяца для черты (null — без черты); open — по тапу
 export function limitRow(l, { plan = null, open }) {
+  // под полосой: «сверх N» и подпись (покрыто резервом, что делает с «Потрачено», вывод резерва)
+  const note = l.over || l.hint ? h('span', { class: 'limit-note small', 'aria-hidden': 'true' },
+    l.over ? h('span', { class: `over-word${l.covered ? ' calm' : ''}` }, l.over) : null,
+    l.hint ? h('span', { class: 'muted' }, l.over ? ` · ${l.hint}` : l.hint) : null) : null;
   // focus — свой ключ строки (регулярная в «Бюджете», R-11: «regular:подписки»), иначе — лимит
   return h('button', { type: 'button', class: 'limit', 'data-focus': l.focus || `limit:${l.name}`, on: { click: open } },
     h('span', { class: 'limit-body' },
       h('span', { class: 'sr' }, limitSay(l)),
       h('span', { class: 'row', 'aria-hidden': 'true' },
-        // значок регулярной (R-9): 🔁 или 📌 после имени, как в строке «Операций» и в чате («учёба 15 684 🔁»; повтор
-        // ревью p46a, п. 12: было перед именем). Имя и значок — одной группой: узко многоточие у имени, значок виден
+        // значок регулярной (R-9): 🔁 или 📌 после имени, как в строке «Операций» и в чате. Имя и значок — одной группой:
+        // узко многоточие у имени, значок виден
         h('span', { class: 'limit-name' },
           l.glyph ? h('span', { class: 'limit-title' }, h('span', { class: 'ellipsis' }, l.name),
-            h('span', { class: 'limit-glyph' }, l.glyph)) : h('span', { class: 'ellipsis' }, l.name),
-          l.over ? h('span', { class: `badge${l.covered ? ' calm' : ''}` }, l.over) : null),
-        // решение 63: перерасход, который покрыл резерв, — плашка спокойным цветом; подпись «покрыто резервом» — ниже
-        h('span', { class: 'nowrap' }, h('b', {}, l.spent),
-          h('span', { class: 'muted small' }, ` / ${l.limit}`))),
+            h('span', { class: 'limit-glyph' }, l.glyph)) : h('span', { class: 'ellipsis' }, l.name)),
+        h('span', { class: 'nowrap limit-sum' }, h('b', {}, l.spent), h('span', { class: 'muted small' }, ` из ${l.limit}`))),
       limitBar(l, plan),
-      l.hint ? h('span', { class: 'muted small', 'aria-hidden': 'true' }, l.hint) : null),
+      note),
     icon(ICONS.right, 16));
 }

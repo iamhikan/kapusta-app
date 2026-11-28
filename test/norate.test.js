@@ -43,16 +43,16 @@ for (const [what, h] of [['итог месяца', NOV], ['месяц идёт',
     const v = view(await served(h));
     const card = summary(v);
     const text = seen(card);
-    assert.match(text, /нормы нет/);
+    assert.match(text, /^Нормы нет\./);   // вывод — первой строкой (редизайн U1)
     assert.match(text, /Потрачено/);
     assert.match(text, /1\s500\s*RSD/);
     assert.doesNotMatch(text, /из|%|план|Осталось|Можно в день|Лимитов сверх|Резерв/);
     assert.doesNotMatch(`${text} ${heard(card)}`, JUNK);
     assert.equal(one(card, 'bar'), null, 'полосы нормы нет');
-    assert.equal(one(card, 'stats'), null, 'чисел нормы под чертой нет');
-    assert.doesNotMatch(one(card, 'chip').getAttribute('class'), /undefined/);
-    // лимитов и легенды нет; «Темп месяца» — итог или прогноз без нормы, кривой с чертой нормы нет
-    assert.deepEqual([v.limits, v.top, v.legend, v.hidden, v.reserve], [[], [], [], null, '']);
+    assert.equal(one(card, 'facts'), null, 'чисел нормы под чертой нет');
+    assert.doesNotMatch(one(card, 'zone-word').getAttribute('class'), /undefined/);
+    // лимитов и итога над ними нет; «Темп месяца» — итог или прогноз без нормы, кривой с чертой нормы нет
+    assert.deepEqual([v.limits, v.top, v.overview, v.hidden, v.reserve], [[], [], [], null, '']);
     assert.equal(v.curve.chart, false);
     assert.equal(v.curve.note.text, h.closed ? 'итог 1 500' : 'прогноз 2 250');
     assert.equal(v.curve.note.tone, '');

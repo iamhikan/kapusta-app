@@ -1,12 +1,9 @@
 // Mini App «Капуста»: вкладки «Здоровье», «Операции» и «Категории», карточка операции. Тема — themeParams Telegram (CSS-переменные
 // --tg-theme-*), отступы — safeAreaInset. «Назад» — системная BackButton. Данные — только в памяти страницы.
 import { apiBase, get, healthPath, post, refusedStep, screen } from './api.js';
-import { balanceRow, fmt, shiftMonth, view } from './health.js';
-import { BOX, curve } from './chart.js';
+import { balanceRow, shiftMonth, view } from './health.js';
 import { h, icon, tap, ICONS, tg } from './dom.js';
-import { tile } from './tiles.js';
-import { limitLegend, limitRow, limitsSummary } from './limitrow.js';
-import { summary } from './summary.js';
+import { homeBody } from './summary.js';
 import { cardScreen, loadCard, loadOps, monthHead, newOps, opsScreen, problemScreen } from './screens.js';
 import { catsScreen, loadCats, newCats } from './catscreen.js';
 import { isPeriod, periodOf } from './period.js';
@@ -27,8 +24,6 @@ const paint = painter(root, document, document.getElementById('say'));
 const cache = new Map();
 const budgets = new Map();             // «Бюджет» по месяцам: сумма регулярной в норме — шапке её операций (E10)
 let month = null;
-let curveOpen = false;   // решение 14: свёрнута у обоих
-let allLimits = false;
 let seq = 0;             // листают быстро — рисуем только ответ на последний запрос
 let stack = [{ kind: 'health' }];   // экраны: низ — вкладка, сверху — операции лимита, карточка
 let opsTab = null;                  // вкладка «Операции» помнит фильтры и прокрутку
@@ -54,7 +49,6 @@ const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const onHealth = () => stack[stack.length - 1].kind === 'health';
 
 // R-24 (решение 98, ответ 4): цвета темы — в fin раз за открытие и при смене темы; ответ странице не нужен
@@ -260,104 +254,12 @@ function banner(s) {
       on: { click: () => { tap(); load(month); } } }, retrying ? 'Проверяю…' : 'Повторить'));
 }
 
-function chart(c) {
-  const line = (a) => h('svg:line', a);
-  const text = (a, t) => h('svg:text', a, t);
-  const { left, right } = BOX;
-  return h('svg:svg', { viewBox: `0 0 ${BOX.width} ${BOX.height}`, width: '100%', role: 'img', 'aria-label': c.aria,
-    class: 'chart' },
-    ...c.grid.map((g) => [line({ x1: left, x2: right, y1: g.y, y2: g.y, class: 'grid' }),
-      text({ x: left - 6, y: g.y + 3.5, 'text-anchor': 'end', class: 'tick' }, g.label)]),
-    ...c.days.map((d) => text({ x: d.x, y: BOX.height - 6, 'text-anchor': 'middle', class: 'tick' }, d.label)),
-    line({ x1: left, x2: right, y1: c.normY, y2: c.normY, class: 'norm' }),
-    text({ x: left + 4, y: c.normY - 5, class: 'tick' }, c.normLabel),
-    line({ x1: c.plan.from.x, y1: c.plan.from.y, x2: c.plan.to.x, y2: c.plan.to.y, class: 'plan' }),
-    h('svg:polygon', { points: c.area, class: 'area' }),
-    h('svg:polyline', { points: c.line, class: 'spent' }),
-    c.forecast && line({ x1: c.end.x, y1: c.end.y, x2: c.forecast.x, y2: c.forecast.y, class: 'forecast' }),
-    h('svg:circle', { cx: c.end.x, cy: c.end.y, r: 5, class: 'dot' }));
-}
-
-function pace(v, data) {
-  if (!v.curve.chart) {   // кривая отрезана в снимке (решение 32) — только подпись
-    return h('section', { class: 'card' }, h('div', { class: 'curve-head' }, h('span', { class: 'grow' },
-      h('span', { class: 'title' }, 'Темп месяца'), h('span', { class: `note ${v.curve.note.tone}` }, v.curve.note.text))));
-  }
-  const head = h('button', { class: 'curve-head', type: 'button', 'aria-expanded': String(curveOpen), 'data-focus': 'pace',
-    'aria-label': `Темп месяца: ${v.curve.note.text}. ${curveOpen ? 'Свернуть' : 'Показать'} кривую`,
-    on: { click: () => { tap(); curveOpen = !curveOpen; render(); } } },
-  h('span', { class: 'grow' }, h('span', { class: 'title' }, 'Темп месяца'),
-    h('span', { class: `note ${v.curve.note.tone}` }, v.curve.note.text)),
-  icon(curveOpen ? ICONS.up : ICONS.down, 18));
-  if (!curveOpen) return h('section', { class: 'card' }, head);
-  const legend = (cls, word) => h('span', { class: 'legend-item' }, h('span', { class: `swatch ${cls}` }), word);
-  return h('section', { class: 'card' }, head, h('div', { class: 'curve-body' }, chart(curve(data)),
-    h('div', { class: 'legend muted small' }, legend('spent', 'траты'), legend('plan', 'план'),
-      data.closed ? null : legend('forecast', 'прогноз'))));
-}
-
-function opsOf(title, params, data, reserve = false, limitWord = null) {
-  // строка лимита -> операции этих трат за месяц (решение 3); перебор регулярной — «В норме» вместо «Лимит»
-  tap();
-  nav.push(newOps(data.month, { title: upper(title), params, reserve, limitWord }));
-}
-
-function limits(v, data) {
-  if (!v.limits.length) return [];
-  const shown = allLimits ? v.limits : v.top;
-  // раскрыть — последней строкой под уже открытыми лимитами, там же и свернуть (Алексей 11.11.2026)
-  const more = v.limits.length > v.top.length
-    ? h('button', { class: 'more', type: 'button', 'aria-expanded': String(allLimits), 'data-focus': 'limits-more',
-      on: { click: () => { tap(); allLimits = !allLimits; render(); } } },
-    allLimits ? 'Свернуть' : v.moreLabel, icon(allLimits ? ICONS.up : ICONS.down, 16))
-    : null;
-  return [
-    // решение 49: легенда цветов полосок — одной строкой у заголовка, а не абзацем под списком
-    // правка 1: легенда — одной строкой под заголовком (было — справа от него, в две строки по 12 px)
-    h('div', { class: 'section-head' }, h('h2', {}, 'Лимиты')),
-    limitsSummary(v.overview),   // итог: сколько сверх и что с резервом (повтор 2 ревью, находка 2)
-    limitLegend(v.legend),
-    h('section', { class: 'card list' }, ...shown.map((l) => limitRow(l, { plan: data.closed ? null : v.plan,
-      open: () => opsOf(l.name, l.ops, data, !!l.note, l.limitWord) })), more),
-    budgetLinks(v, data),
-  ];
-}
-
-function budgetLinks(v, data) {
-  // решение 40: скрытые лимиты — своей кнопкой; «Бюджет» — продолжение «Все лимиты» (этап 7)
-  const row = (label, entry) => h('button', { type: 'button', class: 'line op', 'data-focus': entry.kind,
-    on: { click: () => { tap(); nav.push(entry); } } },
-    h('span', { class: 'grow' }, label), icon(ICONS.right, 16));
-  return h('section', { class: 'card list' },
-    v.hidden ? row(v.hidden.label, { kind: 'hidden', month: data.month }) : null,
-    row(v.budgetLabel, { kind: 'budget', month: data.month }));
-}
-
-function balances(v, data) {
-  // решение 38: остаток открывает «Операции» этого счёта за месяц «Здоровья» (фильтр «Кошелёк или счёт»);
-  // решения 47, 48: плитка, суммы в две строки, группы по типу, итог наличных и карт в заголовке
-  const opsOfAccount = (b) => {
-    tap();
-    const entry = newOps(data.month);
-    entry.f.account = b.ops.account;
-    nav.push(entry);
-  };
-  const row = (b) => h('button', { type: 'button', class: 'line op bal', 'data-focus': `bal:${b.ops.account}`,
-    on: { click: () => opsOfAccount(b) } },
-    tile(b.tile), h('span', { class: 'grow' }, b.name),
-    h('span', { class: 'bal-amounts' }, ...b.lines.map((l, i) => h('span', { class: i ? 'muted small' : 'num' }, l))),
-    icon(ICONS.right, 16));
-  return [h('div', { class: 'section-head' }, h('h2', {}, v.balTitle), v.balTotal ? h('span', { class: 'muted small' }, v.balTotal) : null),
-    ...v.groups.map((g) => h('div', { class: 'bal-group' }, g.title ? h('p', { class: 'group-label muted small' }, g.title) : null,
-      h('section', { class: 'card list' }, ...g.rows.map(row)))),
-    v.empty ? h('p', { class: 'note-text muted small' }, v.empty) : null];
-}
-
+// «Здоровье» под шапкой месяца — js/summary.js (редизайн U1): сводка, «Темп месяца», лимиты, «Весь бюджет», остатки
 function healthScreen(data, snapped = false) {
   const v = view(data);
   const s = snapped ? snapView(data) : null;
-  return h('div', { class: 'screen with-tabs' }, s ? banner(s) : null, monthHead(v, { snapped, step: (dir) => load(shiftMonth(month, dir)) }), summary(v), pace(v, data),
-    ...limits(v, data), ...balances(v, data), h('p', { class: 'fresh muted small' }, s ? s.fresh : v.fresh));
+  return h('div', { class: 'screen with-tabs' }, s ? banner(s) : null, monthHead(v, { snapped, step: (dir) => load(shiftMonth(month, dir)) }),
+    ...homeBody(v, data, nav), h('p', { class: 'fresh muted small' }, s ? s.fresh : v.fresh));
 }
 
 function render() {

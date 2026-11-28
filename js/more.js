@@ -7,7 +7,7 @@ import { healthPath } from './api.js';
 import { budgetView } from './budget.js';
 import { daysView } from './days.js';
 import { failBody, newOps, TITLE } from './screens.js';
-import { limitRow } from './limitrow.js';
+import { limitRow, term, words } from './limitrow.js';
 
 const PATHS = {
   price: (e) => pricePath(e.q),
@@ -121,30 +121,35 @@ function budgetBody(entry, nav) {
     r.deal.rate ? h('span', { class: 'muted small' }, r.deal.rate) : null),
   h('span', { class: 'nowrap' }, r.sum), icon(ICONS.right, 16));
   const pct = (x) => `${(x * 100).toFixed(1)}%`;
-  return [head(v.title, v.sub),
-    v.income ? h('section', { class: 'card pad stack' },
-      h('div', { class: 'row' }, h('span', { class: 'muted' }, v.income.label),
-        h('span', {}, h('b', { class: 'stat' }, v.income.value), v.income.set ? h('span', { class: 'muted small' }, ` · ${v.income.set}`) : null)),
-      h('div', { class: 'alloc', role: 'img', 'aria-label': v.alloc.map((a) => `${a.name} ${a.sum}`).join(', ') },
-        ...v.alloc.map((a) => h('span', { style: { width: pct(a.share), background: a.color } }))),
-      h('div', { class: 'list' }, ...v.alloc.map((a) => h('div', { class: 'line flush' },
-        h('span', { class: 'legend-item' }, h('span', { class: 'swatch-box', style: { background: a.color } }), a.name),
-        h('span', { class: 'nowrap' }, a.sum))))) : null,
+  // куда идёт доход (только Алексею, решение 11): полоса долей и подписи к ней
+  const income = v.income ? [h('div', { class: 'row income-row' }, h('span', {}, term(v.income.label, 'income')),
+    h('span', {}, h('b', { class: 'stat' }, v.income.value), v.income.set ? h('span', { class: 'muted small' }, ` · ${v.income.set}`) : null)),
+  h('div', { class: 'alloc', role: 'img', 'aria-label': v.alloc.map((a) => `${a.name} ${a.sum}`).join(', ') },
+    ...v.alloc.map((a) => h('span', { style: { width: pct(a.share), background: a.color } }))),
+  h('div', { class: 'list' }, ...v.alloc.map((a) => h('div', { class: 'line flush' },
+    h('span', { class: 'legend-item' }, h('span', { class: 'swatch-box', style: { background: a.color } }), a.name),
+    h('span', { class: 'nowrap' }, a.sum))))] : null;
+  // редизайн U1: вывод — первой карточкой: норма на переменные траты и из чего она; у Алексея под ним — доход и его доли
+  const top = v.norm ? h('section', { class: 'card pad stack budget-head' },
+    // тире — в конце строки, не в начале следующей (неразрывный пробел перед ним)
+    h('p', { class: 'verdict' }, term('Норма', 'norm'), ' на переменные траты\u00a0— ', h('span', { class: 'nowrap' }, `${v.norm.sum} RSD`)),
+    v.norm.parts ? h('p', { class: 'budget-parts small' }, ...words(v.norm.parts)) : null,
+    income ? [h('div', { class: 'sep' }), ...income] : null)
+    : income ? h('section', { class: 'card pad stack budget-head' }, ...income) : null;
+  return [head(v.title, v.sub), top,
     v.plan ? planCard(v.plan) : null,
     // значок группы (📌, 🔁) — как метка в «Операциях», диктору не читается
     ...v.groups.map((g) => [h('div', { class: 'section-head' },
       h('h2', {}, g.glyph ? h('span', { 'aria-hidden': 'true' }, `${g.glyph} `) : null, g.name), h('span', { class: 'muted small' }, g.sum)),
       h('section', { class: 'card list' }, ...g.rows.map((r) => (r.gauge ? gauged(r) : r.deal ? deal(r) : r.regular ? regular(r) : row(r.name, r.sum, r.note)))),
       g.sub ? h('p', { class: 'note-text muted small' }, g.sub) : null]),
-    v.savings || v.norm ? h('section', { class: 'card list' }, v.savings ? row(v.savings.name, v.savings.sum, v.savings.note) : null,
-      v.norm ? row(v.norm.name, v.norm.sum, v.norm.note || '', 'strong') : null) : null,
-    h('div', { class: 'section-head' }, h('h2', {}, v.limits.title), h('span', { class: 'muted small' }, v.limits.sub)),
+    h('div', { class: 'section-head' }, h('h2', {}, term('Лимиты', 'limits'), ` — ${v.limits.title.replace(/^Лимиты — /, '')}`),
+      h('span', { class: 'muted small' }, v.limits.sub)),
     h('section', { class: 'card list' }, ...v.limits.rows.map((r) => h('button', { type: 'button', class: 'line op',
       'data-focus': `limit:${r.name}`, on: { click: () => open(nav, newOps(entry.month, { title: r.name.charAt(0).toUpperCase()
         + r.name.slice(1), params: { limit: r.key } })) } },
     h('span', { class: 'grow' }, h('span', {}, r.name), r.note ? h('span', { class: 'muted small' }, r.note) : null),
-    h('span', { class: 'nowrap' }, r.sum), icon(ICONS.right, 16)))),
-    v.free ? h('p', { class: `note-text small ${v.free.tone || 'muted'}` }, v.free.text) : null];
+    h('span', { class: 'nowrap' }, r.sum), icon(ICONS.right, 16))))];
 }
 
 function daysBody(entry, nav) {
