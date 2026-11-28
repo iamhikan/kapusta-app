@@ -12,6 +12,7 @@ import { body as jobBody, category, job, path as jobPath, picker, result } from 
 import { itemPrice } from './shop.js';
 import { FX, gaugeOf } from './regular.js';
 import { helpButton, term } from './help.js';
+import { arm, undoOf } from './undo.js';
 
 // фаза 15: ключи фокуса (js/a11y.js). Заголовок открытого экрана и лист принимают фокус скриптом; стрелка «вперёд»
 // неактивна у текущего месяца — фокус на «назад»
@@ -472,7 +473,7 @@ async function submit(entry, nav, to) {
   await send(entry, nav, job(entry.data, to, { n: p.item }));
 }
 
-async function send(entry, nav, j) {
+async function send(entry, nav, j, undoing = false) {
   // смена ушла на сервер (из листа или «Повторить» у плашки) -> итог плашкой над карточкой
   const r = await nav.post(jobPath(j), jobBody(j));
   if (r.error === 'stale' || r.error === 'stranger') return nav.problem(r.error);
@@ -482,6 +483,8 @@ async function send(entry, nav, j) {
   if (res.kind === 'done') {
     entry.data = r.data.card;
     entry.notice = { tone: 'good', text: res.text };
+    const undo = undoing ? null : undoOf(j);
+    if (undo) { entry.notice.undo = undo; arm(entry.notice, nav.later || setTimeout, () => nav.render()); }
     if (j.n != null) entry.changed = { n: j.n, text: `${j.from} → ${j.toName}` };
     nav.changed();
   } else if (res.kind === 'queued') {
@@ -510,10 +513,13 @@ function notice(entry, nav) {
     on: { click: () => { tap(); if (n.busy) return; n.busy = true; nav.render(); send(entry, nav, n.retry); } } },
   n.busy ? 'Меняем…' : 'Повторить') : null;
   // диктор слышит итог из своей живой зоны (data-say), а не перечитывает экран; код ответа — только мелко на экране
-  return h('div', { class: `offline notice ${n.tone}`, 'data-say': n.text },
-    h('span', { class: 'offline-text' }, n.text, n.detail ? h('span', { class: 'small detail muted',
+  const undo = n.undo ? h('button', { type: 'button', class: 'link', 'data-focus': 'notice:undo', on: { click: () => {
+    tap(); const u = n.undo; delete n.undo; nav.focus(u.n == null ? 'recat' : `item:${u.n}`);
+    send(entry, nav, job(entry.data, u.to, { n: u.n }), true); } } }, 'Отменить') : null;
+  return h('div', { class: `offline notice ${n.tone}`, 'data-say': n.text, role: n.undo ? 'status' : null },
+    h('span', { class: 'offline-text' }, n.undo ? h('span', { class: 'undo-what', style: { display: 'block' } }, n.undo.label) : null, n.text, n.detail ? h('span', { class: 'small detail muted',
       style: { display: 'block', overflowWrap: 'anywhere' } }, detailFor(n.detail, isFamily(nav))) : null),
-    cancel, again);
+    cancel, again, undo);
 }
 
 // правка 3 (ui-ux-pro-max, 13.11): у траты под суммой — только дата; категория, кошелёк (у простой траты) и кто записал —
