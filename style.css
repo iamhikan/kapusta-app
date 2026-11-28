@@ -563,3 +563,5 @@ section .title { font-size: 17px; font-weight: 600; }
 .mark { color: var(--fg); background: color-mix(in srgb, var(--muted) 16%, transparent); font-weight: 500; }
 .mark.bad { color: var(--bad-ink); }
 .legend-unit, .chart-legend { margin: 0; text-wrap: pretty; }
+.cats-hero .cmp { flex: 1 1 13em; }
+.cats-hero { flex-wrap: wrap; }
