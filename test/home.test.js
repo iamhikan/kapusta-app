@@ -79,14 +79,19 @@ const section = (nodes, cls) => nodes.flat(Infinity).find((x) => x && x.classes 
 
 // ——— Сводка месяца: вывод одной фразой, потом число и полоса, потом не больше двух фактов ———
 
-test('сводка: первой строкой — вывод словами; зона — термином справки, её цвет — по статусу сервера', () => {
+test('сводка: первой строкой — вывод словами; зона — термином справки, её цвет — точкой перед словом (этап V)', () => {
   const card = summary(view(NOV));
   const verdict = one(card, 'verdict');
   assert.equal(card.kids.find((k) => k && k.tag), verdict, 'вывод — первым в карточке');
   assert.equal(text(verdict), 'Тратим отложенное: норма исчерпана, сверх 257.');
   const zone = all(verdict, 'term').find((t) => t.getAttribute('data-help') === 'zone');
   assert.equal(text(zone), 'Тратим отложенное:');
-  assert.ok(one(verdict, 'zone-word').classes.includes('warn'), 'savings — оранжевый, как точка 🟠 в чате');
+  // этап V: зона месяца — одним знаком: цветная точка перед словом; слово — цветом текста, не цветом статуса
+  const dot = one(verdict, 'zone-dot');
+  assert.ok(dot.classes.includes('warn'), 'savings — точка цвета предупреждения, как 🟠 в чате');
+  assert.equal(dot.getAttribute('aria-hidden'), 'true', 'точка — для глаз: зону говорит слово');
+  assert.ok(verdict.kids.indexOf(dot) < verdict.kids.indexOf(one(verdict, 'zone-word')), 'точка — перед словом');
+  assert.deepEqual(one(verdict, 'zone-word').classes, ['zone-word'], 'слово зоны — без цвета статуса');
   assert.equal(text(one(verdict, 'over-word')), 'сверх 257');
   // двоеточие — внутри термина: кнопка — своя коробка (inline-block), и при крупном тексте (окно 195 px) знак после неё
   // уходил в начало строки или к правому краю
@@ -95,7 +100,8 @@ test('сводка: первой строкой — вывод словами; �
   assert.equal(text(one(summary(view(OCT)), 'verdict')), 'Сверх дохода: норма исчерпана, сверх 300 000.');
   const fast = view({ ...CALM, zone: { status: 'fast', word: 'тратим быстрее плана' } });
   assert.equal(text(one(summary(fast), 'verdict')), 'Тратим быстрее плана: можно ~6 000 в день до конца месяца.');
-  assert.ok(one(one(summary(fast), 'verdict'), 'zone-word').classes.includes('fast'));
+  assert.ok(one(one(summary(fast), 'verdict'), 'zone-dot').classes.includes('fast'));
+  assert.ok(one(one(summary(view(CALM)), 'verdict'), 'zone-dot').classes.includes('good'));
 });
 
 test('сводка: потрачено — крупно и без красного; «из нормы N» — с термином «нормы»', () => {
@@ -113,9 +119,9 @@ test('сводка: сверх нормы полоса — до потрачен
   const card = summary(view(NOV));
   assert.equal(one(card, 'limit-mark').style.left, `${((257975 / 258233) * 100).toFixed(1)}%`);
   assert.ok(one(card, 'over'), 'перерасход — штриховкой');
-  // до метки нормы — цвет зоны месяца (оранжевый: тратим отложенное); у строк лимитов там нейтральное «израсходовано»
-  assert.equal(one(card, 'fill').style.background, 'var(--bar-orange)');
-  assert.equal(one(card, 'over').style.color, 'var(--bar-orange)');
+  // этап V: до метки нормы — та же нейтральная заливка, что у лимитов; зона месяца — точкой у вывода, не полосой
+  assert.equal(one(card, 'fill').style.background, 'var(--bar-used)');
+  assert.equal(one(card, 'over').style.color, 'var(--over)');
   assert.equal(one(card, 'plan-mark').style.left, `${((240777 / 258233) * 100).toFixed(1)}%`);
   assert.match(text(one(card, 'plan-cap')), /^план на сегодня 240 777$/);
   assert.ok(terms(one(card, 'plan-cap')).includes('plan-today'));
@@ -137,25 +143,40 @@ test('сводка: не больше двух фактов с подписям�
   const over = all(summary(view(OCT)), 'fact')[1];
   assert.ok(one(over, 'over-word'), 'сверх дохода — словом «сверх», не красным числом');
   for (const h of [NOV, CALM, OCT]) assert.ok(all(summary(view(h)), 'fact').length <= 2);
-  assert.ok(terms(summary(view(NOV))).includes('income'));
-  assert.ok(terms(summary(view((({ available, ...r }) => r)(CALM)))).includes('reserve'));
+  // этап V: подпись числа — не термин (справка о доходе и резерве — в листе «?» и в итоге над лимитами)
+  assert.deepEqual(all(summary(view(CALM)), 'fact').flatMap(terms), []);
   assert.equal(one(summary(view(NOV)), 'stats'), null, 'трёх колонок разного веса нет');
   assert.ok(terms(summary(view(CALM))).includes('per-day'));
 });
 
 // ——— Лимиты: итог словами над списком, одна кодировка перерасхода, без легенды ———
 
-test('лимиты: над списком — итог: сколько сверх и на сколько, что покрыл резерв, что не покрыто, траты сверх своей нормы', () => {
-  const lines = (h) => all(limitsSummary(view(h).overview), '<p').map(text);
-  assert.deepEqual(lines(NOV), ['5 лимитов из 13 — вместе сверх 93 184.',
+// этап V (минимализм): над списком — одна спокойная строка-вывод; что покрыл резерв и траты сверх своей нормы — под
+// «Подробнее» (было четыре предложения красным и синим)
+test('лимиты: над списком — одна строка-вывод (сколько сверх, что с резервом), подробности — свёрнуты', () => {
+  const box = (h) => limitsSummary(view(h).overview);
+  const line = (h) => text(one(box(h), 'limits-line'));
+  assert.equal(line(NOV), '5 лимитов из 13 — вместе сверх 93 184; резерв кончился.');
+  assert.equal(line(CALM), '1 лимит из 4 — сверх 2 000, резерв покрыл всё.');
+  const more = one(box(NOV), '<details');
+  assert.equal(more.getAttribute('open'), null, 'подробности свёрнуты');
+  assert.equal(text(one(more, '<summary')), 'Подробнее');
+  assert.deepEqual(all(more, '<p').map(text), [
     'Резерв покрыл 43 324 и кончился. Не покрыто 49 860 — на столько меньше осталось другим лимитам.',
     'Ещё 3 траты выше своей нормы — вместе сверх 4 934.']);
-  assert.deepEqual(lines(CALM), ['1 лимит из 4 — сверх 2 000.', 'Резерв покрыл всё — другие лимиты не задеты.']);
-  const calm = limitsSummary(view(CALM).overview);
-  assert.ok(one(calm, 'over-word').classes.includes('calm'), 'всё покрыто резервом — спокойным цветом');
-  assert.ok(!one(limitsSummary(view(NOV).overview), 'over-word').classes.includes('calm'));
-  assert.deepEqual(terms(limitsSummary(view(NOV).overview)), ['over', 'reserve']);
+  assert.equal(one(box(CALM), '<details'), null, 'вывод сказал всё — раскрывать нечего');
+  // цвет — только у слова «сверх N»: «Не покрыто N» — обычным текстом (не красное число)
+  assert.deepEqual(all(box(NOV), 'over-word').map(text), ['сверх 93 184', 'сверх 4 934']);
+  assert.ok(one(box(CALM), 'over-word').classes.includes('calm'), 'всё покрыто резервом — спокойным цветом');
+  assert.ok(!one(box(NOV), 'over-word').classes.includes('calm'));
+  assert.deepEqual(terms(box(NOV)), ['over', 'reserve'], 'термины — только в строке-выводе');
   assert.equal(limitsSummary(view({ ...CALM, limits: [L('продукты', 5000, 25000, 'ok')] }).overview), null);
+  // раскрыли — помнит состояние при перерисовке и сообщает о нём
+  let got = null;
+  const open = limitsSummary(view(NOV).overview, { open: true, toggle: (v) => { got = v; } });
+  assert.equal(one(open, '<details').getAttribute('open'), '');
+  one(open, '<details').handlers.toggle({ target: { open: false } });
+  assert.equal(got, false);
 });
 
 test('строка лимита сверх: «сверх N» — словом под полосой; полоса — до метки лимита без цвета тревоги, дальше штриховка', () => {
@@ -166,7 +187,7 @@ test('строка лимита сверх: «сверх N» — словом п
   assert.equal(shown(one(row, 'over-word')), 'сверх 47 466');
   assert.ok(!classesOf(row).includes('bad'), 'число «потрачено» и строка — без красного');
   assert.equal(one(row, 'fill').style.background, 'var(--bar-used)');
-  assert.equal(one(row, 'over').style.color, 'var(--bad)');
+  assert.equal(one(row, 'over').style.color, 'var(--over)');
   assert.equal(flat(heard(row)), 'красота: 53 342 из 5 876, сверх на 47 466');
   const body2 = one(row, 'limit-body').kids;
   assert.ok(body2.indexOf(one(row, 'limit-note')) > body2.indexOf(one(row, 'bar')), 'слово — под полосой, у штриховки');
@@ -176,7 +197,7 @@ test('строка лимита сверх: «сверх N» — словом п
   const pets = limitRow(view(CALM).limits[0], { plan: view(CALM).plan, open() {} });
   assert.equal(shown(pets), 'питомцы 6 000 из 4 000 сверх 2 000 · покрыто резервом');
   assert.ok(one(pets, 'over-word').classes.includes('calm'));
-  assert.equal(one(pets, 'over').style.color, 'var(--bar-orange)');
+  assert.equal(one(pets, 'over').style.color, 'var(--muted)');
 });
 
 test('«Здоровье»: легенды цветов нет — полоски объясняют себя, смысл — в справке «Лимиты»', () => {
@@ -185,7 +206,7 @@ test('«Здоровье»: легенды цветов нет — полоск�
   assert.equal(view(NOV).legend, undefined);
   const head = section(nodes, 'section-head');
   assert.equal(text(head), 'Лимиты');
-  assert.deepEqual(terms(head), ['limits']);
+  assert.deepEqual(terms(head), [], 'заголовок — не ссылка (этап V): справка — кнопкой «?»');
 });
 
 test('резерв: в строке — короткий вывод; из чего он — свёрнуто под строкой', () => {
@@ -226,6 +247,11 @@ test('«Темп месяца» и «Весь бюджет» — строки о
   const [pace, budget] = rows();
   assert.equal(text(one(pace, 'nav-title')), 'Темп месяца');
   assert.equal(text(one(pace, 'nav-sub')), 'прогноз 276 678 · выше нормы на 18 703');
+  // этап V: сравнение с нормой — словами, нейтрально (было оранжевым и зелёным)
+  for (const h of [NOV, CALM, OCT]) {
+    const sub = one(body(h).flat(Infinity).filter(Boolean).flatMap((x) => all(x, 'nav-row'))[0], 'nav-sub');
+    assert.ok(sub.classes.includes('muted') && !sub.classes.some((c) => ['good', 'warn', 'bad', 'fast'].includes(c)), sub.getAttribute('class'));
+  }
   assert.equal(pace.getAttribute('aria-expanded'), 'false');
   assert.equal(text(one(budget, 'nav-title')), 'Весь бюджет на ноябрь');
   assert.equal(text(one(budget, 'nav-sub')), 'доход, норма, обязательные траты и лимиты');
@@ -259,7 +285,7 @@ test('остатки: итог — что в нём сложено и что н�
   assert.equal(text(one(sum, 'bal-sum-note')), 'в динарах по курсу НБС; бизнес и долги — отдельно, в итог не входят');
   const heads = nodes.flat(Infinity).filter((x) => x && x.classes && x.classes.includes('section-head'));
   assert.equal(text(heads.at(-1)), 'Остатки');
-  assert.deepEqual(terms(heads.at(-1)), ['balances']);
+  assert.deepEqual(terms(heads.at(-1)), [], 'заголовок — не ссылка (этап V)');
   const groups = nodes.flat(Infinity).filter((x) => x && x.classes && x.classes.includes('bal-group'));
   assert.deepEqual(groups.map((g) => text(one(g, 'group-label'))), ['Наличные', 'Карты и счета', 'Бизнес', 'Долги']);
   assert.equal(all(groups[0], 'tile').length, 2);
@@ -272,10 +298,13 @@ test('остатки: итог — что в нём сложено и что н�
   assert.equal(text(one(oct, 'bal-sum-line')), 'Наличные и карты ≈ 1 822 128 RSD');
 });
 
-test('термины «Здоровья» — кнопки справки с ключом фокуса: зона, норма, план на сегодня, лимиты, сверх, резерв, остатки, доход', () => {
+// этап V (минимализм): термин — первое слово в тексте фразы; заголовки и подписи чисел — не ссылки
+test('термины «Здоровья» — кнопки справки с ключом фокуса: зона, норма, план на сегодня, сверх, резерв', () => {
   const tree = body(NOV).flat(Infinity).filter(Boolean);
   const got = new Set(tree.flatMap(terms));
-  for (const t of ['zone', 'norm', 'plan-today', 'limits', 'over', 'reserve', 'balances', 'income']) assert.ok(got.has(t), t);
+  for (const t of ['zone', 'norm', 'plan-today', 'over', 'reserve']) assert.ok(got.has(t), t);
+  for (const t of ['limits', 'balances', 'income']) assert.ok(!got.has(t), `${t} — заголовок или подпись, не термин`);
+  assert.equal(tree.flatMap(terms).length, got.size, 'каждый термин — один раз на экране');
   for (const b of tree.flatMap((x) => all(x, 'term'))) {
     assert.equal(b.tag, 'button');
     assert.equal(b.getAttribute('type'), 'button');
@@ -312,7 +341,7 @@ test('«Бюджет»: первым — вывод: норма на перем�
   const head = one(screen, 'budget-head');
   assert.equal(text(one(head, 'verdict')), 'Норма на переменные траты — 257 975 RSD');
   assert.equal(text(one(head, 'budget-parts')), 'Это лимиты 195 089 и резерв 62 886.');
-  assert.deepEqual(terms(head), ['norm', 'reserve', 'income']);
+  assert.deepEqual(terms(head), ['norm', 'reserve'], 'подпись «Доход ПР» у числа — не термин (этап V)');
   assert.equal(shown(one(head, 'income-row')), 'Доход ПР 522 980 · 4 450 €');
   assert.ok(one(head, 'alloc'), 'доли дохода — полосой');
   // ни отдельной карточки «Отложить» и нормы, ни строки «Резерв (норма без лимитов)» в конце

@@ -60,7 +60,7 @@ function withGauge(row, e, note) {
     : e.carry ? `в норме ${fmt(e.norm)} + конверт ${fmt(e.carry)}` : BARE_NOTE.test(note) ? note : '';
   return { ...row, note: '', gauge: { name: row.name, focus: `regular:${row.name}`, spent: fmt(e.spent), limit: fmt(e.limit),
     over: over ? `сверх\u00a0${fmt(e.over)}` : '', fill: limitAt ?? (e.limit > 0 ? Math.min(1, e.spent / e.limit) : 0), limitAt,
-    color: over ? 'var(--bad)' : 'var(--bar-green)', state: '', hint } };
+    color: over ? 'var(--over)' : 'var(--bar-used)', state: '', hint } };   // этап V: полоса — как у лимита
 }
 const BARE_NOTE = /^в норме /;
 

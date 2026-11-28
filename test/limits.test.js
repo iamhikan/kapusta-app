@@ -63,9 +63,10 @@ test('решение 82: цвет полоски и слово диктору �
   const row = (label) => v.limits.find((l) => l.name === label);
   const color = (label) => one(limitRow(row(label), { plan: v.plan, open() {} }), 'fill').style.background;
   // covered: своё правило без строки резерва — красная; сверх лимита цвет состояния — у штриховки (редизайн U1)
-  assert.equal(one(limitRow(row('подарки'), { plan: v.plan, open() {} }), 'over').style.color, 'var(--bar-orange)');
-  assert.equal(color('еда вне дома'), 'var(--bar-green)');       // ok: свои пороги — жёлтая
-  assert.equal(color('продукты'), 'var(--bar-yellow)');          // fast: свои пороги — зелёная
+  assert.equal(one(limitRow(row('подарки'), { plan: v.plan, open() {} }), 'over').style.color, 'var(--muted)');
+  // этап V: в лимите заливка одна, нейтральная — состояние слышно словами диктора и видно по черте плана
+  assert.equal(color('еда вне дома'), 'var(--bar-used)');
+  assert.equal(color('продукты'), 'var(--bar-used)');
   const gifts = limitRow(row('подарки'), { plan: v.plan, open() {} });
   assert.equal(heard(gifts).replace(/\s+/g, ' ').trim(), 'подарки: 8 000 из 5 000, сверх на 3 000, покрыто резервом');
   assert.ok(!all(gifts, 'bad').length, 'покрытый перерасход — без красного');
@@ -83,13 +84,13 @@ test('решение 82: резерв покрыл не всё — «части�
   const v = view(await served(covered));
   assert.equal(v.reserve, 'Свои траты резерва 0 и перерасход других лимитов 3\u00a0000 — вместе 3\u00a0000. Покрыл «подарки», «банк и страховки».');
   assert.equal(v.limits.find((l) => l.note).note, 'перерасход «подарки», «банк и страховки» · резерв покрыл 3 000');
-  assert.deepEqual(v.limits.filter((l) => l.over).map((l) => l.color), ['var(--bar-orange)', 'var(--bar-orange)']);
+  assert.deepEqual(v.limits.filter((l) => l.over).map((l) => l.color), ['var(--muted)', 'var(--muted)']);
   const short = { ...covered, limits: covered.limits.map((l) => (l.state === 'covered' ? { ...l, state: 'over' } : l)) };
   const s = view(await served(short));
   assert.equal(s.reserve, 'Свои траты резерва 0 и перерасход других лимитов 3\u00a0000 — вместе 3\u00a0000. Весь перерасход других — 3\u00a0001: «подарки», «банк и страховки».');   // R-10, повтор п. 8
   const sayIt = (parts) => parts.map((p) => (typeof p === 'string' ? p : p.text)).join('').replace(/\s+/g, ' ');
   assert.equal(sayIt(s.overview[1]), 'Резерв покрыл 3 000 и кончился. Не покрыто 1 — на столько меньше осталось другим лимитам.');
-  assert.deepEqual(s.limits.filter((l) => l.over).map((l) => l.color), ['var(--bad)', 'var(--bad)']);
+  assert.deepEqual(s.limits.filter((l) => l.over).map((l) => l.color), ['var(--over)', 'var(--over)']);
 });
 
 // сервер, который запоминает пути запросов «Операций»

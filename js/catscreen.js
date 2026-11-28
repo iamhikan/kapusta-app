@@ -95,8 +95,8 @@ export function stripChart(v) {
 }
 
 // строка категории: имя, сумма, доля, «к …»; свой лимит — полоской «Здоровья» и «из N» (правка 2), лимит группы —
-// подписью «в лимите «…»»
-export function catRow(v, r, onClick) {
+// подписью «в лимите «…»». Этап V: «в лимите» — термином справки только в первой такой строке (help: false — дальше)
+export function catRow(v, r, onClick, { help = true } = {}) {
   return h('button', { type: 'button', class: v.rowClass, 'aria-label': [`${r.name}${r.limit ? `, ${r.limit}` : ''}${r.limitOver ? `, ${r.limitOver}` : ''}: `
     + `${r.sum} RSD`, `доля ${r.share}`, r.delta ? `${v.cmpHead} ${r.deltaSay}` : ''].filter(Boolean).join(', '),
     'data-focus': `cat:${r.key}`, on: { click: () => onClick(r) } },
@@ -106,7 +106,8 @@ export function catRow(v, r, onClick) {
   v.cmpHead ? h('span', { class: `num small cat-delta ${r.deltaTone}` }, /^[↑↓] /.test(r.delta) ? [h('span', { 'aria-hidden': 'true' }, r.delta.slice(0, 2)), r.delta.slice(2)] : r.delta) : null,
   r.bar ? h('span', { class: 'cat-bar' }, limitBar(r.bar), h('span', { class: `small ${r.of.startsWith('сверх') ? 'over-word' : 'muted'}` }, r.of)) : null,
   // общий лимит — подписью с его числами своей строкой на всю ширину (R-27): в колонке имени при 320 px она резала имя
-  !r.bar && r.limit ? h('span', { class: 'muted small cat-of' }, h('button', { type: 'button', class: 'term', 'data-help': 'in-limits' }, 'в лимите'), r.limit.slice(8), r.limitOver ? [' · ', h('span', { class: 'over-word' }, r.limitOver)] : null) : null);
+  !r.bar && r.limit ? h('span', { class: 'muted small cat-of' }, help ? h('button', { type: 'button', class: 'term', 'data-help': 'in-limits' }, 'в лимите') : 'в лимите',
+    r.limit.slice(8), r.limitOver ? [' · ', h('span', { class: 'over-word' }, r.limitOver)] : null) : null);
 }
 
 function list(entry, nav, v) {
@@ -121,8 +122,9 @@ function list(entry, nav, v) {
   };
   return h('section', { class: 'card list cats' },
     h('div', { class: `${v.rowClass} cat-head muted small` }, h('span', {}, entry.cat ? 'подкатегория' : 'категория'),
-      h('span', {}, 'сумма'), h('span', { class: 'cat-share' }, 'доля'), v.cmpHead ? h('span', { class: 'cat-delta' }, h('button', { type: 'button', class: 'term', 'data-help': 'compare' }, v.cmpHead)) : null),
-    ...v.rows.map((r) => catRow(v, r, open)));
+      // этап V: шапка колонки — подпись, не ссылка (справка «compare» — у вывода над полосой)
+      h('span', {}, 'сумма'), h('span', { class: 'cat-share' }, 'доля'), v.cmpHead ? h('span', { class: 'cat-delta' }, v.cmpHead) : null),
+    ...v.rows.map((r, i) => catRow(v, r, open, { help: i === v.rows.findIndex((x) => !x.bar && x.limit) })));
 }
 
 function bars(entry, today) {
@@ -170,13 +172,13 @@ function extra(entry, nav) {
     { kind: 'days', month: monthOf(entry, today), scope: entry.scope, mode: 'sum' }));
 }
 
+// этап V: число — без красного; «сверх лимита N» — словом в чернилах предупреждения; полоса — как у строки лимита
 function subHead(entry, nav, v) {
   const hd = v.head;
   return h('section', { class: 'card pad stack' },
-    h('div', { class: 'big' }, h('span', { class: `big-num ${hd.tone}` }, hd.sum),
-      h('span', { class: `muted ${hd.tone}` }, hd.note || 'RSD')),
-    hd.fill == null ? null : h('span', { class: 'bar thin' },
-      h('span', { class: `fill ${hd.tone}`, style: { width: `${(hd.fill * 100).toFixed(1)}%` } })),
+    h('div', { class: 'big' }, h('span', { class: 'big-num' }, hd.sum),
+      h('span', { class: hd.tone === 'bad' ? 'over-word' : 'muted' }, hd.note || 'RSD')),
+    hd.bar ? limitBar(hd.bar) : null,
     h('button', { type: 'button', class: 'link', 'data-focus': 'cat-ops', on: { click: () => { tap(); nav.push(newOps(entry.period.from.slice(0, 7),
       { title: upper(entry.title), period: entry.period, limitValue: entry.data.limit && entry.data.limit.own ? entry.data.limit.limit : null,
         params: { cat: entry.cat, scale: entry.scope === 'scale' } })); } } }, `Все операции «${entry.title}»`));

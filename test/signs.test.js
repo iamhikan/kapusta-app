@@ -48,7 +48,7 @@ test('«Здоровье»: лимит сверх — слово «сверх 4 
   assert.equal(all(row, 'badge').length, 0, 'плашки нет — одна кодировка');
   assert.equal(shown(row), 'красота 9 000 из 5 000 сверх 4 000');
   assert.ok(!classesOf(one(row, 'row')).includes('bad'), 'число «потрачено» — без красного');
-  assert.equal(one(row, 'over').style.color, 'var(--bad)');   // штриховка за меткой лимита — красная
+  assert.equal(one(row, 'over').style.color, 'var(--over)');   // штриховка за меткой лимита — красная
   assert.ok(one(row, 'limit-mark'));
   assert.equal(said(row), 'красота: 9 000 из 5 000, сверх на 4 000');
   assert.doesNotMatch(shown(row), /\+/);
@@ -87,7 +87,7 @@ test('«Бюджет»: регулярная сверх нормы — как н
   assert.equal(shown(one(edu, 'over-word')), 'сверх 1 362');
   assert.equal(shown(edu), 'образование 15 684 из 14 322 сверх 1 362 · в «Потрачено» идёт только то, что сверх нормы');
   assert.ok(!classesOf(one(edu, 'row')).includes('bad'));
-  assert.equal(one(edu, 'over').style.color, 'var(--bad)');
+  assert.equal(one(edu, 'over').style.color, 'var(--over)');
   assert.equal(said(edu), 'образование: 15 684 из 14 322, сверх на 1 362, в «Потрачено» идёт только то, что сверх нормы');
   assert.equal(all(edu, 'over-word').length, 1);
   assert.equal(all(edu, 'badge').length, 0);
@@ -109,14 +109,14 @@ const ANGELINA = (({ available, ...rest }) => rest)(NOV);
 
 test('«Здоровье»: над лимитами — итог: сколько сверх и на сколько, что покрыл резерв и что не покрыто, траты сверх своей нормы', () => {
   for (const h of [NOV, ANGELINA]) {
-    assert.deepEqual(lines(view(h).overview), ['5 лимитов из 13 — вместе сверх 93 163.',
+    assert.deepEqual(lines(view(h).overview), ['5 лимитов из 13 — вместе сверх 93 163; резерв кончился.',
       'Резерв покрыл 51 892 и кончился. Не покрыто 41 271 — на столько меньше осталось другим лимитам.',
       'Ещё 3 траты выше своей нормы — вместе сверх 4 914.']);
   }
   // резерв покрыл весь перерасход — так и сказано, без тревоги
   const calm = { ...HEALTH, regulars: [], limits: [L('питомцы', 6000, 4000, 'covered'), L('продукты', 1000, 9000, 'ok'),
     L('резерв', 2500, 30000, 'ok', { eaten: 2000 })] };
-  assert.deepEqual(lines(view(calm).overview), ['1 лимит из 3 — сверх 2 000.', 'Резерв покрыл всё — другие лимиты не задеты.']);
+  assert.deepEqual(lines(view(calm).overview), ['1 лимит из 3 — сверх 2 000, резерв покрыл всё.']);
   // только регулярные — без строки о лимитах; ничего сверх — итога нет
   const reg = { ...HEALTH, limits: [L('продукты', 1000, 9000, 'ok')], regulars: [REG('банк', 2941, 2535)] };
   assert.deepEqual(lines(view(reg).overview), ['1 трата выше своей нормы — сверх 406.']);
@@ -125,17 +125,17 @@ test('«Здоровье»: над лимитами — итог: сколько
   assert.deepEqual(lines(view({ ...HEALTH, regulars: [] }).overview), ['2 лимита из 3 — вместе сверх 6 000.']);
 });
 
-test('«Здоровье»: итог — абзацами над строками лимитов, обычным текстом (не только цветом); легенды нет', async () => {
+test('«Здоровье»: итог — строкой-выводом над строками лимитов и «Подробнее», обычным текстом (не только цветом); легенды нет', async () => {
   const { limitsSummary } = await import('../js/limitrow.js');
   const box = limitsSummary(view(NOV).overview);
   assert.ok(box.classes.includes('limits-sum'));
-  assert.deepEqual(box.kids.map((p) => p.tag), ['p', 'p', 'p']);
+  assert.deepEqual(box.kids.filter(Boolean).map((p) => p.tag), ['p', 'details']);
   assert.ok(!box.classes.includes('bad') && !box.classes.includes('muted'));
   assert.equal(limitsSummary([]), null);
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../js/summary.js', import.meta.url), 'utf8');
   const at = (s) => src.indexOf(s);
-  assert.ok(at('limitsSummary(v.overview)') > at("term('Лимиты', 'limits')") && at('limitsSummary(v.overview)') < at('limits-list'));
+  assert.ok(at('limitsSummary(v.overview') > at("'Лимиты'") && at('limitsSummary(v.overview') < at('limits-list'));
   assert.ok(!src.includes('limitLegend'));
 });
 
@@ -145,7 +145,8 @@ test('строка резерва — короткий вывод; из чего
   assert.equal(flat(res.detail), 'Свои траты резерва 10 994 и перерасход других лимитов 51 892 — вместе 62 886. '
     + 'Весь перерасход других — 93 163: «красота», «транспорт», «питомцы», «здоровье», «дом и хозяйство».');
   const [, reserve] = view(NOV).overview;
-  assert.match(reserve.find((p) => p.over).text, /^Не\u00a0покрыто\u00a041\u00a0271$/);   // 320 px: «Не» не остаётся в конце строки
+  assert.match(reserve.join(''), / Не\u00a0покрыто\u00a041\u00a0271 — /);   // 320 px: «Не» не остаётся в конце строки
+  assert.ok(reserve.every((p) => typeof p === 'string'), 'этап V: «Не покрыто N» — обычным текстом, не цветом');
   // сервер сказал «кончился», а округлённые суммы сошлись — непокрытого нуля не пишем
   const even = { ...HEALTH, regulars: [], limits: [L('питомцы', 6000, 4000, 'over'), L('резерв', 2500, 2500, 'fast', { eaten: 2000 })] };
   assert.deepEqual(lines(view(even).overview).slice(1), ['Резерв покрыл 2 000 и кончился.']);
@@ -238,10 +239,10 @@ test('«Обмен валюты»: день — «выигрыш +3 888» зел
   assert.deepEqual(dayHeads(bank), [['25 ноября, ср 1 580', '']]);
 });
 
-test('«Обмен валюты»: месяц с потерей — «−36» и «потеря на обмене»; потеря больше нормы — «сверх 112» красным', () => {
+test('«Обмен валюты»: месяц с потерей — «−36» и «потеря на обмене»; потеря больше нормы — «сверх 112» словом предупреждения', () => {
   const loss = regularScreen('обмен валюты', fxHealth(36), [{ date: '2026-11-14', sum: 36, ops: [] }], 36);
   assert.deepEqual(head(loss), ['−36', 'big-num', 'потеря на обмене', 'warn']);
   assert.ok(one(all(loss, 'card')[0], 'bar'), 'полоса — сколько нормы на потери ушло');
   const over = regularScreen('обмен валюты', fxHealth(700), [{ date: '2026-11-14', sum: 700, ops: [] }], 700);
-  assert.deepEqual(head(over), ['−700', 'big-num bad', 'потеря на обмене, сверх 112', 'muted bad']);
+  assert.deepEqual(head(over), ['−700', 'big-num', 'потеря на обмене, сверх 112', 'over-word']);   // этап V: число — без красного
 });

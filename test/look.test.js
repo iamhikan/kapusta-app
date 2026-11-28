@@ -12,9 +12,9 @@ import { planCard } from '../js/more.js';
 import { readFileSync } from 'node:fs';
 
 const OVER = { name: 'транспорт', spent: '24 900', limit: '5 800', over: 'сверх 19 100', fill: 5800 / 24900, limitAt: 5800 / 24900,
-  color: 'var(--bar-orange)', state: 'сверх лимита, покрыто резервом', hint: 'покрыто резервом', covered: true };
+  color: 'var(--muted)', state: 'сверх лимита, покрыто резервом', hint: 'покрыто резервом', covered: true };
 const UNDER = { name: 'путешествия', spent: '15 400', limit: '17 600', over: '', fill: 0.875, limitAt: null,
-  color: 'var(--bar-yellow)', state: 'выше плана' };
+  color: 'var(--bar-used)', state: 'выше плана' };
 
 test('правка 1: строка сверх лимита — сплошная часть до метки лимита, дальше штриховка того же цвета; черты плана нет', () => {
   const row = limitRow(OVER, { plan: 0.43, open() {} });
@@ -22,7 +22,7 @@ test('правка 1: строка сверх лимита — сплошная 
   // редизайн U1: до метки — «лимит израсходован» нейтральным цветом, тревога — только штриховка за меткой
   assert.equal(one(row, 'fill').style.background, 'var(--bar-used)');
   assert.equal(one(row, 'over').style.left, '23.3%');
-  assert.equal(one(row, 'over').style.color, 'var(--bar-orange)');
+  assert.equal(one(row, 'over').style.color, 'var(--muted)');
   assert.equal(one(row, 'limit-mark').style.left, '23.3%');
   assert.equal(one(row, 'plan-mark'), null);
 });
@@ -173,14 +173,46 @@ test('U3: итог «Категорий» — вывод словами («на 
   assert.equal(one(one(el, 'cmp'), 'term').getAttribute('data-help'), 'compare');
 });
 
-test('U3: шапка колонки «к 1–28.10» — слово со справкой «compare»; месяцы — легенда штриховки словами', () => {
+test('этап V: шапка колонки «к 1–28.10» — подпись, не ссылка (справка «compare» — у вывода над полосой); месяцы — легенда штриховки словами', () => {
   const entry = { kind: 'cats', period: { kind: 'month', from: '2026-11-01', to: '2026-11-30' }, cat: null, title: '',
     scope: 'all', bars: null, data: { from: '2026-11-01', to: '2026-11-30', end: '2026-11-26', scope: 'all', cat: null,
       total: 10000, prev: { from: '2026-10-01', to: '2026-10-26', total: 9000 },
       cats: [{ key: 'Expenses:Family:Rent', name: 'жильё', rsd: 10000, share: 1, limit: null, prev: 9000 }] } };
   const screen = catsScreen(entry, { ...NAV, today: () => '2026-11-26' });
   const head = one(screen, 'cat-head');
-  assert.equal(one(head, 'term').getAttribute('data-help'), 'compare');
+  assert.equal(one(head, 'term'), null);
+  assert.equal(seen(one(head, 'cat-delta')), 'к 1–26.10');
   const chart = barsChart({ bars: [], norm: null, note: 'все траты, тыс. RSD', aria: '', legend: 'Штриховка — месяц ещё идёт, данные по 26.11.' });
   assert.equal(seen(one(chart, 'chart-legend')), 'Штриховка — месяц ещё идёт, данные по 26.11.');
+});
+
+// ——— этап V: одна полоса и одна справка на экране «Категорий» ———
+
+const catsEntry = (data, cat = null) => ({ kind: 'cats', period: { kind: 'month', from: '2026-11-01', to: '2026-11-30' }, cat,
+  title: cat ? 'транспорт' : '', scope: 'all', bars: null, data: { from: '2026-11-01', to: '2026-11-30', end: '2026-11-26',
+    scope: 'all', cat, total: 10000, prev: { from: '2026-10-01', to: '2026-10-26', total: 9000 }, ...data } });
+
+test('этап V: «в лимите» — термином только в первой строке; дальше — обычным текстом', () => {
+  const group = (key, name, limit) => ({ key, name, rsd: 3000, share: 0.3, prev: 2000,
+    limit: { name: limit, own: false, limit: 5000, spent: 6000 } });
+  const screen = catsScreen(catsEntry({ cats: [group('Expenses:Family:Restaurants', 'рестораны', 'еда вне дома'),
+    group('Expenses:Family:Delivery', 'доставка', 'еда вне дома'), group('Expenses:Family:Pharmacy', 'аптека', 'здоровье')] }),
+  { ...NAV, today: () => '2026-11-26' });
+  const ofs = all(screen, 'cat-of');
+  assert.equal(ofs.length, 3);
+  assert.deepEqual(ofs.map((o) => all(o, 'term').length), [1, 0, 0]);
+  assert.deepEqual(ofs.map((o) => seen(o).replace(/\s+/g, ' ')), ['в лимите «еда вне дома» · сверх 1 000',
+    'в лимите «еда вне дома» · сверх 1 000', 'в лимите «здоровье» · сверх 1 000']);
+});
+
+test('этап V: экран категории со своим лимитом сверх — число без красного, «сверх N» словом, полоса с меткой и штриховкой', () => {
+  const screen = catsScreen(catsEntry({ name: 'транспорт', total: 6000, limit: { name: 'транспорт', own: true, limit: 2000, spent: 6000 },
+    cats: [{ key: 'Expenses:Family:Transport:Taxi', name: 'такси', rsd: 6000, share: 1, prev: 1000, exact: true }], top: [] },
+  'Expenses:Family:Transport'), { ...NAV, today: () => '2026-11-26' });
+  const head = all(screen, 'card')[0];
+  assert.deepEqual(one(head, 'big-num').classes, ['big-num']);
+  assert.equal(seen(one(head, 'over-word')).replace(/\s+/g, ' '), 'сверх лимита 4 000');
+  assert.equal(one(head, 'limit-mark').style.left, '33.3%');
+  assert.equal(one(head, 'over').style.color, 'var(--over)');
+  assert.equal(one(head, 'fill').style.background, 'var(--bar-used)');
 });

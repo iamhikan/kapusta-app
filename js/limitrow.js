@@ -15,16 +15,17 @@ export function term(text, topic, key = topic) {
 }
 
 // фраза из частей: строка — как есть; { text, help } — термин; { text, over } — перерасход словом (чернила
-// предупреждения; calm — покрыто резервом); { text, tone } — слово цвета статуса (зона месяца); tail — знак вплотную
-// после части («:», «.») — внутри неё: кнопка термина — своя коробка (inline-block), и при крупном тексте знак после
-// неё уходил в начало строки
+// предупреждения; calm — покрыто резервом); { text, tone } — слово зоны месяца: перед ним точка цвета зоны (этап V:
+// зона — одним знаком, слово — цветом текста); tail — знак вплотную после части («:», «.») — внутри неё: кнопка
+// термина — своя коробка (inline-block), и при крупном тексте знак после неё уходил в начало строки
 export function words(parts) {
-  return parts.map((p) => {
+  return parts.flatMap((p) => {
     if (typeof p === 'string') return p;
     const text = p.text + (p.tail || '');
     const inner = p.help ? term(text, p.help, p.key) : text;
     if (p.over) return h('span', { class: `over-word${p.calm ? ' calm' : ''}` }, inner);
-    return p.tone != null ? h('span', { class: `zone-word ${p.tone}`.trim() }, inner) : inner;
+    if (p.tone == null) return inner;
+    return [h('span', { class: `zone-dot ${p.tone || 'muted'}`, 'aria-hidden': 'true' }), h('span', { class: 'zone-word' }, inner)];
   });
 }
 
@@ -51,10 +52,15 @@ export function limitBar(l, plan = null) {
   return meter({ fill: l.fill, limitAt: l.limitAt, plan: l.limitAt == null ? plan : null, color: l.color || 'var(--bar-green)' });
 }
 
-// итог над лимитами «Здоровья»: строки-фразы (сколько сверх, что с резервом, траты сверх своей нормы); нечего сказать — null
-export function limitsSummary(lines) {
+// итог над лимитами «Здоровья» (этап V): первая строка — вывод, остальные — под «Подробнее» (свёрнуто; open и toggle —
+// чтобы раскрытое пережило перерисовку экрана); нечего сказать — null
+export function limitsSummary(lines, { open = false, toggle = null } = {}) {
   if (!lines || !lines.length) return null;
-  return h('div', { class: 'limits-sum' }, ...lines.map((parts) => h('p', {}, ...words(parts))));
+  const [first, ...rest] = lines;
+  return h('div', { class: 'limits-sum' }, h('p', { class: 'limits-line' }, ...words(first)),
+    rest.length ? h('details', { class: 'sum-more', open, on: { toggle: (e) => { if (toggle) toggle(!!e.target.open); } } },
+      h('summary', { 'data-focus': 'sum-more' }, h('span', {}, 'Подробнее'), icon(ICONS.down, 16)),
+      ...rest.map((parts) => h('p', {}, ...words(parts)))) : null);
 }
 
 // l — строка view().limits или скрытого лимита; plan — доля месяца для черты (null — без черты); open — по тапу

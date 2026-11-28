@@ -13,12 +13,12 @@ const FOR_MONTH = ['январь', 'февраль', 'март', 'апрель',
 const ZONE = { ok: 'good', fast: 'fast', savings: 'warn', over: 'bad', none: 'muted' };
 // решение 50: «тратим быстрее плана» шлёт сервер; прежний сервер (и снимок до p14a) — «быстрее плана»
 const OLD_WORD = { 'быстрее плана': 'тратим быстрее плана' };
-// решение 63: перерасход, который покрыл резерв, — оранжевым. Легенды цветов больше нет (редизайн U1): полоски
-// объясняют себя (штриховка за меткой — сверх лимита), смысл цветов — в справке «Лимиты»
-const COVERED = 'var(--bar-orange)';
-// решение 82 (Б6, М5): цвет полоски и слово диктору — по state лимита, точке градусника в чате (gauge.state): свои
-// пороги и своё «покрыто резервом» страница больше не считает. Итог месяца: в плане — «в лимите»
-const COLOR = { ok: 'var(--bar-green)', fast: 'var(--bar-yellow)', over: 'var(--bad)', covered: COVERED };
+// этап V (одна полоса на всех экранах): в лимите — одна нейтральная заливка (--bar-used), «выше плана» видно по черте
+// плана и слышно словами диктора; сверх — штриховка за меткой лимита чернилами предупреждения (--over); перерасход,
+// который покрыл резерв (решение 63), — серой штриховкой: спокойно. Смысл — в справке «Лимиты».
+// решение 82 (Б6, М5): цвет и слово диктору — по state лимита, точке градусника в чате (gauge.state): свои пороги и
+// своё «покрыто резервом» страница не считает. Итог месяца: в плане — «в лимите»
+const COLOR = { ok: 'var(--bar-used)', fast: 'var(--bar-used)', over: 'var(--over)', covered: 'var(--muted)' };
 const SAY = { ok: 'в плане', fast: 'выше плана', over: 'сверх лимита', covered: 'сверх лимита, покрыто резервом' };
 export const TOP = 6;   // лимитов сразу; остальные — по «Все N»
 // группы остатков (решение 48), порядок показа; прежний сервер без group — одна группа без заголовка
@@ -102,27 +102,30 @@ function reserveDetail(r) {
   return r.short ? `${head} Весь перерасход других — ${fmt(shortOf(r).all)}: ${quoted(r.hit)}.` : `${head} Покрыл ${quoted(r.hit)}.`;
 }
 
-// редизайн U1 (ревью p48a, находка 2: тревога без вывода): итог над лимитами — фразами. Сколько лимитов сверх и на
-// сколько вместе; что сделал резерв и что осталось непокрытым — и чем это обернулось; траты сверх своей нормы
-// (регулярные, коммуналка). Перерасход — словом «сверх N»: всё покрыто резервом — спокойным цветом. Ничего сверх — []
+// редизайн U1 (ревью p48a, находка 2: тревога без вывода): итог над лимитами — фразами. Этап V (минимализм: было
+// четыре предложения красным и синим): первая строка — вывод: сколько лимитов сверх и на сколько вместе и что с
+// резервом — покрыл всё или кончился; остальные — подробности под «Подробнее»: что резерв покрыл и что не покрыто,
+// траты сверх своей нормы (регулярные, коммуналка). Цвет — только у слова «сверх N» (всё покрыто резервом — спокойно);
+// «Не покрыто N» — обычным текстом. Термины — только в строке-выводе. Ничего сверх — []
 function overview(h, rv, regs) {
   const hot = h.limits.filter((l) => l.state === 'over' || l.state === 'covered');
   const sum = (rows) => fmt(rows.reduce((s, l) => s + l.over, 0));
-  const calm = !!rv && !rv.short;
+  const reserve = { text: 'резерв', help: 'reserve' };
   const lines = [];
   if (hot.length) {
+    const tail = !rv ? ['.'] : rv.short ? ['; ', reserve, ' кончился.'] : [', ', reserve, ' покрыл всё.'];
     lines.push([`${count(hot.length, ['лимит', 'лимита', 'лимитов'])} из ${h.limits.length} — ${hot.length > 1 ? 'вместе ' : ''}`,
-      over(`сверх ${sum(hot)}`, { help: 'over', calm }), '.']);
+      over(`сверх\u00a0${sum(hot)}`, { help: 'over', calm: !!rv && !rv.short }), ...tail]);
   }
-  if (rv && !rv.short) lines.push([{ text: 'Резерв', help: 'reserve' }, ' покрыл всё — другие лимиты не задеты.']);
   if (rv && rv.short) {
     const { left } = shortOf(rv);
-    lines.push([{ text: 'Резерв', help: 'reserve' }, ` покрыл ${fmt(rv.res.eaten)} и кончился.`,
-      ...(left > 0 ? [' ', over(`Не покрыто ${fmt(left)}`), ' — на столько меньше осталось другим лимитам.'] : [])]);
+    lines.push([`Резерв покрыл ${fmt(rv.res.eaten)} и кончился.`,
+      ...(left > 0 ? [` Не\u00a0покрыто\u00a0${fmt(left)} — на столько меньше осталось другим лимитам.`] : [])]);
   }
   if (regs.length) {
+    // без лимитов сверх эта строка — вывод: «сверх» в ней — термин справки
     lines.push([`${hot.length ? 'Ещё ' : ''}${count(regs.length, ['трата', 'траты', 'трат'])} выше своей нормы — `
-      + `${regs.length > 1 ? 'вместе ' : ''}`, over(`сверх ${sum(regs)}`), '.']);
+      + `${regs.length > 1 ? 'вместе ' : ''}`, over(`сверх\u00a0${sum(regs)}`, hot.length ? {} : { help: 'over' }), '.']);
   }
   return lines;
 }
@@ -154,17 +157,16 @@ function scaleOf(h) {
   return { pct, plan: h.closed ? '' : fmt(h.plan_today), aria: `${pct} нормы` };
 }
 
-// полоса нормы: в норме — доля нормы и черта плана; сверх — шкала до потраченного: метка нормы, за ней штриховка
-// цвета зоны (одна кодировка перерасхода на всех экранах); черта плана — на той же шкале
-function barOf(h, tone) {
-  const color = BAR[tone] || BAR.good;
-  if (!(h.norm > 0)) return { fill: 1, limitAt: null, plan: null, color };
+// полоса нормы — как полоса лимита (этап V): в норме — нейтральная доля нормы и черта плана; сверх — шкала до
+// потраченного: метка нормы, за ней штриховка чернилами предупреждения; черта плана — на той же шкале. Зона месяца —
+// не цветом полосы, а точкой у вывода. Нормы нет (0 или меньше) — всё потраченное сверх: штриховка от начала
+function barOf(h) {
+  const over = 'var(--over)';
+  if (!(h.norm > 0)) return h.spent > 0 ? { fill: 0, limitAt: 0, plan: null, color: over } : { fill: 0, limitAt: null, plan: null, color: 'var(--bar-used)' };
   const plan = (scale) => (h.closed || h.plan_today == null ? null : Math.min(1, h.plan_today / scale));
-  if (h.spent > h.norm) return { fill: h.norm / h.spent, limitAt: h.norm / h.spent, plan: plan(h.spent), color };
-  return { fill: Math.max(0, h.spent / h.norm), limitAt: null, plan: plan(h.norm), color };
+  if (h.spent > h.norm) return { fill: h.norm / h.spent, limitAt: h.norm / h.spent, plan: plan(h.spent), color: over };
+  return { fill: Math.max(0, h.spent / h.norm), limitAt: null, plan: plan(h.norm), color: 'var(--bar-used)' };
 }
-const BAR = { good: 'var(--bar-green)', fast: 'var(--bar-yellow)', warn: 'var(--bar-orange)', bad: 'var(--bad)',
-  muted: 'var(--muted)' };
 
 // редизайн U1 (ревью p48a: «вывода словами нет»): первая строка сводки — одна фраза. Слово зоны сервера — термином
 // справки и цветом статуса; дальше — что из этого следует: сколько можно в день или на сколько сверх нормы
@@ -251,7 +253,7 @@ export function view(h) {
     // решение 26: крупно — потрачено, без цвета (грамматика U1: трата — нейтрально); норма — в «из нормы N»
     big: { label: 'Потрачено', value: fmt(h.spent), norm: rated ? fmt(h.norm) : '' },
     // нормы нет — нет и полосы, доли нормы, плана на сегодня и фактов нормы (решение 81)
-    bar: rated ? barOf(h, zone.tone) : null,
+    bar: rated ? barOf(h) : null,
     scale: rated ? scaleOf(h) : null,
     facts: rated ? factsOf(h, rv) : [],
     // R-21 (ревью 26.11): почему нормы нет или она ≤ 0 — на самом «Здоровье», не только в «Бюджете»

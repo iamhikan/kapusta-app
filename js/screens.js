@@ -12,6 +12,7 @@ import { body as jobBody, category, job, path as jobPath, picker, result } from 
 import { itemPrice } from './shop.js';
 import { FX, gaugeOf } from './regular.js';
 import { helpButton, term } from './help.js';
+import { limitBar } from './limitrow.js';
 
 // фаза 15: ключи фокуса (js/a11y.js). Заголовок открытого экрана и лист принимают фокус скриптом; стрелка «вперёд»
 // неактивна у текущего месяца — фокус на «назад»
@@ -256,10 +257,11 @@ function head(entry, nav) {
     h('div', { class: 'month' }, arrow(-1, `Прошлый ${word}`, ICONS.left),
       h('div', { class: 'month-title' }, h('h1', TITLE, v.title), h('p', { class: 'muted small' }, v.period)),
       arrow(1, `Следующий ${word}`, ICONS.right, ctx.period ? canNext(ctx.period, today) : entry.month < today.slice(0, 7))),
-    h('div', { class: 'big' }, h('span', { class: `big-num ${v.tone}` }, v.sum),
-      h('span', { class: v.noteTone || `muted ${v.tone === 'bad' ? 'bad' : ''}` }, v.note || 'RSD')),
-    v.fill == null ? null : h('span', { class: 'bar thin' },
-      h('span', { class: `fill ${v.tone}`, style: { width: `${(v.fill * 100).toFixed(1)}%` } })),
+    // этап V: число траты — без красного («+N» выигрыша — зелёным); «сверх N» — словом в чернилах предупреждения;
+    // полоса — как у строки лимита
+    h('div', { class: 'big' }, h('span', { class: v.tone === 'good' ? 'big-num good' : 'big-num' }, v.sum),
+      h('span', { class: v.noteTone || (v.tone === 'bad' ? 'over-word' : 'muted') }, v.note || 'RSD')),
+    v.bar ? limitBar(v.bar) : null,
     // на чём сумма в норме (регулярная) — второй строкой вплотную к подписи
     h('div', { class: 'stack-0' }, h('div', { class: 'muted small head-sub' }, v.sub),
       v.basis ? h('div', { class: 'muted small basis' }, v.basis) : null,

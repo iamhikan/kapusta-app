@@ -42,7 +42,7 @@ test('перебор регулярной — строкой в списке л�
   assert.equal(seen(one(one(row, 'limit-name'), 'ellipsis')), 'связь');
   assert.equal(flat(shown(one(row, 'over-word'))), 'сверх 2 019');
   assert.equal(flat(heard(row)), 'связь: 3 019 из 1 000, сверх на 2 019, в «Потрачено» идёт только то, что сверх нормы');   // R-9; число — на плашке (повтор 2 ревью)
-  assert.equal(one(row, 'over').style.color, 'var(--bad)');   // сверх — штриховка за меткой; до метки — «израсходовано»
+  assert.equal(one(row, 'over').style.color, 'var(--over)');   // сверх — штриховка за меткой; до метки — «израсходовано»
   const sport = limitRow(v.limits[3], { plan: v.plan, open() {} });
   assert.equal(flat(heard(sport)), 'спортпит: 9 000 из 8 000, сверх на 1 000, в «Потрачено» идёт только то, что сверх нормы');
 });
@@ -178,6 +178,9 @@ const header = (tree) => {
   const card = all(tree, 'card')[0];
   return { sum: flat(seen(one(card, 'big-num'))), note: flat(seen(one(card, 'big').kids[1])),
     tone: one(card, 'big-num').getAttribute('class'), fill: one(card, 'fill').style.width,
+    // этап V: шапка — та же полоса, что у лимита: сверх — метка лимита и штриховка; «сверх N» — словом, не красным числом
+    ...(one(card, 'limit-mark') ? { mark: one(card, 'limit-mark').style.left, hatch: one(card, 'over').style.color,
+      word: one(card, 'big').kids[1].classes.includes('over-word') } : {}),
     sub: flat(seen(one(card, 'head-sub'))), basis: flat(seen(one(card, 'basis') || '')) };
 };
 
@@ -197,7 +200,7 @@ test('E10: строка регулярной в «Бюджете» ведёт н
   assert.deepEqual([entry.ctx.title, entry.ctx.params, entry.ctx.limitWord], ['Связь', { regular: 'связь' }, 'В норме']);
   assert.equal(nav.asked.at(-1), `/api/tx?from=2026-11-01&to=2026-11-20&regular=${encodeURIComponent('связь')}`);
   // E13: числа — envelopes «Здоровья», второй строкой — на чём сумма (basis)
-  assert.deepEqual(header(opsScreen(entry, nav)), { sum: '3 068', note: 'из 4 272', tone: 'big-num ', fill: '71.8%',
+  assert.deepEqual(header(opsScreen(entry, nav)), { sum: '3 068', note: 'из 4 272', tone: 'big-num', fill: '71.8%',
     sub: 'В норме 4 272 · 2 записи · 1–20 ноября', basis: 'сумма в норме — обычно за месяц' });
 });
 
@@ -212,12 +215,12 @@ test('E10, E13: сервер до E14 — нажимаются регулярн�
   assert.match(flat(seen(screen)), /ПР коммуналка/);
 });
 
-test('E10: коммуналка — против доли семьи, перебор — красным', async () => {
+test('E10: коммуналка — против доли семьи, перебор — словом «сверх» и штриховкой за меткой (этап V: число без красного)', async () => {
   const nav = navOf({ health: { '2026-11': await served(NOV) },
     budget: { '2026-11': await served(budgetOf('2026-11', NOV_REG, ALEKSEY)) },
     tx: { 'коммуналка 2026-11': { total: 13491, count: 2 } } });
   const h = header(opsScreen(await openFromBudget(nav, '2026-11', 'коммуналка'), nav));
-  assert.deepEqual(h, { sum: '13 491', note: 'сверх 1 446', tone: 'big-num bad', fill: '100.0%',
+  assert.deepEqual(h, { sum: '13 491', note: 'сверх 1 446', tone: 'big-num', fill: '89.3%', mark: '89.3%', hatch: 'var(--over)', word: true,
     sub: 'В норме 12 045 · 2 записи · 1–20 ноября', basis: 'сумма в норме — доля семьи, среднее с 05.2026' });
 });
 
@@ -226,7 +229,7 @@ test('E10: спортпит — сумма в норме и конверт (на
     budget: { '2026-10': await served(budgetOf('2026-10', [row('спортпит', 2433, '(в ср. за 3 мес.)')])) },
     tx: { 'спортпит 2026-10': { total: 16232, count: 1 } } });
   const h = header(opsScreen(await openFromBudget(nav, '2026-10', 'спортпит'), nav));
-  assert.deepEqual(h, { sum: '16 232', note: 'сверх 6 499', tone: 'big-num bad', fill: '100.0%',
+  assert.deepEqual(h, { sum: '16 232', note: 'сверх 6 499', tone: 'big-num', fill: '60.0%', mark: '60.0%', hatch: 'var(--over)', word: true,
     sub: 'В норме 2 433 + конверт 7 300 · 1 запись · 1–31 октября', basis: 'сумма в норме — среднее за 3 мес.' });
   // та же шапка — у строки перебора на «Здоровье» (решение 86): её тап — те же «Операции»
   const over = view(await served(OCT)).limits.find((l) => l.name === 'спортпит');
@@ -246,10 +249,10 @@ test('E13: envelopes — конверт виден и без перебора, �
   const screen = moreScreen({ kind: 'budget', month: '2026-09', data: nav.budget('2026-09') }, nav);
   assert.deepEqual(keys(screen).filter((k) => k.startsWith('regular:')), ['regular:коммуналка', 'regular:спортпит']);
   assert.deepEqual(header(opsScreen(await openFromBudget(nav, '2026-09', 'спортпит'), nav)), { sum: '3 000',
-    note: 'из 9 733', tone: 'big-num ', fill: '30.8%', sub: 'В норме 2 433 + конверт 7 300 · 1 запись · 1–30 сентября',
+    note: 'из 9 733', tone: 'big-num', fill: '30.8%', sub: 'В норме 2 433 + конверт 7 300 · 1 запись · 1–30 сентября',
     basis: 'сумма в норме — среднее за 3 мес.' });
   assert.deepEqual(header(opsScreen(await openFromBudget(nav, '2026-09', 'коммуналка'), nav)), { sum: '9 000',
-    note: 'из 9 922', tone: 'big-num ', fill: '90.7%', sub: 'В норме 9 922 · 1 запись · 1–30 сентября',
+    note: 'из 9 922', tone: 'big-num', fill: '90.7%', sub: 'В норме 9 922 · 1 запись · 1–30 сентября',
     basis: 'сумма в норме — доля семьи, среднее с 05.2026' });
 });
 
@@ -259,7 +262,7 @@ test('E10: ответ без envelopes, конверт неизвестен — 
     budget: { '2026-09': await served(budgetOf('2026-09', [row('спортпит', 2433, '(в ср. за 3 мес.)')])) },
     tx: { 'спортпит 2026-09': { total: 3000, count: 1 } } });
   const h = header(opsScreen(await openFromBudget(nav, '2026-09', 'спортпит'), nav));
-  assert.deepEqual(h, { sum: '3 000', note: 'в пределах конверта', tone: 'big-num ', fill: '100.0%',
+  assert.deepEqual(h, { sum: '3 000', note: 'в пределах конверта', tone: 'big-num', fill: '100.0%',
     sub: 'В норме 2 433 · 1 запись · 1–30 сентября', basis: '' });
 });
 
@@ -275,7 +278,7 @@ test('E10, E13: прошлый месяц стрелкой — градусни�
   await new Promise((r) => setTimeout(r, 0));
   assert.ok(nav.asked.includes('/api/health?month=2026-10&envelopes=1'), nav.asked.join(' '));
   assert.ok(!nav.asked.includes('/api/budget?month=2026-10'), nav.asked.join(' '));   // строка «Бюджета» не нужна
-  assert.deepEqual(header(opsScreen(entry, nav)), { sum: '4 272', note: 'из 5 734', tone: 'big-num ', fill: '74.5%',
+  assert.deepEqual(header(opsScreen(entry, nav)), { sum: '4 272', note: 'из 5 734', tone: 'big-num', fill: '74.5%',
     sub: 'В норме 5 734 · 3 записи · 1–31 октября', basis: 'сумма в норме — обычно за месяц' });
   assert.ok(drawn > 0);
 });
@@ -289,7 +292,7 @@ test('E10: прошлый месяц стрелкой, «Здоровье» бе
   press(opsScreen(entry, nav), 'month:prev');
   await new Promise((r) => setTimeout(r, 0));
   assert.ok(nav.asked.includes('/api/budget?month=2026-10'), nav.asked.join(' '));
-  assert.deepEqual(header(opsScreen(entry, nav)), { sum: '4 272', note: 'из 5 734', tone: 'big-num ', fill: '74.5%',
+  assert.deepEqual(header(opsScreen(entry, nav)), { sum: '4 272', note: 'из 5 734', tone: 'big-num', fill: '74.5%',
     sub: 'В норме 5 734 · 3 записи · 1–31 октября', basis: '' });
 });
 
@@ -357,7 +360,9 @@ test('E14: жильё — платёж против суммы по догово
     tx: { 'жильё 2026-11': { total: 76460, count: 1 } } });
   const entry = await openFromBudget(nav, '2026-11', 'жильё');
   assert.deepEqual([entry.ctx.title, entry.ctx.params], ['Жильё', { regular: 'жильё' }]);
-  assert.deepEqual(header(opsScreen(entry, nav)), { sum: '76 460', note: 'сверх 70', tone: 'big-num ', fill: '100.0%',
+  // курс дня оплаты — в «Потрачено» не идёт: штриховка серая, слово — без цвета предупреждения
+  assert.deepEqual(header(opsScreen(entry, nav)), { sum: '76 460', note: 'сверх 70', tone: 'big-num', fill: '99.9%', mark: '99.9%',
+    hatch: 'var(--muted)', word: false,
     sub: 'В норме 76 390 · 1 запись · 1–20 ноября', basis: 'сумма в норме — по договору 650 €' });
 });
 
@@ -368,7 +373,7 @@ test('E14: кредит РФ — весь платёж месяца против
   const entry = await openFromBudget(nav, '2026-11', 'кредит РФ');
   // пробел в имени — «+», как у URLSearchParams; fin (parse_qsl) читает его пробелом
   assert.equal(nav.asked.at(-1), `/api/tx?from=2026-11-01&to=2026-11-20&${new URLSearchParams({ regular: 'кредит РФ' })}`);
-  assert.deepEqual(header(opsScreen(entry, nav)), { sum: '32 009', note: 'из 32 855', tone: 'big-num ', fill: '97.4%',
+  assert.deepEqual(header(opsScreen(entry, nav)), { sum: '32 009', note: 'из 32 855', tone: 'big-num', fill: '97.4%',
     sub: 'В норме 32 855 · 1 запись · 1–20 ноября', basis: 'сумма в норме — по графику 25 000 ₽' });
 });
 
@@ -432,7 +437,7 @@ test('R-12: до оплаты — «650 € ждёт оплаты», без по
   const nav = navOf({ health: { '2026-11': await served(none) },
     budget: { '2026-11': await served(budgetOf('2026-11', NOV_REG)) } });
   assert.deepEqual(dealHead(opsScreen(await openFromBudget(nav, '2026-11', 'жильё'), nav)), { sum: '650 €',
-    note: 'ждёт оплаты', noteClass: 'muted ', bar: false, sub: 'в норме 76 390 по курсу 1 ноября · 1–20 ноября',
+    note: 'ждёт оплаты', noteClass: 'muted', bar: false, sub: 'в норме 76 390 по курсу 1 ноября · 1–20 ноября',
     basis: 'сумма в норме — по договору 650 €', rate: '' });
   const screen = moreScreen({ kind: 'budget', month: '2026-11', data: nav.budget('2026-11') }, nav);
   const rent = all(screen, '<button').find((b) => b.getAttribute('data-focus') === 'regular:жильё');

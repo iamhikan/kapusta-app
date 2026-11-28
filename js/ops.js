@@ -303,6 +303,11 @@ export function headView(ctx, body) {
           : `из ${fmt(lim)}`), tone: bad ? 'bad' : back ? 'good' : '',
     ...(loss && !over ? { noteTone: 'warn' } : {}),
     fill: lim == null || back ? null : lim > 0 ? Math.max(0, Math.min(1, body.total / lim)) : 1,
+    // этап V: полоса — как у строки лимита: сверх — метка лимита и штриховка (договорный платёж — серой: в «Потрачено»
+    // не идёт); в лимите — нейтральная заливка
+    bar: lim == null || back ? null : over ? { fill: Math.max(0, lim) / body.total, limitAt: Math.max(0, lim) / body.total,
+      color: bad ? 'var(--over)' : 'var(--muted)' }
+      : { fill: lim > 0 ? Math.max(0, Math.min(1, body.total / lim)) : 1, limitAt: null, color: 'var(--bar-used)' },
     sub: [spent, lim == null ? '' : word, records(body.count), days].filter(Boolean).join(' · '),
     basis: lim != null && ctx.basis ? `сумма в норме — ${ctx.basis}` : '',
   };

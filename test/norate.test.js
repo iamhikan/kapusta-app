@@ -51,6 +51,7 @@ for (const [what, h] of [['итог месяца', NOV], ['месяц идёт',
     assert.equal(one(card, 'bar'), null, 'полосы нормы нет');
     assert.equal(one(card, 'facts'), null, 'чисел нормы под чертой нет');
     assert.doesNotMatch(one(card, 'zone-word').getAttribute('class'), /undefined/);
+    assert.ok(one(card, 'zone-dot').classes.includes('muted'), 'нормы нет — серая точка, как ⚪️ в чате');
     // лимитов и итога над ними нет; «Темп месяца» — итог или прогноз без нормы, кривой с чертой нормы нет
     assert.deepEqual([v.limits, v.top, v.overview, v.hidden, v.reserve], [[], [], [], null, '']);
     assert.equal(v.curve.chart, false);

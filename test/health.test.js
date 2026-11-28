@@ -97,13 +97,15 @@ test('лимиты: горячие сверху, «сверх N» словами
   assert.equal(pets.name, 'питомцы');
   assert.deepEqual(pets.ops, { limit: 'питомцы' });               // тап — операции лимита за месяц (решение 3)
   assert.equal(pets.over, 'сверх 2 000');
-  assert.equal(pets.color, 'var(--bar-orange)');                 // covered — решение 63: перерасход покрыл резерв
+  // этап V: цвет — только у штриховки за меткой лимита. Покрыто резервом — серая штриховка (спокойно, решение 63)
+  assert.equal(pets.color, 'var(--muted)');
   const bare = { ...NOW, limits: [{ ...NOW.limits[0], state: 'over' }] };
-  assert.equal(view(bare).limits[0].color, 'var(--bad)');        // over — резерв не покрыл: красная
+  assert.equal(view(bare).limits[0].color, 'var(--over)');       // over — резерв не покрыл: чернила предупреждения
   assert.equal(pets.fill, 4000 / 6000);                          // правка 1: сплошная часть — до лимита, дальше штриховка
   assert.equal(travel.over, '');
-  assert.equal(travel.color, 'var(--bar-yellow)');               // fast — выше плана на сегодня; у самого лимита — не оранжевая
-  assert.equal(food.color, 'var(--bar-green)');                  // ok — в плане
+  // этап V: в лимите полоса одна, нейтральная; «выше плана» видно по черте плана и слышно словами диктора
+  assert.equal(travel.color, 'var(--bar-used)');
+  assert.equal(food.color, 'var(--bar-used)');
   assert.deepEqual([food.spent, food.limit], ['5 000', '25 000']);
   assert.equal(v.limitsShown, 6);                                // остальные — по «Все 7»
   assert.equal(v.plan, 11 / 30);
@@ -177,7 +179,7 @@ test('прошлый месяц — итог: без плана на сегод�
   assert.equal(say(v.verdict), 'Сверх дохода: норма исчерпана, сверх 300 000.');
   assert.deepEqual(v.big, { label: 'Потрачено', value: sp('500 000'), norm: sp('200 000') });   // трата — без красного
   // шкала — до потраченного: метка нормы на 40 %, дальше штриховка
-  assert.deepEqual(v.bar, { fill: 0.4, limitAt: 0.4, plan: null, color: 'var(--bad)' });
+  assert.deepEqual(v.bar, { fill: 0.4, limitAt: 0.4, plan: null, color: 'var(--over)' });   // этап V: штриховка — чернила предупреждения
   assert.deepEqual(v.scale, { pct: '250 %', plan: '', aria: '250 % нормы' });
   assert.deepEqual(v.facts, [
     { label: 'Регулярные', value: sp('90 000') },                  // решение 44: «Вне лимитов» больше нет
@@ -223,7 +225,7 @@ test('резерв кончился — «свои 10 925 + перерасход
   assert.deepEqual([row.spent, row.limit], [sp('62 886'), sp('62 886')]);
   assert.equal(row.detail, v.reserve);
   assert.equal(say(v.overview[1]), 'Резерв покрыл 51 961 и кончился. Не покрыто 40 882 — на столько меньше осталось другим лимитам.');
-  assert.match(v.overview[1][3].text, /^Не\u00a0покрыто\u00a040/);   // стенд, 320 px: «Не» оставалось в конце строки
+  assert.match(v.overview[1][1], /^ Не\u00a0покрыто\u00a040/);   // стенд, 320 px: «Не» оставалось в конце строки
 });
 
 test('строка резерва открывает операции перерасхода других; шапка — чей перерасход и сколько покрыто (решение 51)', () => {
@@ -280,7 +282,9 @@ test('резерв не кончился — он покрыл весь пере
   const room = { ...NOW, limits: [NOW.limits[0], L('резерв', 3500, 30000, 'ok', { eaten: 3000 }),
     L('одежда', 13001, 12000, 'covered')] };
   assert.equal(view(room).reserve, sp('Свои траты резерва 500 и перерасход других лимитов 3 000 — вместе 3 500. Покрыл «питомцы», «одежда».'));
-  assert.equal(say(view(room).overview[1]), 'Резерв покрыл всё — другие лимиты не задеты.');
+  // этап V: что резерв покрыл всё — в строке-выводе, подробностей нет
+  assert.equal(say(view(room).overview[0]), '2 лимита из 3 — вместе сверх 3 001, резерв покрыл всё.');
+  assert.equal(view(room).overview.length, 1);
 });
 
 // решение 63 (critique 12.11, повтор, P1): покрытый резервом перерасход — спокойно; тревога — когда резерв кончился:
@@ -290,14 +294,14 @@ const SHORT = { ...NOW, limits: [{ ...NOW.limits[0], state: 'over' }, ...NOW.lim
 
 test('решение 63: перерасход, который покрыл резерв, — оранжевая полоска и «покрыто резервом»; резерв кончился — красная', () => {
   const pets = view(NOW).limits.find((l) => l.name === 'питомцы');
-  assert.deepEqual([pets.covered, pets.color, pets.hint, pets.over], [true, 'var(--bar-orange)', 'покрыто резервом', sp('сверх 2 000')]);
+  assert.deepEqual([pets.covered, pets.color, pets.hint, pets.over], [true, 'var(--muted)', 'покрыто резервом', sp('сверх 2 000')]);
   for (const l of view(SHORT).limits.filter((x) => x.over)) {
-    assert.deepEqual([l.covered, l.color, l.state, l.hint], [false, 'var(--bad)', 'сверх лимита', undefined], l.name);
+    assert.deepEqual([l.covered, l.color, l.state, l.hint], [false, 'var(--over)', 'сверх лимита', undefined], l.name);
   }
   assert.equal(view(SHORT).facts[1].label, 'Весь доход, осталось');       // Алексею — как было
   // Ангелине: резерв кончился — его остатка нет; сколько лимитов сверх — в итоге над лимитами
   assert.deepEqual(view((({ available, ...r }) => r)(SHORT)).facts.map((f) => f.label), ['Осталось из нормы']);
-  assert.equal(say(view(SHORT).overview[0]), '2 лимита из 5 — вместе сверх 5 000.');
+  assert.equal(say(view(SHORT).overview[0]), '2 лимита из 5 — вместе сверх 5 000; резерв кончился.');
 });
 
 test('решение 63: строка резерва видна сразу, под горячими лимитами; в ней — из чего он и что покрыл', () => {
@@ -328,7 +332,8 @@ test('норма 0 или меньше (обязательные съели до
     const v = view({ ...NOW, norm, left: norm - NOW.spent, plan_today: Math.round((norm * 11) / 30), per_day: null,
       zone: { status: 'over', word: 'сверх нормы' } });
     assert.deepEqual(v.scale, { pct: '', plan: '', aria: 'сверх нормы' }, String(norm));
-    assert.deepEqual(v.bar, { fill: 1, limitAt: null, plan: null, color: 'var(--bad)' }, String(norm));
+    // этап V: нормы нет — вся полоса сверх нормы: штриховка от начала
+    assert.deepEqual(v.bar, { fill: 0, limitAt: 0, plan: null, color: 'var(--over)' }, String(norm));
     const text = seen(summary(v));
     assert.match(text, /^Сверх нормы: норма исчерпана, сверх\s[\d\s]+\.Потрачено/);
     assert.doesNotMatch(text, /%|Infinity|NaN|план на сегодня/, String(norm));

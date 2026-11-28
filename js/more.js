@@ -122,7 +122,8 @@ function budgetBody(entry, nav) {
   h('span', { class: 'nowrap' }, r.sum), icon(ICONS.right, 16));
   const pct = (x) => `${(x * 100).toFixed(1)}%`;
   // куда идёт доход (только Алексею, решение 11): полоса долей и подписи к ней
-  const income = v.income ? [h('div', { class: 'row income-row' }, h('span', {}, term(v.income.label, 'income')),
+  // этап V: подпись числа — не термин (справка о доходе — кнопкой «?»)
+  const income = v.income ? [h('div', { class: 'row income-row' }, h('span', {}, v.income.label),
     h('span', {}, h('b', { class: 'stat' }, v.income.value), v.income.set ? h('span', { class: 'muted small' }, ` · ${v.income.set}`) : null)),
   h('div', { class: 'alloc', role: 'img', 'aria-label': v.alloc.map((a) => `${a.name} ${a.sum}`).join(', ') },
     ...v.alloc.map((a) => h('span', { style: { width: pct(a.share), background: a.color } }))),
@@ -143,7 +144,7 @@ function budgetBody(entry, nav) {
       h('h2', {}, g.glyph ? h('span', { 'aria-hidden': 'true' }, `${g.glyph} `) : null, g.name), h('span', { class: 'muted small' }, g.sum)),
       h('section', { class: 'card list' }, ...g.rows.map((r) => (r.gauge ? gauged(r) : r.deal ? deal(r) : r.regular ? regular(r) : row(r.name, r.sum, r.note)))),
       g.sub ? h('p', { class: 'note-text muted small' }, g.sub) : null]),
-    h('div', { class: 'section-head' }, h('h2', {}, term('Лимиты', 'limits'), ` — ${v.limits.title.replace(/^Лимиты — /, '')}`),
+    h('div', { class: 'section-head' }, h('h2', {}, v.limits.title),
       h('span', { class: 'muted small' }, v.limits.sub)),
     h('section', { class: 'card list' }, ...v.limits.rows.map((r) => h('button', { type: 'button', class: 'line op',
       'data-focus': `limit:${r.name}`, on: { click: () => open(nav, newOps(entry.month, { title: r.name.charAt(0).toUpperCase()

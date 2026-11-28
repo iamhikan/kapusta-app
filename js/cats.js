@@ -46,12 +46,13 @@ const overText = (l) => (l && !mine(l) && l.spent > l.limit ? `сверх ${fmt(
 
 const mine = (l) => !!l && !!l.own;
 
-// полоска к своему лимиту — как на «Здоровье» (правка 2): сверх — до потраченного, лимит — метка (limitAt).
-// Цвет — категории: «в плане / выше плана» у недели, квартала, года не считается
-function barOf(l, color) {
-  if (!(l.limit > 0)) return { fill: l.spent > 0 ? 1 : 0, limitAt: null, color };
+// полоска к своему лимиту — как на «Здоровье» (правка 2): сверх — до потраченного, лимит — метка (limitAt). Этап V:
+// и цвет — как на «Здоровье»: нейтральная заливка, сверх — штриховка чернилами предупреждения (не цвет категории)
+function barOf(l) {
+  const [used, over] = ['var(--bar-used)', 'var(--over)'];
+  if (!(l.limit > 0)) return l.spent > 0 ? { fill: 0, limitAt: 0, color: over } : { fill: 0, limitAt: null, color: used };
   const share = l.spent / l.limit;
-  return share > 1 ? { fill: l.limit / l.spent, limitAt: l.limit / l.spent, color } : { fill: Math.max(0, share), limitAt: null, color };
+  return share > 1 ? { fill: l.limit / l.spent, limitAt: l.limit / l.spent, color: over } : { fill: Math.max(0, share), limitAt: null, color: used };
 }
 
 function head(body) {
@@ -59,7 +60,8 @@ function head(body) {
   const over = l && l.spent > l.limit;
   const fill = !l ? null : l.limit > 0 ? Math.min(1, l.spent / l.limit) : 1;
   return {
-    title: upper(body.name || ''), sum: fmt(body.total), fill, tone: over ? 'bad' : '',
+    // этап V: полоса — как у строки лимита (метка и штриховка сверх); tone — только для слова «сверх», не для числа
+    title: upper(body.name || ''), sum: fmt(body.total), fill, tone: over ? 'bad' : '', bar: l ? barOf(l) : null,
     note: !l ? '' : l.own ? (over ? `сверх лимита ${fmt(l.spent - l.limit)}` : `из лимита ${fmt(l.limit)}`)
       : `лимит «${l.name}»: ${fmt(l.spent)} из ${fmt(l.limit)}`,
   };
@@ -87,7 +89,7 @@ export function catsView(input) {
     color: sub ? `color-mix(in srgb, ${base} ${SHADES[Math.min(i, SHADES.length - 1)]}%, var(--track))` : colorOf(c.key),
     limit: sub ? '' : limitText(c.limit), limitOver: sub ? '' : overText(c.limit), exact: !!c.exact,
     // полоска — только у лимита одной категории (R-27): у общего она говорила о его сумме рядом с числом категории
-    bar: !sub && mine(c.limit) ? barOf(c.limit, colorOf(c.key)) : null,
+    bar: !sub && mine(c.limit) ? barOf(c.limit) : null,
     of: !sub && mine(c.limit) ? (c.limit.spent > c.limit.limit ? `сверх ${fmt(c.limit.spent - c.limit.limit)}` : `из ${fmt(c.limit.limit)}`) : '',
   }));
   // полоса долей (правка 2): 5 самых больших и «ещё N»; минусовые (возвраты больше трат) — только в списке

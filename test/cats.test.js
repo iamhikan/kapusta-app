@@ -169,10 +169,12 @@ test('правка 2, R-27: полоска к лимиту и «из N» — т�
     cat('Expenses:Family:Pets', 'питомцы', 1000),
   ] });
   const [food, transport, rest, pets] = v.rows;
-  assert.deepEqual(food.bar, { fill: 3000 / 9000, limitAt: null, color: colorOf('Expenses:Family:Food') });
+  // этап V: полоса — как на «Здоровье»: нейтральная заливка, сверх — штриховка чернилами предупреждения (не цвет категории)
+  assert.deepEqual(food.bar, { fill: 3000 / 9000, limitAt: null, color: 'var(--bar-used)' });
   assert.equal(food.of, sp('из 9 000'));
   const over = catsView({ ...BODY, cats: [cat('Expenses:Family:Beauty', 'красота', 5000, { limit: { name: 'красота', own: true, limit: 2000, spent: 5000 } })] });
   assert.equal(over.rows[0].of, sp('сверх 3 000'), 'свой лимит пробит — словом «сверх», не числом «из»');
+  assert.deepEqual(over.rows[0].bar, { fill: 2000 / 5000, limitAt: 2000 / 5000, color: 'var(--over)' });
   assert.deepEqual([transport.bar, transport.of], [null, '']);       // R-27: лимит «транспорт» — и машина, полоска не её
   assert.deepEqual([rest.bar, rest.of], [null, '']);
   assert.deepEqual([pets.bar, pets.limit], [null, '']);
