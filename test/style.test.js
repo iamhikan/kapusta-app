@@ -315,7 +315,8 @@ test('строка «Категорий» без сравнения — три �
 });
 
 test('правка 2: итог «Категорий» со сравнением — по краям; полоса долей есть', () => {
-  assert.equal(styleOf('cats-hero')['justify-content'], 'space-between', 'итог слева, «к …» справа');
+  assert.deepEqual([styleOf('cats-hero')['flex-direction'], styleOf('cats-hero')['align-items']], ['column', 'flex-start'], 'итог, под ним — сравнение, слева');
+  assert.equal(styleOf('cats-hero cmp')['text-align'] || decls('.cats-hero .cmp')['text-align'], 'left');
   assert.ok(styleOf('strip').height, 'полоса долей');
 });
 
@@ -574,7 +575,7 @@ test('находка 4, «Категории» при 195 px: имя — пер�
   assert.equal(nameWidth(NARROW) - 20, card(NARROW) - 20, 'имени — вся строка без точки');
   assert.equal(decls('.cat-row > :nth-child(2)', NARROW)['grid-row'], '3');
   for (const cell of ['.cat-row > .cat-share', '.cat-row > .cat-delta']) assert.equal(decls(cell, NARROW)['grid-row'], '2', cell);
-  assert.equal(decls('.cats-hero', NARROW)['flex-wrap'], 'wrap', '«−340 367 к 1–26 октября» — под итогом');
+  assert.equal(decls('.cats-hero', NARROW)['flex-direction'], 'column', '«−340 367 к 1–26 октября» — под итогом');
   // две колонки: доля и «· к 1–26.10» (68 px) — в одной строке; третья пустая колонка с зазором её резала
   assert.equal(tracksOf('cat-row', NARROW).length, 2);
   assert.equal(tracksOf('cat-row no-cmp', NARROW).length, 2);

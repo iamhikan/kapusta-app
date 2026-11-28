@@ -180,7 +180,6 @@ test('T2 категории: «Свой период» — «Отмена» за
   const t = catsScreen(e, nav);
   const dates = all(t, '<input').filter((i) => i.attrs.type === 'date');
   assert.deepEqual(dates.map((d) => d.value), ['2026-11-01', '2026-11-26']);
-  assert.match(nb(seen(one(t, 'sheet-dates'))), /1 ноября — 26 ноября/);
   const cancel = btn(t, 'sheet:cancel');
   assert.equal(seen(cancel), 'Отмена');
   press(cancel);
@@ -259,4 +258,10 @@ test('T2 смена: выбрана подкатегория — галочка 
   assert.equal(food.on, false);
   assert.equal(food.hint, 'выбрано: рынок');
   assert.equal(picker(MIXED, { chosen: F }).groups.find((g) => g.account === F).on, true);
+});
+
+test('T2 стиль: поле даты не сжато правилом флажка (22 px) — значение видно', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  assert.match(css, /\.toggle input\.date \{[^}]*width: auto/);
 });

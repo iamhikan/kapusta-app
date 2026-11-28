@@ -1,8 +1,8 @@
 // T2 (раунд 4, находка 2): вид периода «Категорий» — одна кнопка в шапке («Месяц ▾»), а не отдельный ряд из пяти чипов над
 // заголовком. Кнопка открывает лист «Период»: неделя, месяц, квартал, год, свой. «Свой период» — даты с их текущими
-// значениями, словами под полями и «Отмена».
+// значениями и «Отмена».
 import { h, icon, tap, ICONS } from './dom.js';
-import { KINDS, periodEnd, periodOf, rangeText } from './period.js';
+import { KINDS, periodEnd, periodOf } from './period.js';
 import { DIALOG } from './screens.js';
 
 const LABEL = Object.fromEntries(KINDS);
@@ -24,19 +24,12 @@ export function periodSheet(entry, nav, move) {
   const back = (...kids) => h('div', { class: 'sheet-back', on: { click: (e) => { if (e.target === e.currentTarget) close(); } } }, ...kids);
   if (entry.sheet === 'custom') {
     const d = entry.draft || (entry.draft = { from: entry.period.from, to: periodEnd(entry.period, today) });
-    const text = () => {
-      if (!d.from || !d.to) return '';
-      const [a, b] = d.from <= d.to ? [d.from, d.to] : [d.to, d.from];
-      const day = (x) => rangeText(x, x);
-      return a === b ? day(a) : `${day(a)} — ${day(b)}`;
-    };
-    const say = h('p', { class: 'muted small sheet-dates', 'aria-live': 'polite' }, text());
     const field = (key, label) => h('label', { class: 'toggle' }, h('span', {}, label),
       h('input', { type: 'date', value: d[key], max: today, class: 'date', 'data-focus': `sheet:${key}`, on: { change: (e) => {
-        d[key] = e.target.value; if ('kids' in say) say.kids = [text()]; else say.textContent = text(); } } }));
+        d[key] = e.target.value; } } }));
     return back(h('div', { class: 'sheet', ...DIALOG, 'aria-label': 'Свой период' },
       h('div', { class: 'row' }, h('h2', {}, 'Свой период'), cancel),
-      field('from', 'С'), field('to', 'По'), say,
+      field('from', 'С'), field('to', 'По'),
       h('button', { type: 'button', class: 'button', 'data-focus': 'sheet:show', on: { click: () => {
         if (!d.from || !d.to) return;
         const [from, to] = d.from <= d.to ? [d.from, d.to] : [d.to, d.from];

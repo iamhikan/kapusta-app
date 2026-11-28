@@ -563,9 +563,9 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .help-sheet input:focus-visible { outline: none; }
 
 /* 5.4 «Категории»: итог и сравнение по краям, полоса долей с подписями, строки — имя, сумма, доля, «к …» */
-.cats-hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-2) var(--space-3); }
+.cats-hero { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }   /* T2: сравнение — под итогом, слева */
 .cats-total { font-size: var(--text-num); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; white-space: nowrap; }
-.cats-hero .cmp { flex: 1 1 13em; text-align: left; }   /* T2: сравнение — тихо, слева, под итогом по смыслу */
+.cats-hero .cmp { text-align: left; }   /* T2: сравнение — тихо, слева, под итогом по смыслу */
 .cats-hero .cmp-text { font-size: var(--text-s); font-weight: 500; }
 .cmp { display: flex; flex-direction: column; min-width: 0; }
 .strip { display: flex; gap: 2px; height: 12px; border-radius: 6px; overflow: hidden; }
@@ -667,8 +667,6 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   .row, .line, .search-row { flex-wrap: wrap; }
   .big-num { font-size: 30px; }
   .cats-total { font-size: 26px; }
-  .cats-hero { flex-wrap: wrap; align-items: flex-start; }
-  .cats-hero .cmp { text-align: left; }
   .limit .row > .nowrap, .line > .nowrap { margin-left: auto; }
   .line.nav-row { flex-wrap: nowrap; }
   .search-row .search { flex-basis: 100%; }
@@ -825,3 +823,5 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   font-weight: 600; color: var(--accent-ink); vertical-align: middle; }
 .sheet-dates { padding: 0 var(--space-1); }
 .recat-note { padding: 0 var(--space-1); color: var(--fg); text-wrap: pretty; }
+/* поля дат «Своего периода»: `.toggle input` (22 px, для флажка) сжимало дату до значка — значение не было видно */
+.toggle input.date { width: auto; height: auto; min-height: 44px; flex: 0 1 auto; text-align: right; accent-color: auto; }
