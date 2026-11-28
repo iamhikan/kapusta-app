@@ -131,26 +131,22 @@ test('P5: «Бюджет» — легенда над группами со зн�
     groups: [{ name: 'Обязательные', rsd: 10, rows: [] }, { name: 'Регулярные платежи', rsd: 10, rows: [] }],
     limits: { rsd: 1, eur: null, rows: [] } };
   const tree = moreScreen({ kind: 'budget', month: '2026-11', data: B }, nav(pinned()));
-  const hint = all(tree, 'marks-hint')[0];
-  assert.ok(hint, 'легенда есть');
-  assert.match(raw(hint), /🔁регулярная·📌обязательная/);
+  // P7: значок у складки стоит рядом со словом («📌 Обязательные») — легенда не нужна; своя строка лимита со значком — нужна
+  assert.equal(all(tree, 'marks-hint').length, 0, 'у складок легенды нет');
+  assert.match(raw(tree), /📌Обязательные/);
+  assert.match(raw(tree), /🔁Регулярныеплатежи/);
   const row = limitRow({ name: 'банк', spent: '1', limit: '2', glyph: '🔁', fill: 0.5 }, { open() {} });
   const g = all(row, 'limit-glyph')[0];
   assert.equal(g.getAttribute('title'), 'регулярная трата');
   assert.match(raw(all(row, 'sr')[0]), /регулярнаятрата/);
 });
 
-// P6 (ревью, согласованность): пояснение значков — над списком, который оно объясняет, на «Бюджете» так же, как на «Здоровье»:
-// сразу после заголовка «Лимиты» и вывода, до карточки со строками лимитов
-test('P6: «Бюджет» — легенда значков стоит над карточкой лимитов, не под ней', () => {
+// P7: значки на «Бюджете» стоят только у складок «Обязательные» и «Регулярные», рядом со словом: над лимитами легенды нет
+test('P7: «Бюджет» — над карточкой лимитов нет легенды значков; в строках лимитов значки появятся — легенда над списком', () => {
   const B = { month: '2026-11', norm: 257975, free: 62886, income: { rsd: 500000 }, plan: null, savings: null,
     groups: [{ name: 'Регулярные платежи', rsd: 10, rows: [] }],
     limits: { rsd: 1, eur: null, rows: [] } };
   const tree = moreScreen({ kind: 'budget', month: '2026-11', data: B }, nav(pinned()));
   const kids = tree.kids.flat(Infinity).filter(Boolean);
-  const at = (cls) => kids.findIndex((x) => x.classes && x.classes.includes(cls));
-  const hint = at('marks-hint');
-  assert.ok(hint >= 0, 'легенда есть');
-  const cards = kids.map((x, i) => (x.classes && x.classes.includes('card') && x.classes.includes('list') ? i : -1)).filter((i) => i >= 0);
-  assert.ok(cards.length && hint < cards[0], 'легенда раньше первого списка-карточки');
+  assert.equal(kids.findIndex((x) => x.classes && x.classes.includes('marks-hint')), -1);
 });
