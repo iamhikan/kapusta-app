@@ -536,7 +536,10 @@ test('лист «Фильтры»: группа чипов подписана �
   const groups = find(root, (e) => e.getAttribute('role') === 'group');
   const names = groups.map((g) => find(root, (e) => e.getAttribute('id') === g.getAttribute('aria-labelledby'))[0].textContent);
   assert.deepEqual(names, ['Кошелёк или счёт', 'Кто записал', 'Источник']);
-  for (const g of groups) assert.ok(find(g, (e) => e.textContent === 'все' && e.tag === 'button').length === 1);
+  // W2: «Источник» свёрнут — «все» появится, когда группу раскрыли
+  for (const g of groups.slice(0, 2)) assert.ok(find(g, (e) => e.textContent === 'все' && e.tag === 'button').length === 1);
+  const fold = find(groups[2], (e) => e.tag === 'button')[0];
+  assert.equal(fold.getAttribute('aria-expanded'), 'false');
 });
 
 test('карточка: категорию сменить нельзя — причина под категорией, кнопки «Сменить» нет', () => {

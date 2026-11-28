@@ -9,6 +9,7 @@ import { loadOps } from './screens.js';
 
 export const SWIPE = 60;
 const TYPING = ['INPUT', 'TEXTAREA', 'SELECT'];
+const TABS = ['health', 'cats', 'ops'];
 const ACTIONS = { ArrowLeft: 'prev', ArrowRight: 'next', '/': 'search', '?': 'help' };
 
 export function actionOf(e) {
@@ -80,7 +81,11 @@ export function bindKeys(doc, api) {
       if (!HELP[top.kind]) return;
       e.preventDefault();
       api.help(`screen:${HELP[top.kind]}`);
-    } else if (top.kind === 'ops' && doc.querySelector) {
+    } else if (doc.querySelector) {
+      // W2: «/» с любой вкладки — на «Операции» и в поиск; на карточке и других вложенных экранах — ничего
+      const tab = TABS.includes(top.kind);
+      if (top.kind !== 'ops' && !(tab && api.openOps)) return;
+      if (top.kind !== 'ops') api.openOps();
       const field = doc.querySelector('#ops-q');
       if (!field) return;
       e.preventDefault();   // «/» не попадает в поле

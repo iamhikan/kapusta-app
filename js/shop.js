@@ -10,11 +10,13 @@ export const PRICE_BOX = { width: 330, height: 170, left: 40, right: 318, top: 1
 const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const unitWord = (u) => (u && u !== 'шт' ? `за ${u}` : '');
 
+const MONTH_OF = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 function day(iso, today) {
-  // «01.11» в этом году, иначе «09.03.2025» — как в fin price
+  // W2: «1 ноября» в этом году, иначе «9 марта 2025» — словами, не «01.11»
   const [y, m, d] = iso.split('-');
-  return y === today.slice(0, 4) ? `${d}.${m}` : `${d}.${m}.${y}`;
+  return `${Number(d)} ${MONTH_OF[Number(m) - 1]}${y === today.slice(0, 4) ? '' : ` ${y}`}`;
 }
+const dayWords = (iso) => day(iso, '0000');
 
 export const itemPrice = (card, n) => ({ receipt: card.receipt.number, line: n + 1 });   // строки чека в архиве — с 1
 
@@ -41,7 +43,7 @@ function chart(history, unit) {
   const word = unitWord(unit);
   return { points, grid, line: points.map((p) => `${p.x},${p.y}`).join(' '),
     from: mmyy(history[0].day), to: mmyy(history[history.length - 1].day),
-    aria: `Цена${word ? ` ${word}` : ''} по чекам: ${history.map((h) => `${money(h.price)} — ${h.day.split('-').reverse().join('.')}`).join(', ')}` };
+    aria: `Цена${word ? ` ${word}` : ''} по чекам: ${history.map((h) => `${money(h.price)} — ${dayWords(h.day)}`).join(', ')}` };
 }
 
 export function priceView(b, today) {

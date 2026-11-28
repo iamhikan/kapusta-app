@@ -29,8 +29,8 @@ export function filters(accounts = []) {
     { key: 'account', label: 'Кошелёк или счёт', chips: [['все', ''], ...(accounts.length ? accounts : ACCOUNTS)] },
     { key: 'who', label: 'Кто записал', chips: [['все', ''], ['Алексей', 'aleksey'], ['Ангелина', 'angelina']] },
     { key: 'source', label: 'Источник', chips: [['все', ''], ['чек', 'receipt'], ['словами', 'words'],
-      ['из банка', 'bank'], ['SMS банка', 'sms'], ['выписка РФ', 'raif'], ['Walt', 'walt'],
-      ['посчитала Капуста', 'calc']] },   // решения 61, 64, 70, 71: было «выписка», «Райф CSV»; SMS и расчёт — в «из банка»
+      ['из банка', 'bank'], ['SMS банка', 'sms'], ['выписка Райффайзена РФ', 'raif'],
+      ['кошелёк Walt', 'walt'], ['расчёт Капусты', 'calc']] },   // решения 61, 64, 70, 71: было «выписка», «Райф CSV»; SMS и расчёт — в «из банка»
   ];
 }
 
@@ -68,6 +68,7 @@ export function place(name) {
 // «25 ноября −3 888» над строками «выигрыш на обмене +346», «+3 542»)
 export function dayTotal(d) {
   if (!d.sum) return '';
+  if (!d.fx && d.sum < 0) return `возврат\u00a0+${whole(-d.sum)}`;   // W2: день, где вернули больше, чем потратили — деньги пришли
   if (d.fx) return d.sum < 0 ? `выигрыш\u00a0+${whole(-d.sum)}` : `потеря\u00a0${whole(-d.sum)}`;
   return whole(d.sum);   // U3: в списке у дня одно число; «без регулярных и обязательных» — только на экране дня (dayExtra)
 }
@@ -93,7 +94,7 @@ export function marksNote(pages) {
     lines.push({ text: `«без\u00a0🔁📌» — траты дня совсем без них. ${why}`,   // «без» и значки не рвутся
       say: `Вторая сумма дня — траты без регулярных и обязательных. ${why}` });
   }
-  if (days.some((d) => d.sum < 0 || d.plain < 0)) lines.push({ text: 'Минус — в этот день вернули больше, чем потратили.' });
+  if (days.some((d) => d.sum < 0 || d.plain < 0)) lines.push({ text: '«возврат +N» — в этот день вернули больше, чем потратили.' });
   return lines;
 }
 
@@ -146,16 +147,30 @@ export function emptyText(month, title, period = null) {
 // R-14 (ревью 26.11): пустой список говорит правду о своём месте. Поиск — «по запросу … ничего нет» и «Очистить поиск»;
 // регулярная — «платежа не было»; редкая (конверт, cap) — так и задумано и сколько нормы ушло в конверт; фильтров на
 // экране нет — «Смените … стрелкой». g — градусник регулярной (gaugeOf), today — сегодня (прошлый месяц или текущий)
+// что включено в фильтрах, словами: «только переводы, нал Алексея, источник — чек»
+function activeWords(f) {
+  const all = filters();
+  const label = (key, v) => ((all.find((x) => x.key === key).chips.find((c) => c[1] === v) || [])[0]);
+  const parts = [f.transfers && 'только переводы', f.flag && 'только с «!»',
+    f.account && (label('account', f.account) || 'выбранный кошелёк'),
+    f.who && `записал${f.who === 'angelina' ? 'а' : ''} ${label('who', f.who) || f.who}`,
+    f.source && `источник — ${label('source', f.source) || f.source}`];
+  return parts.filter(Boolean).join(', ');
+}
+
 export function emptyView(entry, g, today) {
   const ctx = entry.ctx;
   const f = entry.f || {};
   const i = Number(entry.month.slice(5)) - 1;
   const filtered = !!(f.transfers || f.account || f.who || f.source || f.flag);
-  const out = (title, text = '', clear = false) => ({ title, text, clear });
-  if (!ctx && f.q && entry.wide) return out(`По запросу «${f.q}» за всё время ничего нет`, filtered ? 'Смените фильтры.' : '', true);
-  if (!ctx && f.q) return out(`По запросу «${f.q}» в ${IN_MONTH[i]} ничего нет`, filtered ? 'Смените месяц или фильтры.' : '', true);
+  // W2 (ревью, находка 4): сообщение называет, что включено, а кнопки — то, что действует: «Очистить поиск» и
+  // «Сбросить фильтры» (у экрана без поиска — «Показать все операции»)
+  const on = filtered ? activeWords(f) : '';
+  const out = (title, text = '', clear = false) => ({ title, text, clear, reset: filtered && !ctx });
+  if (!ctx && f.q && entry.wide) return out(`По запросу «${f.q}» за всё время ничего нет`, filtered ? `Включено: ${on}.` : '', true);
+  if (!ctx && f.q) return out(`По запросу «${f.q}» в ${IN_MONTH[i]} ничего нет`, filtered ? `Включено: ${on}. Смените месяц или сбросьте фильтры.` : '', true);
   if (!ctx) {
-    return filtered ? out(`В ${IN_MONTH[i]} таких операций нет`, 'Смените месяц или фильтры.')
+    return filtered ? out(`В ${IN_MONTH[i]} таких операций нет`, `Включено: ${on}. Смените месяц или сбросьте фильтры.`)
       : out(`В ${IN_MONTH[i]} операций нет`, 'Смените месяц стрелкой.');
   }
   if (ctx.params && ctx.params.regular) {
@@ -280,6 +295,12 @@ export function opRow(op, { inCategory = false, account = '', bare = false, exac
       amountSub: op.amount.currency !== 'RSD' ? `≈ ${money(op.rsd)} RSD` : '', income: true };
   }
   const foreign = op.amount && op.amount.currency !== 'RSD' && op.total == null;
+  // W2: возврат — деньги пришли: «+N» зелёным и слово «возврат» (было «−300» без знака у трат — читалось как расход)
+  if (op.kind === 'spend' && op.rsd < 0 && !op.correction) {
+    const back = foreign ? cur(-op.amount.number, op.amount.currency) : full(-op.rsd, 'RSD');
+    return { ...base, sub, tail, amount: `+${back}`, income: true, note: base.note ? `возврат · ${base.note}` : 'возврат', noteTone: 'good',
+      amountSub: op.total != null ? `из платежа ${money(op.total)}` : foreign ? `≈ ${money(-op.rsd)} RSD` : '' };
+  }
   // поправка дублей SMS (R-30, решение 98): fin шлёт одной строкой с `correction` — серая, как служебная
   return { ...base, sub, tail, gray: op.kind === 'other' || !!op.correction,
     amount: foreign ? cur(op.amount.number, op.amount.currency) : full(op.rsd, 'RSD'),   // RSD — у каждой суммы (ревью)
@@ -427,7 +448,9 @@ export function cardView(c) {
   const time = clock(c.at);
   const sides = flow(postings);
   const simple = simpleOf(c.kind, sides);
-  const payer = simple ? postings.find((p) => p.number < 0) : null;
+  // W2: кошелёк — нога счёта денег (Assets / Liabilities): у траты она с минусом, у возврата — с плюсом, а расход —
+  // наоборот; «первая с минусом» у возврата давала категорию
+  const payer = simple ? postings.find((p) => /^(Assets|Liabilities):/.test(p.account || '')) || postings.find((p) => p.number < 0) : null;
   const row = opRow(c, { bare: true, exact: true });   // метка в карточке — своей строкой со словом (apart), значок у суммы не нужен
   return {
     simple, who: whoOf(c),
