@@ -2,6 +2,8 @@
 // прежнюю категорию, которую видела, новую и id нажатия: сервер (fin api) сверяет прежнюю, правит ledger от зрителя и
 // пишет обоим в чат. Мак молчит — смена ждёт в очереди CloudStorage и уходит при следующем открытии (решение 18).
 
+import { plural } from './ops.js';
+
 export const QUEUE = 'recat_queue';   // не health_*: снимок «Здоровья» ищет свои ключи по префиксу
 const LIMIT = 4096;
 const OFTEN = 5;
@@ -27,6 +29,22 @@ export function category(card, waiting = null) {
   return { text: now, can: !!card.change, queued: false, why: card.change ? '' : why(card) };
 }
 
+// T2: что случится со всем чеком — до нажатия «Сменить». Одна позиция и трата без чека — без фразы
+const POS = ['позиция', 'позиции', 'позиций'];
+function wholeNote(card, pick) {
+  const items = card.receipt ? card.receipt.items : [];
+  const n = items.length;
+  if (n < 2) return null;
+  const now = words(card, card.change.accounts);
+  const mixed = card.change.accounts.length > 1;
+  if (!pick) {
+    return mixed ? `В чеке ${n} позиций в разных категориях: ${now}. Смена коснётся всех.` : `В чеке ${n} позиций. Смена коснётся всех.`;
+  }
+  if (!mixed && card.change.accounts[0] === pick.account) return null;
+  const all = n === 2 ? 'Обе позиции' : `Все ${plural(n, POS)}`;
+  return `${all} станут «${pick.name}».${mixed ? ` Сейчас: ${now}.` : ''}`;
+}
+
 const parentOf = (account) => account.split(':').slice(0, -1).join(':');
 
 export function picker(card, { q = '', chosen = null, item = null, group = null } = {}) {
@@ -45,8 +63,10 @@ export function picker(card, { q = '', chosen = null, item = null, group = null 
   const groups = needle ? null : tops.map((c) => {
     const subs = subsOf(c.account);
     const cur = subs.find((x) => x.current);
-    return { ...c, subs: subs.length, hint: c.current ? 'сейчас' : cur ? `сейчас: ${cur.name}` : '',
-      on: c.on || subs.some((x) => x.on) };
+    // T2: галочка — только у выбранной; родитель выбранной подкатегории — словами «выбрано: …», без галочки
+    const picked = subs.find((x) => x.on);
+    return { ...c, subs: subs.length, hint: picked ? `выбрано: ${picked.name}` : c.current ? 'сейчас' : cur ? `сейчас: ${cur.name}` : '',
+      on: c.on };
   });
   const top = group && all.find((c) => c.account === group);
   return {
@@ -57,6 +77,8 @@ export function picker(card, { q = '', chosen = null, item = null, group = null 
     groupTitle: top ? top.name.charAt(0).toUpperCase() + top.name.slice(1) : '',
     subs: top ? [{ ...top, name: `${top.name} — без подкатегории` }, ...subsOf(top.account)] : null,
     allLabel: `Все категории — ${tops.length}`,
+    allOpenLabel: 'Скрыть все категории',
+    note: item == null && card.receipt ? wholeNote(card, pick) : null,
     button: pick && !pick.current ? { label: `Сменить на «${pick.name}»`, disabled: false }
       : { label: 'Выберите категорию', disabled: true },
   };

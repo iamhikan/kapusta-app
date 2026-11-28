@@ -218,7 +218,8 @@ test('все категории — в два уровня (решение 39): 
     ['алкоголь', 'сейчас', false]]);
   assert.deepEqual(food.button, { label: 'Сменить на «продукты»', disabled: false });
   assert.equal(picker(RCPT, { item: 1 }).groups.find((g) => g.account === F).hint, 'сейчас: алкоголь');
-  assert.equal(picker(RCPT, { item: 1, chosen: ALC }).groups.find((g) => g.account === F).on, true);
+  assert.equal(picker(RCPT, { item: 1, chosen: ALC }).groups.find((g) => g.account === F).on, false, 'T2: галочка — только у выбранной');
+  assert.equal(picker(RCPT, { item: 1, chosen: ALC }).groups.find((g) => g.account === F).hint, 'выбрано: алкоголь');
   assert.deepEqual(picker(CARD, { q: 'алк' }).all.map((c) => c.name), ['алкоголь']);   // поиск — и по подкатегориям
   assert.equal(picker(CARD, { q: 'алк' }).groups, null);
 });

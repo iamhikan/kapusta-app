@@ -194,3 +194,69 @@ test('T2 категории: у подкатегорий вида периода
   assert.equal(btn(t, 'period:kind'), undefined);
   assert.equal(one(t, 'periods'), null);
 });
+
+// ——— 1. Смена категории: последствие на виду, «Все категории» с меткой, одна галочка ———
+import { picker } from '../js/recat.js';
+import { cardScreen } from '../js/screens.js';
+
+const H = 'Expenses:Family:Household';
+const HY = 'Expenses:Family:Hygiene';
+const F = 'Expenses:Family:Food';
+const MK = 'Expenses:Family:Food:Market';
+const CH = [['хозяйство', H], ['гигиена', HY], ['продукты', F], ['рынок', MK], ['дом', 'Expenses:Family:Home']]
+  .map(([name, account]) => ({ name, account }));
+const items = (n) => Array.from({ length: n }, (_, i) => ({ name: `ITEM ${i}`, total: 100, account: i % 2 ? HY : H, cat: i % 2 ? 'гигиена' : 'хозяйство',
+  qty: 1, unit: 'шт', price: 100, kind: null }));
+const MIXED = { ref: 'sms:5', where: 'DM', date: '2026-11-10', kind: 'spend', cats: ['хозяйство', 'гигиена'], rsd: 1000, src: 'Freedom',
+  amount: { number: 1000, currency: 'RSD' }, flag: false, by: 'Алексей', at: '2026-11-10 18:40', refs: ['sms:5'], similar: [], postings: [],
+  change: { accounts: [H, HY], choices: CH }, receipt: { shop: 'DM', at: '2026-11-10 18:39', total: 1000, by: 'Алексей', items: items(10) } };
+const cardNav = () => ({ focused: [], today: () => '2026-11-26', queued: () => [], focus() {}, render() {}, push() {} });
+
+test('T2 смена: целый смешанный чек — «Все 10 позиций станут …» до нажатия; без выбора — «в чеке 10 позиций: …»', () => {
+  assert.equal(picker(MIXED, {}).note, 'В чеке 10 позиций в разных категориях: хозяйство, гигиена. Смена коснётся всех.');
+  assert.equal(picker(MIXED, { chosen: F }).note, 'Все 10 позиций станут «продукты». Сейчас: хозяйство, гигиена.');
+  assert.equal(picker({ ...MIXED, receipt: { ...MIXED.receipt, items: items(2) } }, { chosen: F }).note, 'Обе позиции станут «продукты». Сейчас: хозяйство, гигиена.');
+  const one1 = { ...MIXED, change: { accounts: [H], choices: CH }, receipt: { ...MIXED.receipt, items: items(1) } };
+  assert.equal(picker(one1, { chosen: F }).note, null, 'одна позиция — предупреждать не о чем');
+  assert.equal(picker({ ...MIXED, receipt: null }, { chosen: F }).note, null, 'трата без чека');
+  assert.equal(picker(MIXED, { item: 0, chosen: F }).note, null, 'у позиции — своя фраза о следующих чеках');
+});
+
+test('T2 смена: лист целого чека показывает «Все 10 позиций станут …» над списком категорий', () => {
+  const e = { kind: 'card', ref: 'sms:5', data: MIXED, picker: { item: null, q: '', chosen: F, all: false, group: null, from: 'recat' } };
+  const sheet = one(cardScreen(e, cardNav()), 'sheet');
+  const kids = sheet.kids.filter((k) => k && k.tag);
+  const noteAt = kids.findIndex((k) => /Все 10 позиций станут «продукты»/.test(seen(k)));
+  const listAt = kids.findIndex((k) => k.classes.includes('card'));
+  assert.ok(noteAt >= 0, 'фраза есть');
+  assert.ok(noteAt < listAt, 'и стоит выше списка, не под липкой кнопкой');
+});
+
+test('T2 смена позиции: «и в следующих чеках с ней» — над списком категорий, не под ним', () => {
+  const e = { kind: 'card', ref: 'sms:5', data: MIXED, picker: { item: 1, q: '', chosen: null, all: false, group: null, from: 'item:1' } };
+  const kids = one(cardScreen(e, cardNav()), 'sheet').kids.filter((k) => k && k.tag);
+  const noteAt = kids.findIndex((k) => /в следующих чеках с ней/.test(seen(k)));
+  const listAt = kids.findIndex((k) => k.classes.includes('card') && !k.classes.includes('search'));
+  assert.ok(noteAt >= 0 && noteAt < listAt, `фраза ${noteAt}, список ${listAt}`);
+});
+
+test('T2 смена: «Все категории — N» меняет подпись, когда список открыт; число у категории — с подписью «подкатегории»', () => {
+  const e = { kind: 'card', ref: 'sms:5', data: MIXED, picker: { item: null, q: '', chosen: null, all: false, group: null, from: 'recat' } };
+  const toggle = () => all(cardScreen(e, cardNav()), '<button').find((b) => b.attrs['data-focus'] === 'cats-all');
+  assert.equal(seen(toggle()), 'Все категории — 4');
+  press(toggle());
+  e.picker.all = true;
+  assert.equal(seen(toggle()), 'Скрыть все категории');
+  assert.equal(toggle().attrs['aria-expanded'], 'true');
+  const food = all(cardScreen(e, cardNav()), '<button').find((b) => b.attrs['data-focus'] === `catg:${F}`);
+  assert.match(seen(food), /1 подкатегория/);
+  assert.doesNotMatch(seen(food), /(^|\s)2(\s|$)/, 'голого числа без слова нет');
+});
+
+test('T2 смена: выбрана подкатегория — галочка только у неё, у родителя — «выбрано: …», не галочка', () => {
+  const v = picker(MIXED, { chosen: MK });
+  const food = v.groups.find((g) => g.account === F);
+  assert.equal(food.on, false);
+  assert.equal(food.hint, 'выбрано: рынок');
+  assert.equal(picker(MIXED, { chosen: F }).groups.find((g) => g.account === F).on, true);
+});

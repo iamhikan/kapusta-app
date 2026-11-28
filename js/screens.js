@@ -625,7 +625,7 @@ function pickerSheet(entry, nav) {
     'aria-label': `${cap(g.name)}${g.hint ? `, ${g.hint}` : ''}: подкатегории, ${g.subs + 1}`, 'data-focus': `catg:${g.account}`,
     on: { click: () => { tap(); p.group = g.account; nav.focus('cats-back'); nav.render(); } } },
   h('span', { class: 'grow' }, h('span', {}, cap(g.name)), g.hint ? h('span', { class: 'muted small' }, g.hint) : null),
-  h('span', { class: 'muted small' }, String(g.subs + 1)), icon(ICONS.right, 16)) : choice(g));
+  h('span', { class: 'muted small' }, plural(g.subs, ['подкатегория', 'подкатегории', 'подкатегорий'])), icon(ICONS.right, 16)) : choice(g));
   let lists;
   if (p.group && v.subs) {
     lists = [h('button', { type: 'button', class: 'link back-link', 'data-focus': 'cats-back', on: { click: () => {
@@ -635,7 +635,7 @@ function pickerSheet(entry, nav) {
   } else if (v.often) {
     lists = [h('div', { class: 'muted small' }, 'Часто'), h('section', { class: 'card list' }, ...v.often.map(choice)),
       h('button', { type: 'button', class: 'link', 'aria-expanded': String(p.all), 'data-focus': 'cats-all',
-        on: { click: () => { tap(); p.all = !p.all; nav.render(); } } }, v.allLabel),
+        on: { click: () => { tap(); p.all = !p.all; nav.render(); } } }, p.all ? v.allOpenLabel : v.allLabel),
       p.all ? h('section', { class: 'card list' }, ...v.groups.map(group)) : null];
   } else {
     lists = [v.all.length ? h('section', { class: 'card list' }, ...v.all.map(choice))
@@ -652,13 +652,14 @@ function pickerSheet(entry, nav) {
         h('button', { type: 'button', class: 'link', 'data-focus': 'sheet:cancel', on: { click: () => { tap(); close(); } } }, 'Отмена')),
       it ? h('p', { class: 'muted small' }, [`${money(it.total)} RSD`, card.where, it.kind ? `вид «${it.kind}»` : '']
         .filter(Boolean).join(' · ')) : null,
+      // T2: последствие — над списком: липкая кнопка внизу закрывала его (item) и о целом чеке молчала
+      it ? h('p', { class: 'recat-note small' }, 'Меняется только эта позиция — и в следующих чеках с ней. Весь чек — «Сменить» в строке «Категория».')
+        : v.note ? h('p', { class: 'recat-note small', 'data-say': v.note }, v.note) : null,
       price,
       h('label', { class: 'search' }, icon(ICONS.search, 18),
         h('input', { type: 'search', id: 'cat-q', 'data-focus': 'cat-q', placeholder: 'Найти категорию', value: p.q, 'aria-label': 'Найти категорию',
           on: { input: (e) => { p.q = e.target.value; nav.render(); } } })),
       ...lists,
-      it ? h('p', { class: 'muted small' },
-        'Меняется только эта позиция — и в следующих чеках с ней. Весь чек — «Сменить» в строке «Категория».') : null,
       h('button', { type: 'button', class: 'button', disabled: v.button.disabled || p.saving,
         'data-focus': 'sheet:submit', 'data-focus-alt': 'sheet', on: { click: () => { tap(); submit(entry, nav, p.chosen); } } }, p.saving ? 'Меняем…' : v.button.label)));
 }

@@ -824,3 +824,4 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .kind-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 var(--space-1); font-size: var(--text-s);
   font-weight: 600; color: var(--accent-ink); vertical-align: middle; }
 .sheet-dates { padding: 0 var(--space-1); }
+.recat-note { padding: 0 var(--space-1); color: var(--fg); text-wrap: pretty; }
