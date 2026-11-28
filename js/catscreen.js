@@ -286,7 +286,8 @@ function limitHead(entry, nav, lim) {
       h('span', { class: 'muted big-of' }, `из лимита ${fmt(lim.limit)}`)),
     limitBar(barOf(lim)),
     h('button', { type: 'button', class: 'link', 'data-focus': 'cat-ops', on: { click: () => { tap(); nav.push(newOps(month,
-      { title: upper(entry.title), period: entry.period, limitValue: entry.data.limit.limit, params })); } } }, `Все операции «${entry.title}»`));
+      { title: upper(entry.title), period: entry.period, limitValue: entry.data.limit.limit, params })); } } },
+    `Все операции «${entry.title.toLowerCase()}»`));   // имя в середине фразы — строчной (DESIGN, «Числа»)
 }
 
 // этап V: число — без красного; «сверх лимита N» — словом в чернилах предупреждения; полоса — как у строки лимита

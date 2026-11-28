@@ -818,7 +818,13 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .pin-row.on { column-gap: var(--space-2); }
 .pin-state { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; font-weight: 600; }
 .pin-state > svg { color: var(--muted); flex: none; }
-.pin-row.on .pin-toggle { min-height: 44px; font-weight: 600; }
+.pin-row .pin-toggle { min-height: 44px; }   /* чип закрепления — касание 44 px (стенд T1: было 34) */
+.pin-row.on .pin-toggle { font-weight: 600; }
 .pin-row.on .pin-note { flex-basis: 100%; margin-top: calc(-1 * var(--space-2)); }
 /* «К плану на день»: нормы на день почти нет — день не сравниваем: серой подложкой, без цвета оценки */
 .tone-gone { background: color-mix(in srgb, var(--fg) 10%, var(--card)); }   /* не контур: контур — «день не прошёл» */
+/* T1, стенд (текст 200 %, окно 195 px): доля строки категории стояла второй строкой поверх суммы — у правила 1-й
+   ширины (`:not(:first-child).cat-share`) вес больше, чем у узкого; доля и «к …» — третьей строкой */
+@media (max-width: 319px) {
+  .cat-row > :not(:first-child).cat-share { grid-row: 3; }
+}
