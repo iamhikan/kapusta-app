@@ -43,24 +43,25 @@ test('правка 1: легенда — штриховка у перерасх�
 });
 
 const STRIP = { total: '10 000', aria: 'Траты: продукты 3 000, прочее 7 000', cmp: null,
-  strip: [{ name: 'продукты', pct: '30 %', share: 0.3, color: '#2481cc' }, { name: 'ещё 4', pct: '70 %', share: 0.7, color: '#a1a1a6' }] };
+  strip: [{ name: 'продукты', pct: '30 %', share: 0.3, color: '#2481cc' }, { name: 'ещё 4 категории', more: true, pct: '70 %', share: 0.7, color: '#a1a1a6' }] };
 
 test('правка 2: полоса долей — доли по ширине и цвету, подписи «имя процент» под ней; диктору — одна фраза', () => {
   const el = stripChart(STRIP);
   assert.deepEqual(all(el, 'strip-part').map((s) => [s.style.width, s.style.background]), [['30.0%', '#2481cc'], ['70.0%', '#a1a1a6']]);
-  assert.deepEqual(all(el, 'legend-item').map(seen), ['продукты 30 %', 'ещё 4 70 %']);
+  assert.deepEqual(all(el, 'legend-item').map(seen), ['продукты 30 %', 'ещё 4 категории · 70 %']);
   assert.equal(one(el, 'strip').getAttribute('aria-label'), STRIP.aria);
   assert.equal(all(el, '<svg').length, 0);                              // кольца нет
 });
 
 test('правка 2: строка категории со своим лимитом — полоска лимита и «из N»; с лимитом группы — подпись', () => {
   const own = catRow({ rowClass: 'cat-row', cmpHead: 'к 1–11.10' }, { key: 'k', name: 'транспорт', sum: '6 000', share: '60 %',
-    delta: '+1', deltaTone: 'warn', color: '#827717', limit: 'лимит 2 000', of: 'из 2 000',
+    delta: '↑ 1', deltaTone: '', deltaSay: 'больше на 1', color: '#827717', limit: 'лимит 2 000', of: 'из 2 000',
     bar: { fill: 1 / 3, limitAt: 1 / 3, color: '#827717' } }, () => {});
   assert.equal(one(own, 'limit-mark').style.left, '33.3%');
   assert.ok(seen(own).includes('из 2 000'));
   assert.ok(!seen(own).includes('лимит 2 000'));
   assert.match(own.getAttribute('aria-label'), /транспорт, лимит 2 000: 6 000 RSD/);
+  assert.match(own.getAttribute('aria-label'), /к 1–11\.10 больше на 1/, 'диктор слышит слова, не стрелку');
   const group = catRow({ rowClass: 'cat-row', cmpHead: '' }, { key: 'r', name: 'рестораны', sum: '1 500', share: '15 %',
     delta: '', color: '#e05a8a', limit: 'в лимите «еда вне дома»', of: '', bar: null }, () => {});
   assert.equal(one(group, 'bar'), null);
@@ -142,10 +143,12 @@ test('правка 6: «По месяцам» — текущий месяц шт
 // резала имя до «тра…» и шла столбиком по слову. Подпись — своей строкой под строкой категории, на всю ширину
 test('R-27: подпись общего лимита — строкой под категорией на всю ширину, имя — в одну строку', () => {
   const row = catRow({ rowClass: 'cat-row', cmpHead: 'к 1–26.10' }, { key: 'h', name: 'здоровье', sum: '12 351', share: '3 %',
-    delta: '+3 851', deltaTone: 'warn', color: '#43a047', limit: 'в лимите «здоровье»: 31 144 из 14 103', of: '', bar: null }, () => {});
+    delta: '↑ 3 851', deltaTone: '', deltaSay: 'больше на 3 851', color: '#43a047', limit: 'в лимите «здоровье»', limitOver: 'сверх 17 041', of: '', bar: null }, () => {});
   const of = one(row, 'cat-of');
   assert.ok(of && row.kids.includes(of), 'подпись — своя ячейка строки');
-  assert.equal(seen(of), 'в лимите «здоровье»: 31 144 из 14 103');
+  assert.equal(seen(of), 'в лимите «здоровье» · сверх 17 041');
+  assert.equal(one(of, 'term').getAttribute('data-help'), 'in-limits');
+  assert.ok(one(of, 'over-word'), '«сверх N» — своим словом, в цвете предупреждения');
   assert.doesNotMatch(seen(one(row, 'cat-name')), /в лимите/);
   const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
   assert.match(css, /\.cat-row > \.cat-of \{[^}]*grid-column: 1 \/ -1;[^}]*text-align: left;/);
@@ -155,10 +158,11 @@ test('R-27: подпись общего лимита — строкой под �
 // строкой под именем (style.css) — у строки и у шапки это свои ячейки
 test('находка 1: доля и «к …» — свои ячейки строки и шапки «Категорий»: узкий экран ставит их строкой под именем', () => {
   const row = catRow({ rowClass: 'cat-row', cmpHead: 'к 1–26.10' }, { key: 'f', name: 'жильё', sum: '76 460', share: '21 %',
-    delta: '+86', deltaTone: 'warn', color: '#8d6e63', limit: '', of: '', bar: null }, () => {});
+    delta: '↑ 86', deltaTone: '', deltaSay: 'больше на 86', color: '#8d6e63', limit: '', of: '', bar: null }, () => {});
   assert.equal(seen(one(row, 'cat-share')), '21 %');
-  assert.equal(seen(one(row, 'cat-delta')), '+86');
-  assert.match(one(row, 'cat-delta').getAttribute('class'), /\bwarn\b/, 'цвет разницы — прежний');
+  assert.equal(one(row, 'cat-delta').kids[0].kids[0], '↑ ', 'стрелка — для глаз (aria-hidden), число слышно');
+  assert.equal(seen(one(row, 'cat-delta')), '86');
+  assert.doesNotMatch(one(row, 'cat-delta').getAttribute('class'), /\b(warn|good|bad)\b/, 'сравнение — нейтральным цветом');
   const entry = { kind: 'cats', period: { kind: 'month', from: '2026-11-01', to: '2026-11-30' }, cat: null, title: '',
     scope: 'all', bars: null, data: { from: '2026-11-01', to: '2026-11-30', end: '2026-11-26', scope: 'all', cat: null,
       total: 10000, prev: { from: '2026-10-01', to: '2026-10-26', total: 9000 },
@@ -166,4 +170,24 @@ test('находка 1: доля и «к …» — свои ячейки стр�
   const head = one(catsScreen(entry, { today: () => '2026-11-26', focus() {}, render() {}, push() {} }), 'cat-head');
   assert.equal(seen(one(head, 'cat-share')), 'доля');
   assert.equal(seen(one(head, 'cat-delta')), 'к 1–26.10');
+});
+
+test('U3: итог «Категорий» — вывод словами («на N меньше, чем …»), без цветного числа; «чем …» — слово со справкой «compare»', () => {
+  const el = stripChart({ ...STRIP, cmp: { text: 'на 335 670 меньше, чем 1–28 октября', lead: 'на 335 670 меньше,', than: 'чем 1–28 октября', sub: 'было 722 101' } });
+  assert.equal(seen(one(el, 'cmp')), 'на 335 670 меньше, чем 1–28 октябрябыло 722 101');
+  assert.equal(one(el, 'cmp').getAttribute('class'), 'cmp');
+  assert.equal(one(el, 'cmp-value'), null);
+  assert.equal(one(one(el, 'cmp'), 'term').getAttribute('data-help'), 'compare');
+});
+
+test('U3: шапка колонки «к 1–28.10» — слово со справкой «compare»; месяцы — легенда штриховки словами', () => {
+  const entry = { kind: 'cats', period: { kind: 'month', from: '2026-11-01', to: '2026-11-30' }, cat: null, title: '',
+    scope: 'all', bars: null, data: { from: '2026-11-01', to: '2026-11-30', end: '2026-11-26', scope: 'all', cat: null,
+      total: 10000, prev: { from: '2026-10-01', to: '2026-10-26', total: 9000 },
+      cats: [{ key: 'Expenses:Family:Rent', name: 'жильё', rsd: 10000, share: 1, limit: null, prev: 9000 }] } };
+  const screen = catsScreen(entry, { ...NAV, today: () => '2026-11-26' });
+  const head = one(screen, 'cat-head');
+  assert.equal(one(head, 'term').getAttribute('data-help'), 'compare');
+  const chart = barsChart({ bars: [], norm: null, note: 'все траты, тыс. RSD', aria: '', legend: 'Штриховка — месяц ещё идёт, данные по 26.11.' });
+  assert.equal(seen(one(chart, 'chart-legend')), 'Штриховка — месяц ещё идёт, данные по 26.11.');
 });

@@ -167,6 +167,7 @@ function daysBody(entry, nav) {
     h('section', { class: 'card pad stack' },
       h('div', { class: 'cal muted small', 'aria-hidden': 'true' }, ...['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'].map((d) => h('span', {}, d))),
       h('div', { class: 'cal' }, ...v.cells.map(cell)),
+      h('p', { class: 'legend-unit muted small' }, v.unit),
       h('div', { class: 'legend muted small' }, ...v.legend.map((l) => h('span', { class: 'legend-item' },
         h('span', { class: `swatch-box ${l.neg ? 'neg' : l.tone ? `tone-${l.tone}` : `heat-${l.level}`}` }), l.text)))),
     v.rule ? h('p', { class: 'note-text muted small' }, h('span', { 'aria-hidden': 'true' }, v.rule.text),

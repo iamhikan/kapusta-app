@@ -576,3 +576,19 @@ section .title { font-size: 17px; font-weight: 600; }
 .help-sheet h2:focus-visible, .help-sheet h3:focus-visible, .help-sheet h4:focus-visible { outline: 2px solid var(--accent-ink); }
 @media (prefers-reduced-motion: no-preference) { .help-back { animation: help-in 0.2s ease-out; } }
 @keyframes help-in { from { opacity: 0; } to { opacity: 1; } }
+/* U3: «Операции» и «Категории» — структура и слова; цвет — только из темы Telegram и общих переменных */
+/* «сверх N» — слово в цвете предупреждения, не красное число (общая грамматика) */
+.over-word { color: var(--bad-ink); font-weight: 600; }
+/* итог дня: одно число справа; вторая сумма экрана дня — строкой ниже, тихо */
+.day-head .day-total { font-variant-numeric: tabular-nums; }
+.day-head > .day-extra { flex-basis: 100%; text-align: right; font-weight: 400; margin-left: 0; }
+/* сравнение «к …»: словами, нейтрально; стрелка и число — один цвет с текстом */
+.cats-hero .cmp-text { font-size: 15px; font-weight: 600; }
+.cat-row .cat-delta { color: var(--muted); font-weight: 400; }
+/* строка: «RSD» и пометки тише числа и имени; пометка «чек» — нейтральная, как у всех */
+.op .unit { font-size: 12px; opacity: 0.85; }
+.mark { color: var(--fg); background: color-mix(in srgb, var(--muted) 16%, transparent); font-weight: 500; }
+.mark.bad { color: var(--bad-ink); }
+.legend-unit, .chart-legend { margin: 0; text-wrap: pretty; }
+.cats-hero .cmp { flex: 1 1 13em; }
+.cats-hero { flex-wrap: wrap; }

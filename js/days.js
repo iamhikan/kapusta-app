@@ -74,6 +74,7 @@ export function daysView(b, mode) {
     // R-2 (решение 98, ответ 2): день — «как в „Потрачено“» (было «без аренды и регулярных»: аренда сверх договора шла)
     sub: `1–${last} ${OF_MONTH[m - 1]} · ${plan ? 'к плану на день' : b.scope === 'scale' ? 'в лимитах' : 'как в «Потрачено»'}`,
     cells,
+    unit: 'Число в клетке — тысячи RSD.',
     legend: [...(plan ? [{ text: 'в плане', tone: 'good' }, { text: 'выше', tone: 'warn' }, { text: 'вдвое выше', tone: 'bad' }]
       : [{ text: 'до 4 тыс.', level: 1 }, { text: 'до 8', level: 2 }, { text: 'до 15', level: 3 }, { text: 'больше 15 тыс.', level: 4 }]),
     ...(negative ? [{ text: NEG, neg: true }] : [])],

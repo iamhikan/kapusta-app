@@ -35,7 +35,8 @@ test('цвет закреплён за категорией: один и тот 
 test('правка 2: вместо кольца — полоса долей: 5 самых больших и «ещё N», у каждой — процент', () => {
   const v = catsView(BODY);
   assert.deepEqual(v.strip.map((s) => [s.name, s.pct]), [['продукты', '30 %'], ['рестораны', '15 %'],
-    ['путешествия', '12 %'], ['питомцы', '10 %'], ['здоровье', '9 %'], ['ещё 4', '24 %']]);
+    ['путешествия', '12 %'], ['питомцы', '10 %'], ['здоровье', '9 %'], ['ещё 4 категории', '24 %']]);
+  assert.equal(v.strip[5].more, true, '«ещё N категорий» — не число, подпись читается словами и отделена от процента');
   assert.deepEqual([v.strip[0].color, v.strip[5].color], [colorOf('Expenses:Family:Food'), OTHER]);
   assert.equal(v.strip.reduce((s, x) => s + x.share, 0).toFixed(6), '1.000000');
   assert.equal(v.total, sp('10 000'));
@@ -54,15 +55,18 @@ test('список: сумма, доля, лимит периода и изме�
   const v = catsView(BODY);
   assert.equal(v.rows.length, 9);                                // список — все категории, кольцо — 7 и «прочее»
   const [food, rest, travel, pets] = v.rows;
-  assert.deepEqual([food.name, food.sum, food.share, food.delta, food.deltaTone],
-    ['продукты', sp('3 000'), '30 %', '+500', 'warn']);
+  // U3: сравнение — «больше на N» / «меньше на N», стрелкой и словами диктору, без цвета и знака «+»
+  assert.deepEqual([food.name, food.sum, food.share, food.delta, food.deltaTone, food.deltaSay],
+    ['продукты', sp('3 000'), '30 %', '↑ 500', '', 'больше на 500']);
   assert.equal(food.limit, sp('лимит 9 000'));
-  assert.equal(rest.limit, sp('в лимите «еда вне дома»: 2 000 из 5 000'));   // общий лимит — подписью (Алексей 12.11)
-  assert.deepEqual([rest.delta, rest.deltaTone], ['0', '']);
-  assert.deepEqual([travel.delta, travel.deltaTone], [sp('−4 800'), 'good']);
+  assert.deepEqual([rest.limit, rest.limitOver], ['в лимите «еда вне дома»', '']);   // общий лимит — короткой подписью
+  assert.deepEqual([rest.delta, rest.deltaTone, rest.deltaSay], ['0', '', 'без изменений']);
+  assert.deepEqual([travel.delta, travel.deltaTone, travel.deltaSay], [sp('↓ 4 800'), '', sp('меньше на 4 800')]);
   assert.equal(pets.limit, '');
   assert.equal(v.rows[8].color, colorOf('Expenses:Angelina:PR'));
-  assert.deepEqual(v.cmp, { label: 'к 1–11 октября', value: sp('−2 500'), tone: 'good', sub: sp('было 12 500') });
+  assert.deepEqual(v.cmp, { text: sp('на 2 500 меньше, чем 1–11 октября'), lead: sp('на 2 500 меньше,'), than: 'чем 1–11 октября', sub: sp('было 12 500') });
+  assert.equal(catsView({ ...BODY, total: 12500 }).cmp.text, 'столько же, сколько 1–11 октября');
+  assert.equal(catsView({ ...BODY, total: 13000 }).cmp.lead, sp('на 500 больше,'));
   assert.equal(v.cmpHead, 'к 1–11.10');
 });
 
@@ -134,8 +138,7 @@ test('категория из общего лимита — «в лимите «
     cat('Expenses:Family:Food', 'продукты', 500, { limit: { name: 'продукты', own: true, limit: 9000, spent: 500 } }),
   ] });
   // R-27 (ревью 26.11): «транспорт» вместе с машиной — общий лимит, хоть имя и то же: его число — не число категории
-  assert.deepEqual(v.rows.map((r) => r.limit), [sp('в лимите «дом и хозяйство»: 900 из 5 000'),
-    sp('в лимите «транспорт»: 650 из 2 000'), sp('лимит 9 000')]);
+  assert.deepEqual(v.rows.map((r) => r.limit), ['в лимите «дом и хозяйство»', 'в лимите «транспорт»', sp('лимит 9 000')]);
 });
 
 test('«В лимитах» вместо «Шкала градусника» (решение 51): подпись столбцов по месяцам', () => {
@@ -145,17 +148,17 @@ test('«В лимитах» вместо «Шкала градусника» (р
 });
 
 test('прошлый период в столбце и в карточке: месяц у обоих концов, у года — «к 2025» и год в карточке (долг 12.11)', () => {
-  const cmp = (from, to, prev) => { const v = catsView({ ...BODY, from, to, prev: { ...prev, total: 12500 } }); return [v.cmpHead, v.cmp.label]; };
-  assert.deepEqual(cmp('2026-11-01', '2026-11-30', { from: '2026-10-01', to: '2026-10-11' }), ['к 1–11.10', 'к 1–11 октября']);
+  const cmp = (from, to, prev) => { const v = catsView({ ...BODY, from, to, prev: { ...prev, total: 12500 } }); return [v.cmpHead, v.cmp.than]; };
+  assert.deepEqual(cmp('2026-11-01', '2026-11-30', { from: '2026-10-01', to: '2026-10-11' }), ['к 1–11.10', 'чем 1–11 октября']);
   assert.deepEqual(cmp('2026-10-01', '2026-12-31', { from: '2026-07-01', to: '2026-08-12' }),
-    ['к 1.07–12.08', 'к 1 июля — 12 августа']);
+    ['к 1.07–12.08', 'чем 1 июля — 12 августа']);
   assert.deepEqual(cmp('2026-01-01', '2026-12-31', { from: '2025-01-01', to: '2025-11-12' }),
-    ['к 2025', 'к 1 января — 12 ноября 2025']);
+    ['к 2025', 'чем 1 января — 12 ноября 2025']);
   assert.deepEqual(cmp('2026-11-02', '2026-11-08', { from: '2026-10-26', to: '2026-11-01' }),
-    ['к 26.10–1.11', 'к 26 октября — 1 ноября']);
+    ['к 26.10–1.11', 'чем 26 октября — 1 ноября']);
   assert.deepEqual(cmp('2026-01-01', '2026-01-31', { from: '2025-12-01', to: '2025-12-11' }),
-    ['к 1–11.12', 'к 1–11 декабря 2025']);
-  assert.deepEqual(cmp('2026-11-12', '2026-11-12', { from: '2026-11-11', to: '2026-11-11' }), ['к 11.11', 'к 11 ноября']);
+    ['к 1–11.12', 'чем 1–11 декабря 2025']);
+  assert.deepEqual(cmp('2026-11-12', '2026-11-12', { from: '2026-11-11', to: '2026-11-11' }), ['к 11.11', 'чем 11 ноября']);
 });
 
 test('правка 2, R-27: полоска к лимиту и «из N» — только у лимита одной категории; общий — без полоски', () => {
@@ -168,6 +171,8 @@ test('правка 2, R-27: полоска к лимиту и «из N» — т�
   const [food, transport, rest, pets] = v.rows;
   assert.deepEqual(food.bar, { fill: 3000 / 9000, limitAt: null, color: colorOf('Expenses:Family:Food') });
   assert.equal(food.of, sp('из 9 000'));
+  const over = catsView({ ...BODY, cats: [cat('Expenses:Family:Beauty', 'красота', 5000, { limit: { name: 'красота', own: true, limit: 2000, spent: 5000 } })] });
+  assert.equal(over.rows[0].of, sp('сверх 3 000'), 'свой лимит пробит — словом «сверх», не числом «из»');
   assert.deepEqual([transport.bar, transport.of], [null, '']);       // R-27: лимит «транспорт» — и машина, полоска не её
   assert.deepEqual([rest.bar, rest.of], [null, '']);
   assert.deepEqual([pets.bar, pets.limit], [null, '']);
@@ -195,7 +200,7 @@ test('R-27: «здоровье» 12 351 в общем лимите «здоро�
     cat('Expenses:Family:Pharmacy', 'аптека', 18793, { limit: { name: 'здоровье', own: false, limit: 14103, spent: 31144 } }),
   ] });
   const [health, pharmacy] = v.rows;
-  assert.deepEqual([health.bar, health.of, health.limit], [null, '', sp('в лимите «здоровье»: 31 144 из 14 103')]);
+  assert.deepEqual([health.bar, health.of, health.limit, health.limitOver], [null, '', 'в лимите «здоровье»', sp('сверх 17 041')]);
   assert.equal(pharmacy.limit, health.limit);
 });
 
@@ -266,4 +271,11 @@ test('R-31 п. 3: строка самой категории без других
 test('R-31 п. 3: на «Категориях» имена 11 категорий — как были, «прочие …» — только среди подкатегорий', () => {
   const top = words({ ...BODY, cats: REST_11.map(([key, name]) => cat(key, name, 100)) });
   assert.deepEqual(catsView(top).rows.map((r) => r.name), REST_11.map(([, name]) => words(name)));
+});
+
+test('U3: «По месяцам» — легенда словами: штриховка — месяц ещё идёт, до какого числа', () => {
+  const pts = [{ from: '2026-10-01', to: '2026-10-31', rsd: 100000, norm: 200000 },
+    { from: '2026-11-01', to: '2026-11-30', rsd: 50000, norm: 200000, partial: true }];
+  assert.equal(barsView({ scope: 'all', points: pts }, '2026-11-28').legend, 'Штриховка — месяц ещё идёт, данные по 28.11.');
+  assert.equal(barsView({ scope: 'all', points: [pts[0]] }, '2026-11-28').legend, '');
 });

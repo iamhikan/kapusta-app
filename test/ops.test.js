@@ -73,9 +73,9 @@ test('регулярная и обязательная трата — значк
   assert.equal(opRow({ ...LIDL, receipt: false }).sub, 'супермаркеты, алкоголь · Freedom');
 });
 
-test('итог дня — с тратами без регулярных и обязательных, если они в дне есть (Алексей 26.11.2026)', () => {
-  assert.equal(dayTotal({ sum: 77760, plain: 1300 }), `${sp('77 760')} · без 🔁📌 ${sp('1 300')}`);
-  assert.equal(dayTotal({ sum: 76460, plain: 0 }), `${sp('76 460')} · без 🔁📌 0`);
+test('итог дня в списке — одно число; вторая сумма («без регулярных и обязательных») только на экране дня (U3)', () => {
+  assert.equal(dayTotal({ sum: 77760, plain: 1300 }), sp('77 760'));
+  assert.equal(dayTotal({ sum: 76460, plain: 0 }), sp('76 460'));
   assert.equal(dayTotal({ sum: 300 }), '300');
   assert.equal(dayTotal({ sum: 0 }), '');
 });

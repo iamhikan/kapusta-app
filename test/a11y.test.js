@@ -615,8 +615,8 @@ test('R-5: итог дня — диктору словами «без регул
   n.render();
   const heads = find(root, (e) => e.classes.includes('day-head'));
   const norm = (s) => s.replace(/\s+/g, ' ');
-  assert.equal(norm(heard(heads[0])), '10 ноября, вт траты 77 760, без регулярных и обязательных 1 300');
-  assert.equal(eyes(heads[0]), '10 ноября, вт77 760 · без 🔁📌 1 300');
+  assert.equal(norm(heard(heads[0])), '10 ноября, вт 77 760');
+  assert.equal(eyes(heads[0]), '10 ноября, вт77 760');
   assert.equal(norm(heard(heads[1])), '9 ноября, пн 300', 'день без меток — как был');
 });
 
@@ -747,7 +747,7 @@ test('находка 6: дата дня в «Операциях» — загол
   const heads = find(root, (e) => /^h[1-6]$/.test(e.tag));
   assert.deepEqual(heads.map((e) => [e.tag, e.classes.includes('day-head')]), [['h1', false], ['h2', true], ['h2', true]]);
   const norm = (s) => s.replace(/\s+/g, ' ').trim();
-  assert.equal(norm(heard(heads[1])), '10 ноября, вт траты 77 760, без регулярных и обязательных 1 300');
+  assert.equal(norm(heard(heads[1])), '10 ноября, вт 77 760');
   assert.equal(norm(heard(heads[2])), '9 ноября, пн 300');
   // экран категории (и дня, лимита): h1 — в шапке экрана, дни — так же h2
   const cat = { ...newOps('2026-11', { title: 'Продукты', params: { cat: 'Expenses:Family:Food' } }), pages: entry.pages };

@@ -1,7 +1,7 @@
 // «Категории»: ответы /api/categories и /api/series -> что видит человек. Суммы, доли, лимит периода и прошлый период
 // считает сервер (fin api); страница раскладывает полосу долей, список и столбцы. Цвет закреплён за категорией (спека, «Графики»).
 import { fmt } from './health.js';
-import { dayLabel, money } from './ops.js';
+import { dayLabel, money, plural } from './ops.js';
 import { prevText } from './period.js';
 import { colorOf, OTHER } from './catcolor.js';
 import { restOf } from './api.js';
@@ -15,8 +15,13 @@ const SHADES = [100, 80, 66, 54, 44, 36, 28, 20];
 const STRIP = 5;                    // полоса долей: 5 самых больших и «ещё N» (правка 2; было кольцо: 7 и «прочее»)
 
 const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const signed = (n) => (Math.round(n) > 0 ? `+${fmt(n)}` : fmt(n));
-const tone = (n) => (Math.round(n) > 0 ? 'warn' : Math.round(n) < 0 ? 'good' : '');   // больше трат — оранжевый
+// сравнение с прошлым периодом (общая грамматика U3): «больше на N» / «меньше на N», нейтральным цветом, без «+»;
+// глазам — стрелка, диктору — слова
+const diff = (n) => {
+  const r = Math.round(n);
+  return r > 0 ? { text: `↑ ${fmt(r)}`, say: `больше на ${fmt(r)}` } : r < 0 ? { text: `↓ ${fmt(-r)}`, say: `меньше на ${fmt(-r)}` }
+    : { text: '0', say: 'без изменений' };
+};
 const short = (iso) => `${iso.slice(8)}.${iso.slice(5, 7)}`.replace(/^0/, '');
 
 function cmpHead(prev, from) {
@@ -33,8 +38,11 @@ function limitText(l) {
   // «Категориях» и «дом и хозяйство» на «Здоровье» — одна сумма, разные имена). R-27 (ревью 26.11): общий с тем же
   // именем («здоровье» с «аптекой», «транспорт» с машиной) — тоже общий: его сумма — не сумма категории
   if (!l) return '';
-  return mine(l) ? `лимит ${fmt(l.limit)}` : `в лимите «${l.name}»: ${fmt(l.spent)} из ${fmt(l.limit)}`;
+  return mine(l) ? `лимит ${fmt(l.limit)}` : `в лимите «${l.name}»`;
 }
+
+// общий лимит пробит — словом «сверх N»; число «из» у строки категории не нужно: оно на «Здоровье»
+const overText = (l) => (l && !mine(l) && l.spent > l.limit ? `сверх ${fmt(l.spent - l.limit)}` : '');
 
 const mine = (l) => !!l && !!l.own;
 
@@ -57,6 +65,14 @@ function head(body) {
   };
 }
 
+// вывод итога словами: «на 335 670 меньше, чем 1–28 октября» (было зелёное «−335 670»)
+function cmpOf(delta, when, was) {
+  const r = Math.round(delta);
+  const than = r ? `чем ${when}` : `сколько ${when}`;
+  const lead = r ? `на ${fmt(Math.abs(r))} ${r > 0 ? 'больше' : 'меньше'},` : 'столько же,';
+  return { text: `${lead} ${than}`, lead, than, sub: `было ${fmt(was)}` };
+}
+
 export function catsView(input) {
   const sub = !!input.cat;
   // R-31 п. 3: в подкатегориях траты самой категории — «прочие продукты» в списке, полосе, у диктора и в самых дорогих.
@@ -67,12 +83,12 @@ export function catsView(input) {
   const base = sub ? colorOf(body.cat) : null;
   const rows = body.cats.map((c, i) => ({
     key: c.key, name: c.name, sum: fmt(c.rsd), share: `${Math.round(c.share * 100)} %`,
-    delta: c.prev == null ? '' : signed(c.rsd - c.prev), deltaTone: c.prev == null ? '' : tone(c.rsd - c.prev),
+    delta: c.prev == null ? '' : diff(c.rsd - c.prev).text, deltaTone: '', deltaSay: c.prev == null ? '' : diff(c.rsd - c.prev).say,
     color: sub ? `color-mix(in srgb, ${base} ${SHADES[Math.min(i, SHADES.length - 1)]}%, var(--track))` : colorOf(c.key),
-    limit: sub ? '' : limitText(c.limit), exact: !!c.exact,
+    limit: sub ? '' : limitText(c.limit), limitOver: sub ? '' : overText(c.limit), exact: !!c.exact,
     // полоска — только у лимита одной категории (R-27): у общего она говорила о его сумме рядом с числом категории
     bar: !sub && mine(c.limit) ? barOf(c.limit, colorOf(c.key)) : null,
-    of: !sub && mine(c.limit) ? `из ${fmt(c.limit.limit)}` : '',
+    of: !sub && mine(c.limit) ? (c.limit.spent > c.limit.limit ? `сверх ${fmt(c.limit.spent - c.limit.limit)}` : `из ${fmt(c.limit.limit)}`) : '',
   }));
   // полоса долей (правка 2): 5 самых больших и «ещё N»; минусовые (возвраты больше трат) — только в списке
   const plus = body.cats.map((c, i) => ({ ...c, color: rows[i].color })).filter((c) => c.rsd > 0);
@@ -81,15 +97,14 @@ export function catsView(input) {
   const others = many ? plus.slice(STRIP) : [];
   const rest = others.reduce((s, c) => s + c.rsd, 0);
   const whole = parts.reduce((s, c) => s + c.rsd, 0) + rest || 1;
-  const part = (name, rsd, color) => ({ name, color, share: rsd / whole, pct: `${Math.round((rsd / whole) * 100)} %` });
+  const part = (name, rsd, color, more = false) => ({ name, color, more, share: rsd / whole, pct: `${Math.round((rsd / whole) * 100)} %` });
   const strip = parts.map((c) => part(c.name, c.rsd, c.color));
-  if (rest > 0) strip.push(part(`ещё ${others.length}`, rest, OTHER));
+  if (rest > 0) strip.push(part(`ещё ${plural(others.length, ['категория', 'категории', 'категорий'])}`, rest, OTHER, true));
   const prev = body.prev;
   const out = {
     total: fmt(body.total), rows, strip,
     aria: `Траты: ${[...parts.map((c) => `${c.name} ${fmt(c.rsd)}`), rest > 0 ? `прочее ${fmt(rest)}` : null].filter(Boolean).join(', ')}`,
-    cmp: prev ? { label: `к ${prevText(prev, body.from)}`, value: signed(body.total - prev.total),
-      tone: tone(body.total - prev.total), sub: `было ${fmt(prev.total)}` } : null,
+    cmp: prev ? cmpOf(body.total - prev.total, prevText(prev, body.from), prev.total) : null,
     cmpHead: prev ? cmpHead(prev, body.from) : '',
     rowClass: prev ? 'cat-row' : 'cat-row no-cmp',     // без сравнения (до начала учёта) — без колонки «к …»
     empty: !body.cats.length,
@@ -126,6 +141,7 @@ export function barsView(s, today = '') {
     bars,
     norm: last ? { x: plot + 4, y: y(last.norm), value: String(Math.round(last.norm / 1000)) } : null,
     note: `${s.scope === 'scale' ? 'в лимитах' : 'все траты'}, тыс. RSD`,
+    legend: pts.some((p) => p.partial) ? `Штриховка — месяц ещё идёт${upto ? `, данные ${upto}` : ''}.` : '',
     aria: `Траты по месяцам, тысяч RSD: ${pts.map((p, i) => `${NAMES[Number(p.from.slice(5, 7)) - 1]} ${bars[i].v}`
       + (p.partial ? ' на сегодня' : '')).join(', ')}${last ? `; норма ${Math.round(last.norm / 1000)}` : ''}`,
   };
