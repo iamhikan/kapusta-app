@@ -92,7 +92,7 @@ test('слово зоны — термин, который открывает о
   // ответ объясняет именно эту фразу: она — в вопросе, ответ говорит, откуда деньги и что значит точка
   for (const family of [false, true]) {
     const by = (id) => topicsFor({ family }).find((t) => t.id === id);
-    for (const [id, word] of [['zone-ok', 'в норме'], ['zone-fast', 'тратим быстрее плана'], ['zone-savings', 'тратим отложенное'],
+    for (const [id, word] of [['zone-ok', 'в норме'], ['zone-fast', 'тратим быстрее плана'], ['zone-savings', 'норма кончилась'],
       ['zone-income', 'сверх дохода'], ['zone-over', 'перерасход'], ['zone-none', 'нормы нет']]) {
       assert.ok(TOPIC_IDS.includes(id), id);
       assert.ok(by(id).q.includes(`«${word}»`), `${id}: ${by(id).q}`);
@@ -181,4 +181,11 @@ test('«Здоровье»: сводка (темп — под её «Подро�
   assert.deepEqual(order, ['hero', 'limits', 'rows']);
   assert.equal(nodes.flatMap((x) => all(x, 'bal')).length, 0, 'строк счетов на «Здоровье» нет');
   assert.equal(nodes.flatMap((x) => all(x, 'bal-group')).length, 0);
+});
+
+test('T1+T3: справка говорит словами страницы — без «тратим отложенное», «Ещё можно потратить», «норма исчерпана»', () => {
+  for (const family of [false, true]) {
+    const all = topicsFor({ family }).map((x) => `${x.q} ${x.a}`).join(' ');
+    assert.doesNotMatch(all, /тратим отложенное|Ещё можно потратить|норма исчерпана/);
+  }
 });
