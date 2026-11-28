@@ -1,6 +1,6 @@
 // «Бюджет» (этап 7) — продолжение «Все лимиты» на «Здоровье»: ответ /api/budget -> что видит человек. Куда идёт доход
 // (fin limits) и деньги на месяц (fin plan) — только Алексею: Ангелине сервер их не шлёт (решение 11).
-import { amountLines, fmt, OVER_HINT } from './health.js';
+import { amountLines, budgetVerdictOf, diff, fmt, OVER_HINT } from './health.js';
 import { monthTitle } from './ops.js';
 import { FX, dealOf, regularOf } from './regular.js';
 
@@ -55,12 +55,12 @@ function withGauge(row, e, note) {
   if (row.name === FX && e.spent > 0 && !(e.over > 0)) {
     return { ...row, sum: fmt(-e.spent), tone: 'warn', note: ['потеря на обмене', norm].filter(Boolean).join(' · ') };
   }
-  const over = e.over > 0;
+  const over = e.over > 0 && diff(e.spent, e.limit) > 0;   // S1: «сверх N» — разница показанных чисел
   const limitAt = over ? e.limit / e.spent : null;
   const hint = over ? OVER_HINT
     : e.carry ? `в норме ${fmt(e.norm)} + конверт ${fmt(e.carry)}` : BARE_NOTE.test(note) ? note : '';
   return { ...row, note: '', gauge: { name: row.name, focus: `regular:${row.name}`, spent: fmt(e.spent), limit: fmt(e.limit),
-    over: over ? `сверх\u00a0${fmt(e.over)}` : '', fill: limitAt ?? (e.limit > 0 ? Math.min(1, e.spent / e.limit) : 0), limitAt,
+    over: over ? `сверх\u00a0${fmt(diff(e.spent, e.limit))}` : '', fill: limitAt ?? (e.limit > 0 ? Math.min(1, e.spent / e.limit) : 0), limitAt,
     color: over ? 'var(--over)' : 'var(--bar-used)', state: '', hint } };   // этап V: полоса — как у лимита
 }
 const BARE_NOTE = /^в норме /;
@@ -92,6 +92,9 @@ export function budgetView(b, health = null) {
   return {
     title: `Бюджет · ${monthTitle(b.month)}`,
     sub: b.income ? 'доход, норма, обязательные траты и лимиты' : 'норма, обязательные траты и лимиты',   // как строка «Весь бюджет»
+    // S1 (ревью ui2, принцип 1: «Бюджет» начинался числом): вывод — слово зоны месяца и строка над лимитами «Здоровья»;
+    // «Здоровья» месяца ещё нет (догружается) — вывода нет, первой строкой — норма
+    verdict: budgetVerdictOf(health),
     income,
     alloc,
     groups: b.groups.map((g) => {
@@ -137,11 +140,11 @@ function limitOf(r, health) {
   const row = { key: r.name, name, sum: fmt(r.rsd), note: [r.set, ...marks].filter(Boolean).join(' · ') };
   const l = health && [...(health.limits || []), ...(health.hidden || [])].find((x) => x.key === r.name);
   if (!l) return row;
-  const over = Math.max(0, l.spent - l.limit);
+  const over = Math.max(0, diff(l.spent, l.limit));   // S1: разница показанных чисел
   const limitAt = over > 0 ? l.limit / l.spent : null;
   return { ...row, gauge: { name, focus: `limit:${name}`, spent: fmt(l.spent), limit: fmt(l.limit),
     over: over > 0 ? `сверх ${fmt(over)}` : '', covered: l.state === 'covered',
-    left: !health.closed && over === 0 && !l.eaten ? `осталось ${fmt(l.limit - l.spent)}` : '',
+    left: !health.closed && over === 0 && !l.eaten ? `осталось ${fmt(Math.max(0, diff(l.limit, l.spent)))}` : '',
     fill: limitAt ?? (l.limit > 0 ? Math.max(0, Math.min(1, l.spent / l.limit)) : 0), limitAt,
     color: STATE_COLOR[l.state] || (over > 0 ? 'var(--over)' : 'var(--bar-used)'), state: '',
     hint: [r.set ? `${r.set} в месяц` : '', ...marks].filter(Boolean).join(' · ') } };

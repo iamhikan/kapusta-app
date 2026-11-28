@@ -800,7 +800,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .pin-hint > p { flex: 1 1 200px; text-wrap: pretty; }
 .pin-hint > .link { font-weight: 600; }
 /* «Бюджет»: вывод первым, норма — строкой под ним */
-.budget-norm { font-weight: 600; text-wrap: pretty; }
+.budget-norm { font-size: var(--text-m); font-weight: 600; text-wrap: pretty; }
 /* ошибка: шаг и техническая строка — каждая своей строкой */
 .detail .step, .detail .tech { display: block; }
 .detail .tech { margin-top: var(--space-1); overflow-wrap: anywhere; }

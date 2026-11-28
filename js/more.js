@@ -150,10 +150,13 @@ function budgetBody(entry, nav) {
   h('div', { class: 'list' }, ...v.alloc.map((a) => h('div', { class: 'line flush' },
     h('span', { class: 'legend-item' }, h('span', { class: 'swatch-box', style: { background: a.color } }), a.name),
     h('span', { class: 'nowrap' }, a.sum))))) : null;
-  // редизайн U1: вывод — первой карточкой: норма на переменные траты и из чего она; у Алексея под ним — доход
+  // редизайн U1: первой карточкой — норма на переменные траты и из чего она; у Алексея под ним — доход. S1: над нормой —
+  // вывод месяца (слово зоны и что с лимитами); его нет — вывод — сама норма
   const top = v.norm ? h('section', { class: 'card pad stack budget-head' },
+    v.verdict ? h('p', { class: 'verdict' }, ...words(v.verdict)) : null,
     // тире — в конце строки, не в начале следующей (неразрывный пробел перед ним)
-    h('p', { class: 'verdict' }, term('Норма', 'norm'), ' на переменные траты\u00a0— ', h('span', { class: 'nowrap' }, `${v.norm.sum} RSD`)),
+    h('p', { class: v.verdict ? 'budget-norm' : 'verdict' }, term('Норма', 'norm'), ' на переменные траты\u00a0— ',
+      h('span', { class: 'nowrap' }, `${v.norm.sum} RSD`)),
     v.norm.parts ? h('p', { class: 'budget-parts small' }, ...words(v.norm.parts)) : null,
     income ? [h('div', { class: 'sep' }), income] : null)
     : income ? h('section', { class: 'card pad stack budget-head' }, income) : null;
