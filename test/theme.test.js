@@ -165,3 +165,27 @@ test('тема уходит в fin раз за открытие и снова �
   tell(tg);
   assert.deepEqual(sent.map((n) => n.color_scheme), ['light', 'dark']);
 });
+
+// этап V: свои чернила — «сверх N» (--over) и «в норме», приход, выигрыш (--good). Стоят на фоне экрана (итог над
+// лимитами), на карточке, в листе и на своей подложке (плашка «хватает», «!»). Тема Telegram со светлой серой
+// карточкой их бы приглушила — подмешиваем цвет текста до 4,5:1; на стенде они не меняются
+const OWN = { light: { '--over': '#a84300', '--good': '#27703a' }, dark: { '--over': '#ff9f4a', '--good': '#6cc17a' } };
+
+test('этап V: «сверх» и «в норме» на стенде — свои цвета не меняются (светлая и тёмная)', () => {
+  const light = page({ now: { ...STAND.light, ...OWN.light } });
+  assert.deepEqual(Object.keys(fit(light.root, light.read)), ['--muted']);
+  const dark = page({ now: { ...STAND.dark, ...OWN.dark } });
+  assert.deepEqual(fit(dark.root, dark.read), {});
+});
+
+test('этап V: тема с серой карточкой — «сверх» и «в норме» темнеют до 4,5:1 на фоне, карточке и своей подложке', () => {
+  const grey = { ...STAND.light, ...OWN.light, '--bg': '#d8d8de', '--card': '#e6e6ea', '--sheet': '#d8d8de', '--sheet-card': '#e6e6ea' };
+  const p = page({ now: grey });
+  const got = fit(p.root, p.read);
+  assert.ok(got['--over'] && got['--good'], JSON.stringify(got));
+  const r = (k) => p.read(k);
+  const at = (ink, ...backs) => Math.min(...backs.map((b) => ratio(rgb(r(ink)), rgb(b))));
+  for (const ink of ['--over', '--good']) {
+    assert.ok(at(ink, r('--bg'), r('--card'), r('--sheet-card'), over(p, '--card', ink, 0.14)) >= 4.5, `${ink} ${r(ink)}`);
+  }
+});

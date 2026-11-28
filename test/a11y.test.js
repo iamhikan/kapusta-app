@@ -754,3 +754,18 @@ test('находка 6: дата дня в «Операциях» — загол
   const tree = opsScreen(cat, { ...nav, limitOf: () => null, noteOf: () => '' });
   assert.deepEqual(find(tree, (e) => /^h[1-6]$/.test(e.tag)).map((e) => e.tag), ['h1', 'h2', 'h2']);
 });
+
+// этап V: лист выезжает снизу один раз — когда открылся. Экран рисуется заново на каждое нажатие (выбор чипа в
+// «Фильтрах», ввод в поиске справки): лист, который уже был на экране, помечен data-shown и не выезжает снова
+test('этап V: лист выезжает только при открытии; перерисовка с открытым листом его не повторяет', () => {
+  const { root, p } = setup();
+  const sheet = () => h('div', { class: 'sheet-back' }, h('div', { class: 'sheet', role: 'dialog' }, btn('x')));
+  p.show(h('div', { class: 'screen' }, btn('a')));
+  p.show(h('div', { class: 'screen' }, btn('a')), sheet());
+  assert.equal(root.querySelector('.sheet-back').getAttribute('data-shown'), null, 'открылся — выезжает');
+  p.show(h('div', { class: 'screen' }, btn('a')), sheet());
+  assert.equal(root.querySelector('.sheet-back').getAttribute('data-shown'), '', 'перерисовка — уже на месте');
+  p.show(h('div', { class: 'screen' }, btn('a')));
+  p.show(h('div', { class: 'screen' }, btn('a')), sheet());
+  assert.equal(root.querySelector('.sheet-back').getAttribute('data-shown'), null, 'закрыли и открыли снова — выезжает');
+});

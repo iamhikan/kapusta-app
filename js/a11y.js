@@ -53,8 +53,12 @@ export function painter(root, doc, live) {
       // поле — только пока оно в фокусе: иначе фокус в поле откроет клавиатуру телефона сам
       if (memo && a.tagName === 'INPUT') typing = { start: a.selectionStart, end: a.selectionEnd };
     }
+    // этап V: лист выезжает снизу, только когда открылся; уже открытый при перерисовке — на месте (data-shown)
+    const open = !!root.querySelector('.sheet-back');
     root.replaceChildren(...nodes);
     modal(root);
+    const back = open && root.querySelector('.sheet-back');
+    if (back) back.setAttribute('data-shown', '');
     const key = next || memo;
     next = null;
     if (key) place(key, typing, seen || reveal);
