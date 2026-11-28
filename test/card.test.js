@@ -159,3 +159,11 @@ test('R-23: смена ждёт в очереди с прошлого раза �
   await cancel.handlers.click({});
   assert.deepEqual(nav.dropped, ['c9']);
 });
+
+test('S2 «Ещё в …»: строка — подпись растягивается, сумма прижата вправо (класс grow у подписи)', () => {
+  const data = { ...CARD, title: 'dm', similar: [{ ref: 'a:2', date: '2026-11-05', rsd: 1264 }] };
+  const card = cardScreen({ kind: 'card', ref: 'sms:1', data, error: null }, { ...navOf(), today: () => '2026-11-26', queued: () => [], accounts: () => [] });
+  const row = all(card, '<button').find((b) => b.attrs['data-focus'] === 'op:a:2');
+  assert.ok(row);
+  assert.equal(row.kids[0].classes.includes('grow'), true);
+});

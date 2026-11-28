@@ -684,7 +684,7 @@ export function cardScreen(entry, nav) {
         tap(); openTax(c.receipt.url); } } }, 'Чек на сайте налоговой') : null)] : null,
     c.similar.length ? [h('div', { class: 'section-head' }, h('h2', {}, `Ещё в «${c.title}»`)),
       h('section', { class: 'card list' }, ...c.similar.map((s) => h('button', { type: 'button', class: 'line op',
-        'data-focus': `op:${s.ref}`, on: { click: () => { tap(); nav.push({ kind: 'card', ref: s.ref }); } } }, h('span', {}, s.label),
+        'data-focus': `op:${s.ref}`, on: { click: () => { tap(); nav.push({ kind: 'card', ref: s.ref }); } } }, h('span', { class: 'grow' }, s.label),
       // решение 68: сумма и подпись под ней — как в списке «Операций» («+1 000 USDT» и «104 500 RSD»)
       h('span', { class: 'bal-amounts' }, h('span', {}, s.value), s.sub ? h('span', { class: 'muted small' }, s.sub) : null),
       icon(ICONS.right, 16))))]   // R2: строка открывает операцию — шеврон, как у остальных переходов

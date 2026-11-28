@@ -86,7 +86,8 @@ function priceBody(entry, nav) {
       : h('div', { class: 'line' }, ...kids);
   };
   return [head(v.title, v.sub),
-    v.big ? h('section', { class: 'card pad stack' },
+    // одна покупка, ни графика, ни магазинов: карточка плотнее (S2), экран не выглядит пустым
+    v.big ? h('section', { class: `card pad ${v.chart || v.stores.length ? 'stack' : 'stack-s'}` },
       h('div', { class: 'big' }, h('span', { class: 'big-num' }, v.big.value),
         h('span', { class: 'muted' }, v.big.unit || 'RSD')),
       h('div', { class: `small ${v.big.tone || 'muted'}` }, v.big.meta),
