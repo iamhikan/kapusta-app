@@ -135,15 +135,15 @@ export const matches = (t, q) => !q.trim() || norm(`${t.q} ${t.a}`).includes(nor
 const toggled = new Map();
 const CHEVRON = 'M6 9l6 6 6-6';
 
-const card = (t, cls, key, extra = {}) => h('section', { class: cls, ...extra },
-  h('h4', { tabindex: '-1', 'data-focus': key }, say(t.q)), h('p', {}, say(t.a)),
+const card = (t, cls, key, extra = {}, level = 'h4') => h('section', { class: cls, ...extra },
+  h(level, { tabindex: '-1', 'data-focus': key }, say(t.q)), h('p', {}, say(t.a)),
   t.do ? h('p', { class: 'help-do' }, h('strong', {}, 'Что делать:'), ` ${t.do}`) : null);
 
 export function helpSheet({ family, topic, q = '', close, query }) {
   const topics = topicsFor({ family });
   const screenOf = topic && topic.startsWith('screen:') ? topic.slice(7) : null;
   const picked = topic && !screenOf ? topics.find((t) => t.id === topic) : null;
-  const pick = picked ? card(picked, 'help-item help-pick', 'help-pick', { 'data-help-pick': picked.id, 'aria-current': 'true' }) : null;
+  const pick = picked ? card(picked, 'help-item help-pick', 'help-pick', { 'data-help-pick': picked.id, 'aria-current': 'true' }, 'h3') : null;
   const items = topics.map((t) => ({ t, el: card(t, 'help-item', `help-q:${t.id}`, { 'data-help-item': t.id }) }));
   const groups = GROUPS.map((g) => ({ g, items: items.filter((i) => i.t.group === g.id), el: null })).filter((x) => x.items.length);
   const initial = (id) => (toggled.has(id) ? toggled.get(id) : id === screenOf);
@@ -195,7 +195,7 @@ export function reveal(root, topic) {
   const pick = topic && !screen ? root.querySelector(`[data-help-pick="${topic}"]`) : null;
   const group = screen ? root.querySelector(`[data-help-group="${screen}"]`) : null;
   const box = pick || group;
-  const target = box ? box.querySelector(pick ? 'h4' : 'summary') : root.querySelector('.help-head h2');
+  const target = box ? box.querySelector(pick ? 'h3' : 'summary') : root.querySelector('.help-head h2');
   if (!target) return;
   target.focus({ preventScroll: true });
   if (box && box.scrollIntoView) box.scrollIntoView({ block: 'start' });

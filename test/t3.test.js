@@ -56,10 +56,10 @@ test('поиск открывает все разделы и ищет по вс�
 test('reveal: фокус на вопросе выделенного ответа', () => {
   const s = sheetOf({ topic: 'over' });
   let focused = null;
-  const q = one(one(s, 'help-pick'), '<h4');
+  const q = one(one(s, 'help-pick'), '<h3');
   q.focus = () => { focused = q; };
   const pick = one(s, 'help-pick');
-  pick.querySelector = (sel) => (sel === 'h4' ? q : null);
+  pick.querySelector = (sel) => (sel === 'h3' ? q : null);
   pick.scrollIntoView = () => {};
   const root = { querySelector: (sel) => (sel === '[data-help-pick="over"]' ? pick : null) };
   reveal(root, 'over');
