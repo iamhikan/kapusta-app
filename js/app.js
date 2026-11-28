@@ -7,7 +7,7 @@ import { homeBody } from './summary.js';
 import { cardScreen, loadCard, loadOps, monthHead, newOps, opsScreen, problemScreen } from './screens.js';
 import { catsScreen, loadCats, movePeriod, newCats } from './catscreen.js';
 import { isPeriod, periodOf, shiftPeriod } from './period.js';
-import { familyWords, keepView, restore, save, snapView, viewOf } from './snapshot.js';
+import { familyWords, keepView, onSnapshot, restore, save, snapView, viewOf } from './snapshot.js';
 import { isMore, loadMore, moreScreen } from './more.js';
 import { body as jobBody, flush, path as jobPath, queue } from './recat.js';
 import { backStep, escapes, returnTo, showBack } from './back.js';
@@ -37,6 +37,7 @@ const MARKS = 'kapusta.marks';      // и «Понятно» у пояснени
 let marksOk = false;                // localStorage нет — «Понятно» действует до закрытия
 const cloud = tg && tg.CloudStorage;   // снимок «Здоровья» (этап 5): у каждого человека своё хранилище Telegram
 let snap = null;                       // показанный снимок: Мак молчит
+let snapWhy = 'down';                  // R1: почему снимок — Мак молчит (down) или Капуста ошиблась (fault)
 let hasSnap = false;                   // снимок есть в CloudStorage — ссылка на него с «Операций» и «Категорий»
 let retrying = false;                  // «Повторить» на снимке: снимок остаётся на экране, пока ждём Мак
 let pending = [];                      // смены категории в очереди CloudStorage: Мак молчал (решение 18)
@@ -104,6 +105,8 @@ const nav = {
   },
   // ответы «Здоровья» и «Бюджета» месяца в памяти страницы — градусник в шапке операций лимита и регулярной (E10)
   health: (m) => cache.get(m) || (snap && snap.month === m ? snap : null),
+  // R1: «Здоровье» месяца — из снимка (Мак молчит): «Остатки» пишут, когда снимок сделан
+  snapped: (m) => !cache.has(m) && !!(snap && snap.month === m),
   budget: (m) => budgets.get(m) || null,
   keep(kind, data) {
     if (kind === 'health') cache.set(data.month, data);
@@ -210,6 +213,7 @@ async function openSnapshot() {
   stack = [{ kind: 'health' }];
   const s = snap || await restore(cloud, today().slice(0, 7));
   if (!s) return problem('down');
+  if (!snap) snapWhy = 'down';
   snap = s;
   month = s.month;
   render();
@@ -266,7 +270,7 @@ function banner(s) {
 // «Здоровье» под шапкой месяца — js/summary.js (редизайн U1): сводка, «Темп месяца», лимиты, «Весь бюджет», остатки
 function healthScreen(data, snapped = false) {
   const v = view(data);
-  const s = snapped ? snapView(data) : null;
+  const s = snapped ? snapView(data, snapWhy) : null;
   return h('div', { class: 'screen with-tabs' }, s ? banner(s) : null, monthHead(v, { snapped, step: (dir) => load(shiftMonth(month, dir)) }),
     ...homeBody(v, data, nav), h('p', { class: 'fresh muted small' }, s ? s.fresh : v.fresh));
 }
@@ -317,7 +321,8 @@ async function load(next) {
   const r = await get(healthPath(month), { base, initData: tg.initData });
   if (mine !== seq) return;
   retrying = false;
-  if (r.error === 'down') return offlineHealth(mine, r.detail);
+  // R1: Мак молчит или Капуста ошиблась (5xx) — снимок, если он есть; иначе — экран ошибки
+  if (onSnapshot(r.error)) return offlineHealth(mine, r.error, r.detail);
   if (r.error) return failed(mine, r.error, r.detail);
   month = r.data.month;
   cache.set(month, r.data);
@@ -329,7 +334,9 @@ async function load(next) {
   snap = null;
   // после каждого удачного ответа — снимок в CloudStorage (ключ на месяц, до 4096 знаков, решение 32)
   save(cloud, r.data).then((ok) => { if (ok) hasSnap = true; });
-  if (stack[stack.length - 1].kind === 'health') render();
+  // R1: «Остатки» этого месяца, открытые со снимка, — свежими числами
+  for (const e of stack) if (e.kind === 'balances' && e.month === month) e.data = r.data;
+  if (['health', 'balances'].includes(stack[stack.length - 1].kind)) render();
   sendQueue();
 }
 
@@ -366,12 +373,14 @@ async function failed(mine, kind, detail) {
   if (onHealth() || kind === 'stale' || kind === 'stranger') problem(kind, detail);
 }
 
-async function offlineHealth(mine, detail) {
-  // Мак молчит: снимок этого месяца (или самый поздний) с пометкой «данные на …»; снимка нет — «не отвечает»
+async function offlineHealth(mine, kind, detail) {
+  // Мак молчит или Капуста ошиблась: снимок этого месяца (или самый поздний) с пометкой «данные на …»; снимка нет —
+  // экран «не отвечает» или «ошиблась»
   const s = await restore(cloud, month || today().slice(0, 7));
   if (mine !== seq) return;
-  if (!s) return failed(mine, 'down', detail);
+  if (!s) return failed(mine, kind, detail);
   snap = s;
+  snapWhy = kind;
   hasSnap = true;
   month = s.month;
   viewer = s.view || viewer;

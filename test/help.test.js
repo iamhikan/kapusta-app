@@ -19,11 +19,21 @@ test('у всех зафиксированных тем есть вопрос и
   }
 });
 
+// R1: слово зоны «сверх дохода» сервер показывает и Ангелине — вопрос о нём называет его; в ответах дохода нет
 test('Ангелине тема «income» и слова про ПР, налоги и доход не показываются', () => {
   const fam = topicsFor({ family: true });
   assert.ok(!fam.some((t) => t.id === 'income'));
   assert.ok(topicsFor({ family: false }).some((t) => t.id === 'income'));
-  for (const t of fam) assert.doesNotMatch(`${t.q} ${t.a}`, /ПР\b|налог|доход/i, t.id);
+  for (const t of fam) assert.doesNotMatch(`${t.q.replace('«сверх дохода»', '')} ${t.a}`, /ПР\b|налог|доход/i, t.id);
+});
+
+// R1 (ревью ui2: язык 2; детектор — 30 длинных тире в справке): ответы — словами семьи, без тире-связок и без слов учёта
+test('R1: справка — без длинных тире-связок и без «только то, что сверх нормы», «перебор», «посчитала»', () => {
+  for (const family of [false, true]) {
+    const all_ = topicsFor({ family }).map((t) => `${t.q} ${t.a}`).join(' ');
+    assert.equal((all_.match(/—/g) || []).length, 0, family ? 'Ангелина' : 'Алексей');
+    assert.doesNotMatch(all_, /только то, что сверх нормы|перебор|посчитала|на столько меньше/);
+  }
 });
 
 test('лист: диалог, заголовок группы на каждую группу, поле поиска, закрытие', () => {
@@ -155,10 +165,13 @@ test('этап V: справка говорит о нынешнем виде —
       assert.doesNotMatch(`${t.q} ${t.a}`, /плашк|цвет полос|(зелён|жёлт|оранжев|красн)\S* полоск|перерасход (оранжевый|красный)/i, t.id);
     }
   }
-  assert.match(by('zone').q, /точк/);
-  assert.match(by('zone').a, /Зелёная точка/);
-  assert.match(by('zone').a, /жёлтая/);
-  assert.match(by('zone').a, /Оранжевая и красная/, 'точки — как 🟠 и 🔴 в чате');
+  // R1: у каждого слова зоны — свой ответ, цвет точки — в нём, как 🟢 🟡 🟠 🔴 ⚪️ в чате
+  assert.match(by('zone-ok').a, /Зелёная точка/);
+  assert.match(by('zone-fast').a, /Жёлтая точка/);
+  assert.match(by('zone-savings').a, /Оранжевая точка/);
+  assert.match(by('zone-income').a, /Красная точка/);
+  assert.match(by('zone-over').a, /Красная точка/);
+  assert.match(by('zone-none').a, /Серая точка/);
   assert.match(by('plan-today').a, /черт/);
   assert.match(by('limits').q, /полоск/);
   assert.match(by('limits').a, /черт/);

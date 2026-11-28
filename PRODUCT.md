@@ -37,7 +37,8 @@ ledger reconciled with the bank. It is a family tool, not a generic budgeting ap
 ## Capabilities and Constraints
 
 - Three tabs: Здоровье (month health, limits, balances), Операции (all operations by day, search, filters, card),
-  Категории (period chips, breakdown, months, days heatmap). v2 screens live inside them: Бюджет, Покупки, По дням.
+  Категории (period chips, breakdown, months, days heatmap). v2 screens live inside them: Бюджет, Остатки, Покупки,
+  По дням.
 - Server decides what each viewer sees; Angelina never sees Aleksey's PR, taxes, invoices, or secret-gift details.
 - Static ES modules without a build step, own SVG charts, published on GitHub Pages; API on the Mac via Funnel.
 - Tests: `node --test` (fake DOM). Numbers on the page must equal the chat's numbers.

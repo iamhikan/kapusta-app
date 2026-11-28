@@ -70,8 +70,9 @@ test('решение 82: цвет полоски и слово диктору �
   const gifts = limitRow(row('подарки'), { plan: v.plan, open() {} });
   assert.equal(heard(gifts).replace(/\s+/g, ' ').trim(), 'подарки: 8 000 из 5 000, сверх на 3 000, покрыто резервом');
   assert.ok(!all(gifts, 'bad').length, 'покрытый перерасход — без красного');
-  assert.match(heard(limitRow(row('еда вне дома'), { open() {} })), /в плане\s*$/);
-  assert.match(heard(limitRow(row('продукты'), { open() {} })), /выше плана\s*$/);
+  // R1: после состояния — сколько ещё можно
+  assert.match(heard(limitRow(row('еда вне дома'), { open() {} })), /в плане, осталось 860\s*$/);
+  assert.match(heard(limitRow(row('продукты'), { open() {} })), /выше плана, осталось [\d\s]+$/);
   // легенды цветов нет (редизайн U1): полоски объясняют себя, смысл — в справке «Лимиты»
   assert.equal(v.legend, undefined);
 });
@@ -89,7 +90,8 @@ test('решение 82: резерв покрыл не всё — «части�
   const s = view(await served(short));
   assert.equal(s.reserve, 'Свои траты резерва 0 и перерасход других лимитов 3\u00a0000 — вместе 3\u00a0000. Весь перерасход других — 3\u00a0001: «подарки», «банк и страховки».');   // R-10, повтор п. 8
   const sayIt = (parts) => parts.map((p) => (typeof p === 'string' ? p : p.text)).join('').replace(/\s+/g, ' ');
-  assert.equal(sayIt(s.overview[1]), 'Резерв покрыл 3 000 и кончился. Не покрыто 1 — на столько меньше осталось другим лимитам.');
+  // R1: было «Не покрыто 1 — на столько меньше осталось другим лимитам»
+  assert.equal(sayIt(s.overview[0]), '2 лимита из 3: вместе сверх 3 001. Резерв покрыл 3 000 и кончился: остальные 1 берутся из других лимитов.');
   assert.deepEqual(s.limits.filter((l) => l.over).map((l) => l.color), ['var(--over)', 'var(--over)']);
 });
 

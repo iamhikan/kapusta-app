@@ -70,7 +70,7 @@ test('решение 61: слова ledger — словами человека: 
   assert.deepEqual(v.groups.map((g) => g.name), ['Обязательные', 'Регулярные платежи', 'ПР']);
   assert.equal(v.groups[0].rows[0].note, 'в среднем с мая 2026');
   assert.equal(v.groups[2].rows[0].note, 'в среднем');
-  assert.equal(v.alloc.find((a) => a.name === 'Регулярные платежи').color, '#e8833a');   // цвет доли — как был
+  assert.equal(v.alloc.find((a) => a.name === 'Регулярные платежи').color, 'var(--split-3)');   // R1: нейтральный тон доли
   const days = daysView({ month: '2026-11', days: 30, scope: 'scale', norm: 240000,
     points: [{ date: '2026-11-01', rsd: 20000, scale: 20000, plan: 8000 }] }, 'plan');
   assert.equal(days.note, 'Вдвое выше плана: 1.11. План дня — «Можно в день» на утро этого дня. Нажмите на день — откроются его операции.');

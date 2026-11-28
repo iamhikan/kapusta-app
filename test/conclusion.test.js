@@ -1,0 +1,177 @@
+// Этап R1 (ревью ui2 28.11.2026: 27/40 — язык 2, минимализм 2; P1 «сверх 257» в сводке и «сверх 93 184» над лимитами
+// без связи, «Тратим отложенное» без объяснения). Сводка отвечает «в порядке ли месяц» простыми словами и говорит, что
+// это значит для оставшихся дней; над лимитами — одна фраза, которая связывает перерасход лимитов с итогом месяца
+// числами сервера; у каждого слова зоны — свой ответ в справке, и термин открывает именно его. Список лимитов по
+// умолчанию — то, что нужно человеку: закреплённые, сверх лимита, ближние к лимиту с «осталось N». Числа NOV — ответ
+// /api/health стенда 28.11 (копия ledger), остальное придумано.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { all, heard, one, seen } from './fakedom.js';
+import { view } from '../js/health.js';
+import { limitRow, limitsSummary } from '../js/limitrow.js';
+import { homeBody, summary } from '../js/summary.js';
+import { TOPIC_IDS, topicsFor } from '../js/help.js';
+
+const flat = (s) => String(s).replace(/\s+/g, ' ').trim();
+const text = (el) => flat(seen(el));
+const eyes = (el) => (typeof el === 'string' ? el : !el ? '' : el.classes.includes('sr') ? '' : el.kids.map(eyes).join(' '));
+const shown = (el) => flat(eyes(el));
+const terms = (tree) => all(tree, 'term').map((t) => t.getAttribute('data-help'));
+
+const L = (key, spent, limit, state, extra = {}) =>
+  ({ key, name: key, label: key, state, spent, limit, over: Math.max(0, spent - limit), ...extra });
+const REG = (key, spent, norm, kind = 'regular') => ({ key, label: key, kind, basis: 'обычно за месяц', spent, limit: norm,
+  norm, carry: 0, over: Math.max(0, spent - norm) });
+
+// /api/health стенда 28.11.2026 (Алексей): норма 257 975 исчерпана на 257; 5 лимитов сверх на 93 184; резерв покрыл
+// 43 324 и кончился; в остальных лимитах осталось 54 537; регулярные выше обычного на 4 934.
+// 93 184 − 43 324 − 54 537 + 4 934 = 257
+const NOV = {
+  month: '2026-11', date: '2026-11-28', day: 28, days: 30, closed: false,
+  zone: { status: 'savings', word: 'тратим отложенное' }, norm: 257975, spent: 258233, left: -257, plan_today: 240777,
+  per_day: null, regular: 133132, oneoff: 47053, hidden: [], forecast: 276678,
+  limits: [L('красота', 53342, 5876, 'over'), L('транспорт', 26273, 5876, 'over'), L('питомцы', 9726, 4113, 'over'),
+    L('здоровье', 31144, 14103, 'over'), L('дом и хозяйство', 14419, 11752, 'over'),
+    L('резерв', 62886, 62886, 'fast', { eaten: 43324 }), L('разовые и подарки', 22983, 23505, 'fast'),
+    L('путешествия', 15804, 17629, 'ok'), L('продукты', 43275, 52886, 'ok'), L('спорт', 3649, 8814, 'ok'),
+    L('еда вне дома', 11121, 29381, 'ok'), L('развлечения', 2000, 5876, 'ok'), L('одежда', 0, 15278, 'ok')],
+  regulars: [REG('образование', 15684, 14322), REG('банк', 4661, 2535), REG('коммуналка', 13491, 12045, 'mandatory')],
+  balances: [], balances_total: 1822128, empty: [], curve: [[1, 2000], [28, 258233]],
+  fresh: { last: '2026-11-28 15:19', now: '2026-11-28T21:33' }, view: 'all', available: { total: 316737, left: 58504 },
+};
+const ANGELINA = (({ available, ...rest }) => ({ ...rest, view: 'family' }))(NOV);
+
+// 11 ноября, в норме: 20 дней до конца месяца (с сегодняшним), 120 000 / 20 = 6 000 в день
+const CALM = {
+  ...NOV, date: '2026-11-11', day: 11, zone: { status: 'ok', word: 'в норме' }, norm: 200000, spent: 80000, left: 120000,
+  plan_today: 73333, per_day: 6000, forecast: 218182, regulars: [],
+  limits: [L('питомцы', 6000, 4000, 'covered'), L('путешествия', 14000, 16000, 'fast'), L('продукты', 5000, 25000, 'ok'),
+    L('резерв', 2500, 30000, 'ok', { eaten: 2000 })],
+  available: { total: 250000, left: 170000 },
+};
+
+const verdictOf = (h) => text(one(summary(view(h)), 'verdict'));
+const meansOf = (h) => { const m = one(summary(view(h)), 'means'); return m ? text(m) : null; };
+const zoneTerm = (h) => all(one(summary(view(h)), 'verdict'), 'term')[0].getAttribute('data-help');
+
+// ——— Сводка: в порядке ли месяц — словами ———
+
+test('в норме: сводка начинается с того, сколько осталось и сколько можно в день; повтора «Осталось из нормы» нет', () => {
+  assert.equal(verdictOf(CALM), 'В норме: осталось 120 000, можно ~6 000 в день до конца месяца.');
+  assert.equal(meansOf(CALM), null, 'в норме второй фразы нет');
+  const facts = all(summary(view(CALM)), 'fact').map((f) => text(one(f, '<dt')));
+  assert.deepEqual(facts, ['Весь доход, осталось'], '«Осталось из нормы» уже сказано выводом');
+  const fast = { ...CALM, zone: { status: 'fast', word: 'тратим быстрее плана' }, left: 50000, per_day: 2500 };
+  assert.equal(verdictOf(fast), 'Тратим быстрее плана: осталось 50 000, можно ~2 500 в день до конца месяца.');
+});
+
+test('норма исчерпана: вывод словами чата и что это значит для оставшихся дней — для каждого слова зоны', () => {
+  assert.equal(verdictOf(NOV), 'Тратим отложенное: норма исчерпана, сверх 257.');
+  // 28 ноября из 30: до конца месяца 3 дня (с сегодняшним, как «можно в день» в fin)
+  assert.equal(meansOf(NOV), 'До конца месяца 3 дня. Всё, что потратим, пойдёт из денег, которые собирались отложить.');
+  assert.equal(meansOf(ANGELINA), meansOf(NOV), 'Ангелине — те же слова: в них нет дохода');
+  const income = { ...NOV, zone: { status: 'over', word: 'сверх дохода' }, day: 29 };
+  assert.equal(meansOf(income), 'До конца месяца 2 дня. Отложить уже нечего: новые траты берём из запасов.');
+  const over = { ...NOV, zone: { status: 'over', word: 'перерасход' }, day: 30 };
+  assert.equal(meansOf(over), 'До конца месяца 1 день. Каждая новая трата идёт сверх нормы.');
+  // закрытый месяц — дней впереди нет
+  assert.equal(meansOf({ ...NOV, closed: true, day: 30 }), null);
+});
+
+test('слово зоны — термин, который открывает ответ про это самое слово', () => {
+  assert.equal(zoneTerm(NOV), 'zone-savings');
+  assert.equal(zoneTerm(CALM), 'zone-ok');
+  assert.equal(zoneTerm({ ...CALM, zone: { status: 'fast', word: 'тратим быстрее плана' } }), 'zone-fast');
+  assert.equal(zoneTerm({ ...NOV, zone: { status: 'over', word: 'сверх дохода' } }), 'zone-income');
+  assert.equal(zoneTerm({ ...NOV, zone: { status: 'over', word: 'перерасход' } }), 'zone-over');
+  assert.equal(zoneTerm({ ...CALM, zone: { status: 'none', word: 'нормы нет' }, norm: null, left: null, per_day: null }), 'zone-none');
+  // ответ объясняет именно эту фразу: она — в вопросе, ответ говорит, откуда деньги и что значит точка
+  for (const family of [false, true]) {
+    const by = (id) => topicsFor({ family }).find((t) => t.id === id);
+    for (const [id, word] of [['zone-ok', 'в норме'], ['zone-fast', 'тратим быстрее плана'], ['zone-savings', 'тратим отложенное'],
+      ['zone-income', 'сверх дохода'], ['zone-over', 'перерасход'], ['zone-none', 'нормы нет']]) {
+      assert.ok(TOPIC_IDS.includes(id), id);
+      assert.ok(by(id).q.includes(`«${word}»`), `${id}: ${by(id).q}`);
+      assert.match(by(id).a, /точка/, `${id}: цвет точки — тут же`);
+    }
+    assert.match(by('zone-savings').a, /отложить/);
+  }
+});
+
+// ——— Над лимитами: связь перерасхода лимитов с итогом месяца ———
+
+test('над лимитами — одна фраза связывает «сверх 93 184» с «сверх 257» числами сервера', () => {
+  const box = limitsSummary(view(NOV).overview);
+  assert.equal(text(one(box, 'limits-line')), '5 лимитов из 13: вместе сверх 93 184. Резерв покрыл 43 324 и кончился, '
+    + 'в других лимитах осталось 54 537, регулярные траты выше обычного добавили 4 934. Итого месяц сверх нормы на 257.');
+  // та же связь у Ангелины: числа — её ответа
+  assert.equal(text(one(limitsSummary(view(ANGELINA).overview), 'limits-line')), text(one(box, 'limits-line')));
+  // строки «Ещё 3 траты …» под «Подробнее» больше нет: её число — уже во фразе
+  assert.equal(one(box, '<details'), null);
+  assert.deepEqual(all(box, 'over-word').map(text), ['сверх 93 184', 'сверх нормы на 257']);
+  assert.deepEqual(terms(box), ['over', 'reserve']);
+});
+
+test('без регулярных сверх нормы — фраза без них; числа не сходятся (прежний сервер) — без арифметики, но без канцелярита', () => {
+  const plain = { ...NOV, regulars: [], left: -257 - (-4934), spent: 258233 - 4934 };
+  // 93 184 − 43 324 − 54 537 = −4 677: месяц в норме — связи «итого сверх» нет, остаётся простая фраза
+  assert.equal(text(one(limitsSummary(view(plain).overview), 'limits-line')),
+    '5 лимитов из 13: вместе сверх 93 184. Резерв покрыл 43 324 и кончился: остальные 49 860 берутся из других лимитов.');
+  const odd = { ...NOV, left: -90000 };
+  const line = text(one(limitsSummary(view(odd).overview), 'limits-line'));
+  assert.equal(line, '5 лимитов из 13: вместе сверх 93 184. Резерв покрыл 43 324 и кончился: остальные 49 860 берутся из других лимитов.');
+  for (const h of [NOV, plain, odd, CALM]) {
+    assert.doesNotMatch(JSON.stringify(view(h).overview), /Не покрыто|на столько меньше|только то, что сверх нормы/);
+  }
+});
+
+test('резерв покрыл всё — фраза короткая и спокойная; без резерва — только сколько сверх', () => {
+  assert.equal(text(one(limitsSummary(view(CALM).overview), 'limits-line')), '1 лимит из 4: сверх 2 000, резерв покрыл всё.');
+  const bare = { ...CALM, limits: [L('питомцы', 6000, 4000, 'over'), L('продукты', 5000, 25000, 'ok')] };
+  assert.equal(text(one(limitsSummary(view(bare).overview), 'limits-line')), '1 лимит из 2: сверх 2 000.');
+  // только регулярные выше обычного: строка-вывод про них, «сверх» — термин
+  const regs = { ...CALM, limits: [L('продукты', 5000, 25000, 'ok')], regulars: [REG('банк', 4661, 2535)] };
+  const box = limitsSummary(view(regs).overview);
+  assert.equal(text(one(box, 'limits-line')), '1 регулярная трата выше обычного: сверх 2 126.');
+  assert.deepEqual(terms(box), ['over']);
+});
+
+// ——— Список лимитов по умолчанию ———
+
+test('по умолчанию: сверх лимита, резерв и два ближних к лимиту с «осталось N»; регулярные — в «Показать все»', () => {
+  const v = view(NOV);
+  assert.deepEqual(v.top.map((l) => l.name), ['красота', 'транспорт', 'питомцы', 'здоровье', 'дом и хозяйство', 'резерв',
+    'разовые и подарки', 'путешествия']);
+  assert.equal(v.limits.length, 16, 'все: 13 лимитов и 3 регулярные');
+  assert.equal(v.moreLabel, 'Показать все: 13 лимитов и 3 траты сверх нормы');
+  // в норме сверх лимита мало — ближних к лимиту больше: всего до шести строк
+  assert.deepEqual(view(CALM).top.map((l) => l.name), ['питомцы', 'путешествия', 'продукты', 'резерв']);
+  const many = { ...CALM, limits: Array.from({ length: 9 }, (_, i) => L(`л${i}`, 1000 * (9 - i), 10000, 'ok')) };
+  assert.deepEqual(view(many).top.map((l) => l.name), ['л0', 'л1', 'л2', 'л3', 'л4', 'л5']);
+});
+
+test('строка в пределах лимита — «осталось N» под полосой; диктор слышит то же; у итога месяца и резерва — нет', () => {
+  const v = view(NOV);
+  const food = v.limits.find((l) => l.name === 'продукты');
+  assert.equal(food.left, 'осталось 9 611');
+  const row = limitRow(food, { plan: v.plan, open() {} });
+  assert.equal(shown(row), 'продукты 43 275 из 52 886 осталось 9 611');
+  assert.equal(flat(heard(row)), 'продукты: 43 275 из 52 886, в плане, осталось 9 611');
+  assert.equal(v.limits.find((l) => l.name === 'одежда').left, 'осталось 15 278');
+  assert.equal(v.limits.find((l) => l.name === 'красота').left, '', 'сверх лимита — «сверх N», не «осталось»');
+  assert.equal(v.limits.find((l) => l.name === 'резерв').left, '', 'у резерва — что он покрыл');
+  const oct = view({ ...NOV, closed: true, day: 30 });
+  assert.equal(oct.limits.find((l) => l.name === 'продукты').left, '', 'месяц закрыт — осталось нечему');
+});
+
+// ——— Экран: сводка, лимиты, потом короткие строки ———
+
+test('«Здоровье»: сводка, лимиты, затем строки «Темп месяца», «Весь бюджет», «Остатки»; списка остатков на экране нет', () => {
+  const n = { pushed: [], push(e) { n.pushed.push(e); }, render() {} };
+  const nodes = homeBody(view(NOV), NOV, n).flat(Infinity).filter(Boolean);
+  const order = nodes.map((x) => (x.classes.includes('hero') ? 'hero' : x.classes.includes('limits-list') ? 'limits'
+    : x.classes.includes('pace') ? 'pace' : x.classes.includes('rows') ? 'rows' : null)).filter(Boolean);
+  assert.deepEqual(order, ['hero', 'limits', 'pace', 'rows']);
+  assert.equal(nodes.flatMap((x) => all(x, 'bal')).length, 0, 'строк счетов на «Здоровье» нет');
+  assert.equal(nodes.flatMap((x) => all(x, 'bal-group')).length, 0);
+});
