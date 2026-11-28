@@ -559,17 +559,18 @@ section .title { font-size: 17px; font-weight: 600; }
 .month .arrow:nth-child(3) { justify-content: flex-end; }
 .search-row .help-btn { margin-right: -8px; }
 .help-sheet { max-height: 85vh; height: 85vh; }
+.help-sheet input:focus-visible { outline: none; }
 .help-sheet [hidden] { display: none; }
 .help-head { position: sticky; top: -16px; z-index: 1; background: var(--sheet); margin: 0 -16px; padding: 4px 16px 8px;
   display: flex; flex-direction: column; gap: 10px; }
 .help-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .help-close { min-height: 44px; font-weight: 600; }
 .help-body { display: flex; flex-direction: column; gap: 18px; }
-.help-group { display: flex; flex-direction: column; gap: 12px; }
+.help-group { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 112px; }
 .help-group > h3 { font-size: 15px; color: var(--muted); }
-.help-item { display: flex; flex-direction: column; gap: 4px; scroll-margin-top: 112px; }
-.help-item h4, .help-group > h3 { scroll-margin-top: 112px; }
+.help-item { display: flex; flex-direction: column; gap: 4px; scroll-margin-top: 136px; }
 .help-item h4 { font-size: 16px; }
+.help-item > *, .help-group > h3, .help-empty { margin: 0; }
 .help-item p, .help-empty { text-wrap: pretty; }
 .help-sheet h2:focus, .help-sheet h3:focus, .help-sheet h4:focus { outline: none; }
 .help-sheet h2:focus-visible, .help-sheet h3:focus-visible, .help-sheet h4:focus-visible { outline: 2px solid var(--accent-ink); }

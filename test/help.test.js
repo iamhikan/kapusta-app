@@ -135,3 +135,12 @@ test('«Назад» и Escape закрывают лист справки пер
     assert.equal(escapes(stack), true);
   }
 });
+
+test('все модули js/ разбираются (app.js не импортируется тестами — дубль имени в import ломал страницу целиком)', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { readdirSync } = await import('node:fs');
+  for (const f of readdirSync(new URL('../js/', import.meta.url))) {
+    const r = spawnSync(process.execPath, ['--check', new URL(`../js/${f}`, import.meta.url).pathname]);
+    assert.equal(r.status, 0, `${f}: ${r.stderr}`);
+  }
+});

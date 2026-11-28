@@ -15,7 +15,7 @@ import { isMore, loadMore, moreScreen } from './more.js';
 import { body as jobBody, flush, path as jobPath, queue } from './recat.js';
 import { backStep, escapes, returnTo, showBack } from './back.js';
 import { painter } from './a11y.js';
-import { bind, helpSheet, restore, reveal } from './help.js';
+import { bind, helpSheet, restore as refocus, reveal } from './help.js';
 import { startAt } from './start.js';
 import { fit, probe, reporter } from './theme.js';
 
@@ -164,7 +164,7 @@ function back() {
   const step = backStep(stack);
   const top = stack[stack.length - 1];
   paint.focus(returnTo(stack));
-  if (step === 'help') { const from = top.help.from; top.help = null; render(); restore(root, from); return; }
+  if (step === 'help') { const from = top.help.from; top.help = null; render(); refocus(root, from); return; }
   if (step === 'sheet') { top.sheet = false; top.draft = null; return render(); }
   if (step === 'group') { top.picker.group = null; return render(); }
   if (step === 'picker') { top.picker = null; return render(); }
