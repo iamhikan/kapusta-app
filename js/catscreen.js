@@ -170,6 +170,9 @@ function subline(r) {
     r.of ? h('span', { class: `cat-end small ${/^сверх/.test(r.of) ? 'over-word' : 'muted'}` }, r.of) : null);
 }
 
+// «к 1–29 октября» переносится по словам: число с тире («1–29») не рвётся посреди (стенд P6: «к 1–» / «29 октября»)
+const nowrapNums = (text) => text.split(' ').flatMap((w, i) => [i ? ' ' : '', /\d/.test(w) ? h('span', { class: 'nowrap' }, w) : w]);
+
 function list(entry, nav, v) {
   const group = sharedOf(entry);   // общий лимит: строки — его категории, не подкатегории
   const open = (r) => {
@@ -192,7 +195,7 @@ function list(entry, nav, v) {
     entry.cat ? null : h('div', { class: 'cat-scope' }, scopeSwitch(entry, nav)),
     h('div', { class: `${v.rowClass} cat-head muted small` }, h('span', {}, entry.cat && !group ? 'подкатегория' : 'категория'),
       // этап V: шапка колонки — подпись, не ссылка (справка «compare» — у вывода над полосой)
-      h('span', {}, 'сумма'), v.cmpHead ? h('span', { class: 'cat-delta' }, v.cmpHead) : null),
+      h('span', {}, 'сумма'), v.cmpHead ? h('span', { class: 'cat-delta' }, ...nowrapNums(v.cmpHead)) : null),
     ...shown.map((r) => catRow(v, r, open)), toggle);
 }
 

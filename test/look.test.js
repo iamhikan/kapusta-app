@@ -236,3 +236,26 @@ test('P5: узкое окно — шапка «к …» не уходит в к�
   assert.doesNotMatch(css, /\.cat-row\.cat-head > \.cat-delta \{ grid-row: 1; grid-column: 4/);
   assert.match(css, /max-width: 389px\) \{[^@]*\.cat-row > \.cat-delta \{ grid-row: 2; grid-column: 1 \/ -1;/);
 });
+
+// P6 (детектор, стенд): шапка столбца «к 1–29 октября» — словами; в колонке 76 px она переносится, а не выходит за рамку
+test('P6: шапка «к …» переносится по словам, не nowrap', () => {
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /\.cat-row\.cat-head > \.cat-delta \{[^}]*white-space: nowrap/);
+});
+
+// P6 (стенд, окно 195 px): «сверх N» ложилось на полосу — у самых узких окон подстрока идёт в столбик
+test('P6: окно уже 320 px — подстрока категории в один столбец, «из N» / «сверх N» слева под полосой', () => {
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  assert.match(css, /max-width: 319px\) \{[^@]*\.cat-row > \.cat-sub\.shared \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+});
+
+test('P6: в шапке «к 1–29 октября» число с тире не рвётся при переносе (nowrap), текст прежний', () => {
+  const entry = { kind: 'cats', period: { kind: 'month', from: '2026-11-01', to: '2026-11-30' }, cat: null, title: '',
+    scope: 'all', bars: null, data: { from: '2026-11-01', to: '2026-11-30', end: '2026-11-29', scope: 'all', cat: null,
+      total: 10000, prev: { from: '2026-10-01', to: '2026-10-29', total: 9000 },
+      cats: [{ key: 'Expenses:Family:Rent', name: 'жильё', rsd: 10000, share: 1, limit: null, prev: 9000 }] } };
+  const head = one(catsScreen(entry, { ...NAV, today: () => '2026-11-29' }), 'cat-head');
+  const cell = one(head, 'cat-delta');
+  assert.equal(seen(cell), 'к 1–29 октября');
+  assert.equal(all(cell, 'nowrap').map(seen).join('|'), '1–29');
+});

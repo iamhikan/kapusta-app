@@ -779,7 +779,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .help-head .search, .help-head .search input { min-height: 44px; }
 
 /* S2 */
-.cat-row.cat-head > .cat-delta { white-space: nowrap; }
+.cat-row.cat-head > .cat-delta { white-space: normal; text-wrap: balance; }   /* P6: «к 1–29 октября» — словами, переносом в колонке 76 px (не nowrap: детектор — выход за рамку) */
 /* S1 ————————————————————————————————————————————————————————————————————————————————————————————————————————— */
 /* «Здоровье»: одно «Подробнее» в сводке — сверка, доход, темп и кривая; отделено линией, текст тихий */
 .month-more { border-top: 1px solid var(--line); margin-bottom: calc(-1 * var(--space-2)); }
@@ -822,10 +822,12 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .pin-row.on .pin-note { flex-basis: 100%; margin-top: calc(-1 * var(--space-2)); }
 /* «К плану на день»: нормы на день почти нет — день не сравниваем: серой подложкой, без цвета оценки */
 .tone-gone { background: color-mix(in srgb, var(--fg) 10%, var(--card)); }   /* не контур: контур — «день не прошёл» */
-/* T1, стенд (текст 200 %, окно 195 px): доля строки категории стояла второй строкой поверх суммы — у правила 1-й
-   ширины (`:not(:first-child).cat-share`) вес больше, чем у узкого; доля и «к …» — третьей строкой */
+/* P6, стенд (текст 200 %, окно 195 px): доля и сумма стояли в одной ячейке («76%460» поверх друг друга): сумма — третья
+   строка, доля — вторая слева рядом с «к …» (в строке 389 px правило то же, отдельное 319 не нужно) */
+/* там же «сверх 17 041» ложилось на полосу: подстрока — в столбик, полоса на всю ширину, «из N» / «сверх N» под ней слева */
 @media (max-width: 319px) {
-  .cat-row > :not(:first-child).cat-share { grid-row: 3; }
+  .cat-row > .cat-sub, .cat-row > .cat-sub.shared { grid-template-columns: minmax(0, 1fr); }
+  .cat-sub > .cat-end { text-align: left; }
 }
 
 /* T2 ——————————————————————————————————————————————————————————————————————————————————————————————————————————— */
