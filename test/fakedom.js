@@ -3,6 +3,7 @@
 class El {
   constructor(tag) { this.tag = tag; this.attrs = {}; this.kids = []; this.style = {}; this.handlers = {}; }
   setAttribute(k, v) { this.attrs[k] = String(v); }
+  removeAttribute(k) { delete this.attrs[k]; }
   getAttribute(k) { return this.attrs[k] ?? null; }
   addEventListener(ev, fn) { this.handlers[ev] = fn; }
   append(...kids) { this.kids.push(...kids); }

@@ -2,7 +2,7 @@
 // поздний ответ старой экран не трогает (защита — номер запроса seq). Поддельный DOM — fakedom.js. Числа придуманы.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { seen } from './fakedom.js';
+import { all, seen } from './fakedom.js';
 import { cardScreen, loadCard, loadOps, newOps, opsScreen } from '../js/screens.js';
 import { catsScreen, loadCats, newCats } from '../js/catscreen.js';
 import { loadMore, moreScreen } from '../js/more.js';
@@ -67,7 +67,7 @@ test('«Операции»: «Показать ещё» во время подг
   assert.equal(s.asked.length, 2, 'следующие 50 запрошены один раз');
   s.asked[1].resolve({ data: page('Maxi') });
   await tick();
-  assert.equal((seen(opsScreen(entry, nav)).match(/Maxi/g) || []).length, 1);
+  assert.equal((all(opsScreen(entry, nav), 'list').map(seen).join('').match(/Maxi/g) || []).length, 1, 'подсказки поиска не в счёт');
 });
 
 test('«Операции»: фильтр сменили, пока грузятся следующие 50, — ответ на старый курсор в новый список не попадает', async () => {

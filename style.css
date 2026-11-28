@@ -622,3 +622,17 @@ section .title { font-size: 17px; font-weight: 600; }
 .legend-unit, .chart-legend { margin: 0; text-wrap: pretty; }
 .cats-hero .cmp { flex: 1 1 13em; }
 .cats-hero { flex-wrap: wrap; }
+
+/* F: функции */
+/* поиск: «×», «Недавние» и подсказки — видны, пока поле в фокусе и пусто */
+.search-clear, .recent-drop { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;
+  border: 0; background: none; color: var(--muted); padding: 0; cursor: pointer; }
+.search-clear { margin-right: -10px; }
+.search-clear[hidden] { display: none; }
+.search-suggest { display: none; }
+.toolbar:focus-within .search-suggest:not([hidden]) { display: grid; gap: var(--space-3, 12px); }
+.suggest-title { margin: 0 0 var(--space-1, 4px); }
+.recent-item { display: inline-flex; align-items: center; }
+.recent-drop { min-width: 36px; margin-left: -6px; }
+/* «Отменить» после смены категории */
+.undo-what { font-weight: 600; }
