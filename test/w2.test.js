@@ -84,3 +84,57 @@ test('«/» на «Здоровье» открывает «Операции» и
   card.on.keydown({ key: '/', target: { tagName: 'DIV' }, preventDefault() {} });
   assert.deepEqual(opened, [1]);
 });
+
+// --- экран: пустой поиск и лист «Фильтры» ---
+const { all, seen } = await import('./fakedom.js');
+const { opsScreen } = await import('../js/screens.js');
+const F0 = { q: '', transfers: false, account: '', who: '', source: '', flag: false };
+const nav = (accounts = [], extra = {}) => ({ today: () => '2026-11-26', accounts: () => accounts, balanceOf: () => null, queued: () => [], render() {},
+  focus() {}, get: async () => ({ data: { days: [], count: 0, total: 0, next: null } }), ...extra });
+const ent = (extra = {}) => ({ kind: 'ops', month: '2026-11', ctx: null, f: { ...F0 }, pages: [{ days: [], count: 0, total: 0, next: null }],
+  expanded: new Set(), ...extra });
+const btns = (tree) => all(tree, '<button').map(seen);
+
+test('пустой поиск + «Только переводы»: кнопки «Очистить поиск» и «Сбросить фильтры», сообщение называет переводы', () => {
+  const e = ent({ f: { ...F0, q: 'абв', transfers: true } });
+  const screen = opsScreen(e, nav());
+  assert.match(seen(screen), /Включено: только переводы/);
+  assert.ok(btns(screen).includes('Очистить поиск'));
+  const reset = all(screen, '<button').find((b) => seen(b) === 'Сбросить фильтры');
+  reset.handlers.click({});
+  assert.equal(e.f.transfers, false);
+  assert.equal(e.f.q, 'абв', 'поиск остаётся');
+});
+
+test('без поиска, с фильтром: «Показать все операции» сбрасывает фильтры', () => {
+  const e = ent({ f: { ...F0, who: 'angelina' } });
+  const screen = opsScreen(e, nav());
+  const b = all(screen, '<button').find((x) => seen(x) === 'Показать все операции');
+  assert.ok(b);
+  b.handlers.click({});
+  assert.equal(e.f.who, '');
+});
+
+const WALLETS = Array.from({ length: 11 }, (_, i) => [`кошелёк ${i + 1}`, `Assets:Family:W${i + 1}`]);
+test('лист «Фильтры»: 4 кошелька и «Ещё 7», «Источник» свёрнут; открыли — видны все', () => {
+  const e = ent({ sheet: true });
+  const n = nav(WALLETS);
+  const chips = () => all(opsScreen(e, n), 'chip-btn').map(seen);
+  let c = chips();
+  assert.ok(c.includes('кошелёк 4') && !c.includes('кошелёк 5'), c.join('|'));
+  assert.ok(btns(opsScreen(e, n)).includes('Ещё 7'));
+  assert.ok(!c.includes('чек'), 'источники свёрнуты');
+  const screen = opsScreen(e, n);
+  all(screen, '<button').find((b) => seen(b) === 'Ещё 7').handlers.click({});
+  c = chips();
+  assert.ok(c.includes('кошелёк 11'));
+  all(opsScreen(e, n), '<button').find((b) => /^Источник/.test(seen(b))).handlers.click({});
+  assert.ok(chips().includes('чек'));
+});
+
+test('выбранный кошелёк из скрытых остаётся виден; у свёрнутого «Источника» — выбранное', () => {
+  const e = ent({ sheet: true, draft: { ...F0, account: 'Assets:Family:W9', source: 'receipt' } });
+  const screen = opsScreen(e, nav(WALLETS));
+  assert.ok(all(screen, 'chip-btn').map(seen).includes('кошелёк 9'));
+  assert.ok(btns(screen).some((t) => /^Источник.*чек/.test(t)));
+});

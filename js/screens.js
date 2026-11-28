@@ -375,6 +375,38 @@ function liveCount(entry, nav) {
   if (entry.liveTimer.unref) entry.liveTimer.unref();
 }
 
+// W2: лист не показывает всё сразу — 4 первых кошелька и «Ещё N»; «Источник» свёрнут, на строке — выбранное. Выбранное
+// из скрытых остаётся на виду
+const SHOWN_WALLETS = 4;
+function filterGroup(g, entry, draft, nav) {
+  const fold = entry.fold || (entry.fold = {});
+  const chipBtn = ([label, v]) => h('button', { type: 'button',
+    class: `chip-btn${draft[g.key] === v ? ' on' : ''}`, 'aria-pressed': String(draft[g.key] === v), 'data-focus': `f:${g.key}:${v}`,
+    on: { click: () => { tap(); draft[g.key] = v; nav.render(); liveCount(entry, nav); } } },
+  g.key === 'account' && v ? tile(tileOf(v, label), 18) : null, label);
+  const group = (children) => h('div', { class: 'stack-s', role: 'group', 'aria-labelledby': `fg-${g.key}` }, ...children);
+  const toggle = (key, text, aria) => h('button', { type: 'button', class: 'link fold-btn', 'data-focus': `fold:${key}`, 'aria-expanded': String(!!fold[key]),
+    ...(aria ? { 'aria-label': aria } : {}), on: { click: () => { tap(); fold[key] = !fold[key]; nav.focus(`fold:${key}`); nav.render(); } } }, text);
+  if (g.key === 'source') {
+    const chosen = (g.chips.find((c) => c[1] === draft.source && c[1]) || [])[0];
+    return group([h('button', { type: 'button', class: 'fold-head', id: `fg-${g.key}`, 'data-focus': 'fold:source', 'aria-expanded': String(!!fold.source),
+      on: { click: () => { tap(); fold.source = !fold.source; nav.focus('fold:source'); nav.render(); } } },
+    h('span', { class: 'muted small' }, g.label), chosen ? h('span', { class: 'small' }, ` · ${chosen}`) : null,
+    icon(fold.source ? ICONS.up : ICONS.down, 14)),
+    fold.source ? h('div', { class: 'chips wrap' }, ...g.chips.map(chipBtn)) : null]);
+  }
+  let chips = g.chips;
+  let rest = 0;
+  if (g.key === 'account' && chips.length > SHOWN_WALLETS + 1 && !fold.account) {
+    const head = chips.slice(0, SHOWN_WALLETS + 1);   // «все» и 4 кошелька
+    const keep = chips.slice(SHOWN_WALLETS + 1).filter((c) => c[1] && c[1] === draft.account);
+    rest = chips.length - head.length - keep.length;
+    chips = [...head, ...keep];
+  }
+  return group([h('span', { class: 'muted small', id: `fg-${g.key}` }, g.label),
+    h('div', { class: 'chips wrap' }, ...chips.map(chipBtn), rest ? toggle('account', `Ещё ${rest}`) : null)]);
+}
+
 function sheet(entry, nav) {
   const draft = entry.draft || (entry.draft = { ...entry.f });
   const close = () => { entry.sheet = false; entry.draft = null; nav.focus('filters'); nav.render(); };
@@ -387,12 +419,7 @@ function sheet(entry, nav) {
         h('button', { type: 'button', class: 'link', 'data-focus': 'sheet:reset', on: { click: () => {
           tap(); Object.assign(draft, { account: '', who: '', source: '', flag: false }); nav.render(); liveCount(entry, nav); } } }, 'Сбросить')),
       // группа чипов подписана (critique 12.11, P2 № 4): иначе диктор слышит три «все» подряд без имени группы
-      ...filters(nav.accounts()).map((g) => h('div', { class: 'stack-s', role: 'group', 'aria-labelledby': `fg-${g.key}` },
-        h('span', { class: 'muted small', id: `fg-${g.key}` }, g.label),
-        h('div', { class: 'chips wrap' }, ...g.chips.map(([label, v]) => h('button', { type: 'button',
-          class: `chip-btn${draft[g.key] === v ? ' on' : ''}`, 'aria-pressed': String(draft[g.key] === v), 'data-focus': `f:${g.key}:${v}`,
-          on: { click: () => { tap(); draft[g.key] = v; nav.render(); liveCount(entry, nav); } } },
-        g.key === 'account' && v ? tile(tileOf(v, label), 18) : null, label))))),
+      ...filters(nav.accounts()).map((g) => filterGroup(g, entry, draft, nav)),
       h('label', { class: 'toggle' }, h('span', {}, FLAG),
         h('input', { type: 'checkbox', checked: draft.flag, 'data-focus': 'sheet:flag', on: { change: (e) => { draft.flag = e.target.checked; liveCount(entry, nav); } } })),
       h('button', { type: 'button', class: 'button', 'data-focus': 'sheet:show', on: { click: () => {
@@ -457,6 +484,9 @@ function emptyBody(entry, nav) {
   return h('div', { class: 'empty', 'data-say': entry.f.q ? v.title : null }, h('h2', {}, v.title), v.text ? h('p', { class: 'muted' }, v.text) : null,
     v.clear ? h('button', { type: 'button', class: 'button', 'data-focus': 'clear-q', on: { click: () => {
       tap(); entry.f.q = ''; entry.typed = ''; entry.wide = false; nav.focus('title'); loadOps(entry, nav); } } }, 'Очистить поиск') : null,
+    v.reset ? h('button', { type: 'button', class: v.clear ? 'link' : 'button', 'data-focus': 'reset-f', on: { click: () => {
+      tap(); Object.assign(entry.f, { transfers: false, account: '', who: '', source: '', flag: false }); entry.wide = false; nav.focus('title');
+      loadOps(entry, nav); } } }, v.clear ? 'Сбросить фильтры' : 'Показать все операции') : null,
     v.clear && !entry.wide ? wideLink(entry, nav) : null);
 }
 
@@ -714,7 +744,7 @@ export function cardScreen(entry, nav) {
       h('div', { class: 'op-where' }, h('h1', { class: 'card-title', ...TITLE }, c.title),
         ...c.marks.map(mark)),
       c.what ? h('p', { class: 'muted' }, c.what) : null,
-      h('div', { class: 'big' }, h('span', { class: `big-num${r.gray ? ' muted' : ''}` }, bigNum),
+      h('div', { class: 'big' }, h('span', { class: `big-num${r.gray ? ' muted' : r.income ? ' good' : ''}` }, bigNum),
         bigUnit ? h('span', { class: 'muted' }, bigUnit) : null, r.amountSub ? h('span', { class: 'muted' }, r.amountSub) : null),
       r.note ? h('div', { class: `small ${r.noteTone}` }, r.note) : null,
       h('div', { class: 'muted small' }, spend ? c.when : `${r.sub ? `${r.sub} · ` : ''}${c.when} · ${c.by}`)),
