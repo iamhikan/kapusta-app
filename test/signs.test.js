@@ -1,7 +1,7 @@
 // Повтор 2 ревью p48a (находки 1 и 2; Алексей 26.11: «Да исправляй все как рекомендуешь»). Одно значение — одна
 // кодировка, цвет — не единственный знак (WCAG 1.4.1):
-// - перерасход — словом «сверх N» на красной плашке и штриховкой полосы за меткой лимита; число «потрачено» — без
-//   красного (было трижды: плашка «+N», красное число, штриховка);
+// - перерасход — словом «сверх N» и штриховкой полосы за меткой лимита; число «потрачено» — без красного (было трижды:
+//   плашка «+N», красное число, штриховка). Редизайн U1 (28.11): и плашки нет — слово под полосой, у штриховки;
 // - «+N» — только выигрыш: зелёным и со словом («выигрыш на обмене», «вернули больше, чем потратили»);
 // - потеря на обмене — «−N» со словом «потеря».
 // Было: «банк +406» — красная плашка перерасхода, а «обмен валюты +189» на том же экране — выигрыш без цвета; день
@@ -14,6 +14,8 @@ import { limitRow } from '../js/limitrow.js';
 import { budgetView } from '../js/budget.js';
 
 const flat = (s) => s.replace(/\s+/g, ' ').trim();
+// итог над лимитами — строки-фразы из частей
+const lines = (parts) => parts.map((l) => flat(l.map((p) => (typeof p === 'string' ? p : p.text)).join('')));
 // что видят глаза: строка для глаз (aria-hidden) — да, текст только для диктора (.sr) — нет
 const eyes = (el) => (typeof el === 'string' ? el : !el ? '' : el.classes.includes('sr') ? '' : el.kids.map(eyes).join(' '));
 const shown = (el) => flat(eyes(el));
@@ -40,10 +42,11 @@ const HEALTH = {
 };
 const rowOf = (v, name) => limitRow(v.limits.find((l) => l.name === name), { plan: v.plan, open() {} });
 
-test('«Здоровье»: лимит сверх — плашка «сверх 4 000» и штриховка; число «потрачено» не красное, «+» нет', () => {
+test('«Здоровье»: лимит сверх — слово «сверх 4 000» и штриховка; число «потрачено» не красное, «+» нет', () => {
   const row = rowOf(view(HEALTH), 'красота');
-  assert.equal(shown(one(row, 'badge')), 'сверх 4 000');
-  assert.equal(shown(row), 'красота сверх 4 000 9 000 / 5 000');
+  assert.equal(shown(one(row, 'over-word')), 'сверх 4 000');
+  assert.equal(all(row, 'badge').length, 0, 'плашки нет — одна кодировка');
+  assert.equal(shown(row), 'красота 9 000 из 5 000 сверх 4 000');
   assert.ok(!classesOf(one(row, 'row')).includes('bad'), 'число «потрачено» — без красного');
   assert.equal(one(row, 'over').style.color, 'var(--bad)');   // штриховка за меткой лимита — красная
   assert.ok(one(row, 'limit-mark'));
@@ -51,10 +54,10 @@ test('«Здоровье»: лимит сверх — плашка «сверх 
   assert.doesNotMatch(shown(row), /\+/);
 });
 
-test('«Здоровье»: перерасход покрыл резерв — та же плашка словами, спокойным цветом; красного нет', () => {
+test('«Здоровье»: перерасход покрыл резерв — то же слово, спокойным цветом; красного нет', () => {
   const row = rowOf(view(HEALTH), 'питомцы');
-  assert.equal(shown(one(row, 'badge')), 'сверх 2 000');
-  assert.ok(one(row, 'badge').classes.includes('calm'));
+  assert.equal(shown(one(row, 'over-word')), 'сверх 2 000');
+  assert.ok(one(row, 'over-word').classes.includes('calm'));
   assert.ok(!classesOf(row).includes('bad'));
   assert.equal(said(row), 'питомцы: 6 000 из 4 000, сверх на 2 000, покрыто резервом');
 });
@@ -62,11 +65,11 @@ test('«Здоровье»: перерасход покрыл резерв — �
 test('«Здоровье»: регулярная сверх нормы — «банк 🔁 сверх 406», подпись без числа — слова пояснения 🔁 чата', () => {
   const v = view(HEALTH);
   const bank = rowOf(v, 'банк');
-  assert.equal(shown(one(bank, 'limit-name')), 'банк 🔁 сверх 406');
-  assert.equal(shown(bank), 'банк 🔁 сверх 406 2 941 / 2 535 в «Потрачено» идёт только то, что сверх нормы');
+  assert.equal(shown(one(bank, 'limit-name')), 'банк 🔁');
+  assert.equal(shown(bank), 'банк 🔁 2 941 из 2 535 сверх 406 · в «Потрачено» идёт только то, что сверх нормы');
   assert.ok(!classesOf(one(bank, 'row')).includes('bad'));
   assert.equal(said(bank), 'банк: 2 941 из 2 535, сверх на 406, в «Потрачено» идёт только то, что сверх нормы');
-  assert.equal(shown(one(rowOf(v, 'коммуналка'), 'badge')), 'сверх 1 446');
+  assert.equal(shown(one(rowOf(v, 'коммуналка'), 'over-word')), 'сверх 1 446');
   for (const l of v.limits) assert.doesNotMatch(shown(rowOf(v, l.name)), /\+/, l.name);
 });
 
@@ -81,16 +84,18 @@ const BUDGET_HEALTH = { month: '2026-11', closed: false, envelopes: [ENV('обр
 test('«Бюджет»: регулярная сверх нормы — как на «Здоровье»: «сверх 1 362», штриховка, число без красного', () => {
   const rows = budgetView(BUDGET, BUDGET_HEALTH).groups[0].rows;
   const edu = limitRow(rows[0].gauge, { open() {} });
-  assert.equal(shown(one(edu, 'badge')), 'сверх 1 362');
-  assert.equal(shown(edu), 'образование сверх 1 362 15 684 / 14 322 в «Потрачено» идёт только то, что сверх нормы');
+  assert.equal(shown(one(edu, 'over-word')), 'сверх 1 362');
+  assert.equal(shown(edu), 'образование 15 684 из 14 322 сверх 1 362 · в «Потрачено» идёт только то, что сверх нормы');
   assert.ok(!classesOf(one(edu, 'row')).includes('bad'));
   assert.equal(one(edu, 'over').style.color, 'var(--bad)');
   assert.equal(said(edu), 'образование: 15 684 из 14 322, сверх на 1 362, в «Потрачено» идёт только то, что сверх нормы');
-  assert.equal(all(edu, 'badge').length, 1);
+  assert.equal(all(edu, 'over-word').length, 1);
+  assert.equal(all(edu, 'badge').length, 0);
 });
 
-// находка 2: по умолчанию все 6 строк — сверх, а вывода нет; строка резерва — арифметика без вывода. Стало: одна строка
-// итога над лимитами и вывод в конце строки резерва. Числа — копия данных 26.11 (Ангелина видит те же лимиты).
+// находка 2: по умолчанию все 6 строк — сверх, а вывода нет; строка резерва — арифметика без вывода. Стало: итог над
+// лимитами фразами (редизайн U1: сколько сверх, что покрыл резерв, что не покрыто и чем это обернулось) и короткий вывод
+// в строке резерва; из чего он — свёрнуто. Числа — копия данных 26.11 (Ангелина видит те же лимиты).
 const NOV = {
   ...HEALTH, norm: 257975, spent: 244303, left: 13672,
   limits: [L('красота', 53342, 5876, 'over'), L('транспорт', 26273, 5876, 'over'), L('питомцы', 9726, 4113, 'over'),
@@ -102,49 +107,51 @@ const NOV = {
 };
 const ANGELINA = (({ available, ...rest }) => rest)(NOV);
 
-test('«Здоровье»: над лимитами — одна строка итога: сколько сверх, на сколько, что с резервом и сколько сверх своей нормы', () => {
+test('«Здоровье»: над лимитами — итог: сколько сверх и на сколько, что покрыл резерв и что не покрыто, траты сверх своей нормы', () => {
   for (const h of [NOV, ANGELINA]) {
-    assert.equal(flat(view(h).overview),
-      'Сверх лимита — 5 из 13, перерасход 93 163; резерв кончился. Сверх своей нормы — 3 траты, всего 4 914.');
+    assert.deepEqual(lines(view(h).overview), ['5 лимитов из 13 — вместе сверх 93 163.',
+      'Резерв покрыл 51 892 и кончился. Не покрыто 41 271 — на столько меньше осталось другим лимитам.',
+      'Ещё 3 траты выше своей нормы — вместе сверх 4 914.']);
   }
   // резерв покрыл весь перерасход — так и сказано, без тревоги
   const calm = { ...HEALTH, regulars: [], limits: [L('питомцы', 6000, 4000, 'covered'), L('продукты', 1000, 9000, 'ok'),
     L('резерв', 2500, 30000, 'ok', { eaten: 2000 })] };
-  assert.equal(flat(view(calm).overview), 'Сверх лимита — 1 из 3, перерасход 2 000; всё покрыл резерв.');
-  // только регулярные — без строки о лимитах; ничего сверх — строки нет
+  assert.deepEqual(lines(view(calm).overview), ['1 лимит из 3 — сверх 2 000.', 'Резерв покрыл всё — другие лимиты не задеты.']);
+  // только регулярные — без строки о лимитах; ничего сверх — итога нет
   const reg = { ...HEALTH, limits: [L('продукты', 1000, 9000, 'ok')], regulars: [REG('банк', 2941, 2535)] };
-  assert.equal(flat(view(reg).overview), 'Сверх своей нормы — 1 трата, всего 406.');
-  assert.equal(view({ ...reg, regulars: [] }).overview, '');
+  assert.deepEqual(lines(view(reg).overview), ['1 трата выше своей нормы — сверх 406.']);
+  assert.deepEqual(view({ ...reg, regulars: [] }).overview, []);
   // резерва строкой нет (прежний сервер) — без слов о резерве
-  assert.equal(flat(view({ ...HEALTH, regulars: [] }).overview), 'Сверх лимита — 2 из 3, перерасход 6 000.');
+  assert.deepEqual(lines(view({ ...HEALTH, regulars: [] }).overview), ['2 лимита из 3 — вместе сверх 6 000.']);
 });
 
-test('«Здоровье»: итог — абзацем над легендой и строками лимитов, обычным текстом (не только цветом)', async () => {
+test('«Здоровье»: итог — абзацами над строками лимитов, обычным текстом (не только цветом); легенды нет', async () => {
   const { limitsSummary } = await import('../js/limitrow.js');
-  const p = limitsSummary(view(NOV).overview);
-  assert.equal(p.tag, 'p');
-  assert.ok(p.classes.includes('limits-sum'));
-  assert.ok(!p.classes.includes('bad') && !p.classes.includes('muted'));
-  assert.equal(limitsSummary(''), null);
+  const box = limitsSummary(view(NOV).overview);
+  assert.ok(box.classes.includes('limits-sum'));
+  assert.deepEqual(box.kids.map((p) => p.tag), ['p', 'p', 'p']);
+  assert.ok(!box.classes.includes('bad') && !box.classes.includes('muted'));
+  assert.equal(limitsSummary([]), null);
   const { readFileSync } = await import('node:fs');
-  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
-  const at = (s) => app.indexOf(s);
-  assert.ok(at('limitsSummary(v.overview)') > at("h('h2', {}, 'Лимиты')") && at('limitsSummary(v.overview)') < at('limitLegend(v.legend)'));
+  const src = readFileSync(new URL('../js/summary.js', import.meta.url), 'utf8');
+  const at = (s) => src.indexOf(s);
+  assert.ok(at('limitsSummary(v.overview)') > at("term('Лимиты', 'limits')") && at('limitsSummary(v.overview)') < at('limits-list'));
+  assert.ok(!src.includes('limitLegend'));
 });
 
-test('строка резерва кончается выводом: «Не покрыто 41 271: на столько меньше осталось другим лимитам.»', () => {
+test('строка резерва — короткий вывод; из чего он — подробностью; «Не покрыто 41 271» — в итоге над лимитами', () => {
   const res = view(NOV).limits.find((l) => l.name === 'резерв');
-  assert.equal(flat(res.hint), 'свои 10 994 + перерасход других 51 892 из 93 163 — «красота», «транспорт», «питомцы», '
-    + '«здоровье», «дом и хозяйство». Не покрыто 41 271: на столько меньше осталось другим лимитам.');
-  assert.match(res.hint, /из 93/);   // «из» и число не рвутся
-  assert.match(res.hint, /Не\u00a0покрыто\u00a041/);   // стенд, 320 px: «Не» оставалось в конце строки
-  assert.match(view(NOV).overview, /перерасход\u00a093\u00a0163;.*всего\u00a04\u00a0914\.$/u);
+  assert.equal(flat(res.hint), 'кончился: покрыл перерасход других 51 892');
+  assert.equal(flat(res.detail), 'Свои траты резерва 10 994 и перерасход других лимитов 51 892 — вместе 62 886. '
+    + 'Весь перерасход других — 93 163: «красота», «транспорт», «питомцы», «здоровье», «дом и хозяйство».');
+  const [, reserve] = view(NOV).overview;
+  assert.match(reserve.find((p) => p.over).text, /^Не\u00a0покрыто\u00a041\u00a0271$/);   // 320 px: «Не» не остаётся в конце строки
   // сервер сказал «кончился», а округлённые суммы сошлись — непокрытого нуля не пишем
-  const even = { ...HEALTH, limits: [L('питомцы', 6000, 4000, 'over'), L('резерв', 2500, 2500, 'fast', { eaten: 2000 })] };
-  assert.doesNotMatch(view(even).limits.find((l) => l.name === 'резерв').hint, /Не покрыто/);
-  // резерв не кончился — вывод уже есть: кого покрыл
+  const even = { ...HEALTH, regulars: [], limits: [L('питомцы', 6000, 4000, 'over'), L('резерв', 2500, 2500, 'fast', { eaten: 2000 })] };
+  assert.deepEqual(lines(view(even).overview).slice(1), ['Резерв покрыл 2 000 и кончился.']);
+  // резерв не кончился — вывод: покрыл
   const calm = { ...HEALTH, limits: [L('питомцы', 6000, 4000, 'covered'), L('резерв', 2500, 30000, 'ok', { eaten: 2000 })] };
-  assert.equal(flat(view(calm).limits.find((l) => l.name === 'резерв').hint), 'свои 500 + перерасход других 2 000 — покрыл «питомцы».');
+  assert.equal(flat(view(calm).limits.find((l) => l.name === 'резерв').hint), 'покрыл перерасход других 2 000');
 });
 
 // находка 1, «Бюджет»: «обмен валюты +189» стоял без цвета рядом с красной «банк +406». Стало: выигрыш — зелёный «+N»

@@ -41,7 +41,10 @@ const BUDGET = {
 
 test('решение 59: резерв в «Бюджете» — тем же словом, что на «Здоровье»; норма подписана одинаково', () => {
   const v = budgetView(BUDGET);
-  assert.deepEqual(v.free, { text: sp('Резерв (норма без лимитов): 40 000'), tone: '' });
+  // редизайн U1: резерв — в фразе под нормой («Это лимиты 200 000 и резерв 40 000.»), термином справки, как на «Здоровье»
+  const parts = v.norm.parts;
+  assert.equal(parts.map((p) => (typeof p === 'string' ? p : p.text)).join('').replace(/\s+/g, ' '), 'Это лимиты 200 000 и резерв 40 000.');
+  assert.deepEqual(parts.find((p) => p.help), { text: 'резерв', help: 'reserve' });
   assert.equal(v.norm.name, 'Норма — переменные траты');
   assert.equal(v.alloc[0].name, 'Норма — переменные траты');
 });
@@ -54,7 +57,7 @@ test('решение 60: итог денег — одно имя с датой: 
     fresh: { last: '2026-11-11 08:11', now: '2026-11-11T11:13' }, available: null,
     balances: [{ account: 'Assets:Family:Cash:Aleksey', name: 'нал Алексея', amounts: { RSD: 150000 }, group: 'cash', rsd: 150000 }],
     balances_total: 150000 });
-  assert.equal(h.balTotal, sp('наличные и карты сейчас ≈ 150 000 RSD'));
+  assert.equal(`${h.balSum.label} ${h.balSum.value}`, sp('Наличные и карты сейчас ≈ 150 000 RSD'));
 });
 
 test('решение 61: слова ledger — словами человека: источник, «!», «в среднем», группа регулярных, план дня', () => {

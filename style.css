@@ -34,6 +34,22 @@
   --sheet-card: var(--card);
   --sheet-line: var(--line);
   --scrim: rgba(0, 0, 0, 0.35);
+  /* редизайн U1 (28.11): шкалы отступов и текста — этапы ссылаются на них, этап V задаёт им новые значения. Имена
+     прежних переменных не меняются: их берут другие этапы */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --text-xs: 12px;
+  --text-s: 13px;
+  --text-m: 15px;
+  --text-l: 17px;
+  --text-xl: 22px;
+  --text-num: 40px;
+  /* полоса сверх лимита до метки — «лимит израсходован»: нейтральный цвет, тревога — только штриховка за меткой */
+  --bar-used: color-mix(in srgb, var(--fg) 45%, var(--card));
   color-scheme: light;
 }
 :root[data-scheme="dark"] {
@@ -106,14 +122,10 @@ p { text-wrap: pretty; }
 .arrow:last-child { justify-content: flex-end; }
 .arrow:disabled { color: color-mix(in srgb, var(--muted) 50%, transparent); cursor: default; }   /* видна, но тише (ревью) */
 
-.chip { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 99px; white-space: nowrap;
-  background: color-mix(in srgb, currentColor 16%, transparent); }
-.chip.bad { color: var(--bad-ink); }
-/* «нормы нет» (решение 81): серый темы на подложке 16 % — 4,2:1; на 8 % — 4,6:1 (R-20, ревью 26.11) */
-.chip.muted { background: color-mix(in srgb, currentColor 8%, transparent); }
 .big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }   /* «≈ RSD» — строкой ниже, если не входит (решение 73) */
 .big > span { white-space: nowrap; }   /* «36 956,10 €» не делится: € не уходит на вторую строку */
-.big-num { font-size: 40px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+.big > .big-of { white-space: normal; }   /* «из нормы 257 975 RSD» — по словам; число и RSD склеены пробелом */
+.big-num { font-size: var(--text-num); font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
 .bar { position: relative; display: block; height: 10px; border-radius: 5px; background: var(--track); }
 .bar.thin { height: 6px; border-radius: 3px; }
 .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: var(--bar-green); }
@@ -128,21 +140,26 @@ p { text-wrap: pretty; }
   background-color: color-mix(in srgb, currentColor 30%, transparent);
   background-image: repeating-linear-gradient(135deg, currentColor 0 3px, transparent 3px 6px); }
 .limit-mark { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; border-radius: 1px; background: var(--fg); }
-.limit-legend { padding: 0 4px; margin-top: -4px; }
-.swatch-hatch { flex-shrink: 0; width: 14px; height: 6px; border-radius: 3px;
-  background-color: color-mix(in srgb, currentColor 30%, transparent);
-  background-image: repeating-linear-gradient(135deg, currentColor 0 3px, transparent 3px 6px); }
-.swatch-mark { flex-shrink: 0; width: 3px; height: 12px; border-radius: 1px; background: var(--fg); }
 /* план на сегодня — подписью у черты (решение 49): подпись сдвинута на ту же долю своей ширины — не вылезает за край */
 .plan-cap { position: relative; height: 18px; margin-top: -4px; margin-bottom: -6px; }
 .plan-cap > span { position: absolute; top: 0; white-space: nowrap; }
-/* числа — на одной линии, подписи — от верха: подпись в одну строку у одной колонки и в две у соседних не сдвигает
-   ни число (Алексей 12.11, фаза 14), ни саму подпись (фаза 15): ячейка во всю высоту ряда, число прижато к низу */
-/* R-33 (ревью 26.11): при крупном тексте (200 %, окно 195 px) — по одному в строке; до 320 px — три в ряд. Ревью
-   предлагало 96 px: тогда на 320 px третье число уходит вниз, а Алексей просил их на одной линии (12.11) */
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 10px; }
-.stats > div { display: flex; flex-direction: column; justify-content: space-between; gap: 2px; }
+/* редизайн U1: сводка «Здоровья» — вывод фразой, потрачено «из нормы N», полоса, не больше двух фактов. Факты — в ряд
+   до 320 px (две колонки по 120 px входят в 256 px строки), при крупном тексте (200 %, окно 195 px) — по одному */
+.hero { display: flex; flex-direction: column; gap: var(--space-3); }
+.verdict { font-size: var(--text-l); font-weight: 600; line-height: 1.3; text-wrap: pretty; }
+.hero-num { display: flex; flex-direction: column; gap: var(--space-1); }
+.facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.fact { display: flex; flex-direction: column; gap: 2px; }
+.fact > dt, .fact > dd { margin: 0; }
 .stat { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+/* грамматика U1: перерасход — словом «сверх N» чернилами предупреждения (не красным числом, не «+N»); покрытый резервом —
+   спокойным (решение 63). Зона месяца — цветом статуса только у её слова */
+.over-word { color: var(--bad-ink); font-weight: 600; }
+.over-word.calm { color: var(--warn); }
+.zone-word.bad { color: var(--bad-ink); }
+/* термин со справкой (вид и лист — этап U2): кнопка не меняет текст фразы — шрифт, регистр и разрядка как у соседей */
+.term { letter-spacing: inherit; word-spacing: inherit; text-transform: inherit; text-align: inherit; line-height: inherit; }
 /* правка 5: «Деньги на …» — вывод плашкой первым, «есть / нужно» — двумя числами, разбивка — под раскрытием */
 .plan-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; line-height: 20px;
@@ -158,11 +175,13 @@ p { text-wrap: pretty; }
 .plan-more > summary::-webkit-details-marker { display: none; }
 .plan-more[open] > summary svg { transform: rotate(180deg); }
 
-.curve-head { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; min-height: 56px; }
-.curve-head .title { font-size: 17px; font-weight: 600; }
-/* подпись темпа — переносом: при 320 px было «… выше нормы н…» (повтор ревью p46a, находка 4); при 390 px — в строку */
-.curve-head .note { font-size: 13px; font-weight: 600; white-space: normal; text-wrap: pretty; }
-.curve-head svg { color: var(--accent); flex-shrink: 0; }
+/* строка-переход одного вида (редизайн U1): «Темп месяца», «Весь бюджет», «Скрытые лимиты» — имя, подпись, шеврон.
+   Подпись — переносом: при 320 px было «… выше нормы н…» (повтор ревью p46a, находка 4) */
+.nav-row, .line.nav-row { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px;
+  min-height: 56px; text-align: left; }
+.nav-title { font-size: var(--text-m); }
+.nav-sub { white-space: normal; text-wrap: pretty; }
+.nav-row > svg { color: var(--muted); flex-shrink: 0; }
 .link { font-size: 15px; color: var(--accent-ink); padding: 8px 0; }
 /* U2: подсказка о значках над первым днём «Операций» — строка-термин, см. «U2: справка» */
 .card > p.why-norm { text-wrap: pretty; }   /* без висячего слова в последней строке (детектор) */
@@ -181,10 +200,6 @@ p { text-wrap: pretty; }
 .swatch { width: 14px; height: 0; border-top: 3px solid var(--accent); }
 .swatch.plan { border-top: 2px solid var(--muted); }
 .swatch.forecast { border-top: 2px dashed var(--accent); }
-/* легенда цветов полосок — одной строкой у «Лимиты» (решение 49) */
-.section-head .legend { gap: 2px 8px; justify-content: flex-end; font-size: 12px; }
-.section-head .legend-item { gap: 4px; }
-.swatch-bar { flex-shrink: 0; width: 10px; height: 6px; border-radius: 3px; }
 
 /* зазор — и без легенды (повтор ревью p46a, находка 10: при 320 px «ОСТАТКИналичные и карты…»); подпись в две строки —
    справа, у своего края */
@@ -205,11 +220,20 @@ p { text-wrap: pretty; }
    подар…») */
 .limit-name .ellipsis { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.badge { flex-shrink: 0; font-size: 12px; font-weight: 600; line-height: 18px; color: var(--bad-ink);
-  background: color-mix(in srgb, var(--bad) 16%, transparent); border-radius: 6px; padding: 0 6px; }
-/* решение 63: перерасход покрыл резерв — спокойный оранжевый, не красный */
-.badge.calm { color: var(--warn); background: color-mix(in srgb, var(--bar-orange) 16%, transparent); }
+/* под полосой лимита: «сверх N» у штриховки и подпись — переносом по словам */
+.limit-note { text-wrap: pretty; }
 .limit b { font-weight: 600; }
+/* «Лимиты» (редизайн U1): итог фразами над списком — вывод, а не легенда; у резерва под строкой — «Из чего резерв» */
+.limits-sum { display: flex; flex-direction: column; gap: var(--space-1); padding: 0 var(--space-1); margin-top: calc(-1 * var(--space-1)); }
+.limits-sum p { text-wrap: pretty; }
+.row-more > summary { min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 12px 0 16px;
+  color: var(--accent-ink); cursor: pointer; list-style: none; }
+.row-more > summary::-webkit-details-marker { display: none; }
+.row-more > summary > svg { flex-shrink: 0; }
+.row-more[open] > summary > svg { transform: rotate(180deg); }
+.row-more > p { padding: 0 16px 12px; text-wrap: pretty; }
+/* «Показать все: 13 лимитов и 3 траты сверх нормы» — слева, шеврон справа: в две строки текст не центрируется */
+.limits-list > .more { justify-content: space-between; padding: 8px 12px 8px 16px; text-align: left; }
 .more { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px;
   color: var(--accent-ink); font-size: 15px; }
 .line { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 16px; min-height: 48px; }
@@ -251,7 +275,7 @@ p { text-wrap: pretty; }
 /* правка 7 (ui-ux-pro-max): нажатие видно сразу — подложка, без сдвига и смены размера; серую вспышку WebKit убираем.
    На iOS :active срабатывает, только если на странице есть слушатель touchstart (app.js) */
 button { -webkit-tap-highlight-color: transparent; }
-.op:active, .limit:active, .cat-row:active, .more:active { background: var(--press); }
+.op:active, .limit:active, .cat-row:active, .more:active, .nav-row:active { background: var(--press); }
 .chip-btn:active, .button:active { box-shadow: inset 0 0 0 100px var(--press); }
 @media (prefers-reduced-motion: no-preference) { .bar .fill { transition: width 0.3s ease; } }
 
@@ -467,6 +491,10 @@ section .title { font-size: 17px; font-weight: 600; }
 .bal-amounts { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; text-align: right; white-space: nowrap; }
 .bal-amounts .num { font-weight: 600; }
 .section-head > span { padding: 8px 0; text-align: right; }
+/* итог остатков (редизайн U1) — строкой под заголовком: что сложено и что нет (было справа от «ОСТАТКИ» без пояснения) */
+.bal-sum { display: flex; flex-direction: column; gap: 2px; padding: 0 var(--space-1); margin-top: calc(-1 * var(--space-1)); }
+/* «Бюджет» (редизайн U1): первая карточка — норма и из чего она; у Алексея под ней — доход и его доли */
+.budget-parts { color: var(--muted); text-wrap: pretty; }
 .acct-top { display: flex; align-items: center; gap: 12px; }
 .acct-name { font-size: 17px; font-weight: 600; }
 .acct-flow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -476,7 +504,8 @@ section .title { font-size: 17px; font-weight: 600; }
 
 /* фокус с клавиатуры (фаза 12): кольцо цвета ссылки с отступом; строка списка — кольцо внутри карточки */
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.list > :focus-visible, .tab:focus-visible, .curve-head:focus-visible { outline-offset: -3px; border-radius: 12px; }
+.list > :focus-visible, .tab:focus-visible, .nav-row:focus-visible, .row-more > summary:focus-visible { outline-offset: -3px;
+  border-radius: 12px; }
 .search:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* заголовок открытого экрана и лист принимают фокус скриптом (фаза 15) — они не кнопки, кольца не нужно */
 [tabindex="-1"]:focus { outline: none; }
@@ -497,12 +526,13 @@ section .title { font-size: 17px; font-weight: 600; }
    ничего не шире окна — подписи и имена переносом, числа строкой ниже, справа. 320 px и шире — как было */
 @media (max-width: 319px) {
   .row, .line, .search-row { flex-wrap: wrap; }
-  .chip { white-space: normal; }
   .big-num { font-size: 30px; }
   .cats-total { font-size: 26px; }
   .cats-hero { flex-wrap: wrap; align-items: flex-start; }
   .cats-hero .cmp { text-align: left; }
   .limit .row > .nowrap, .line > .nowrap { margin-left: auto; }
+  /* строка-переход: имя и подпись переносятся, шеврон — справа, а не строкой ниже */
+  .line.nav-row { flex-wrap: nowrap; }
   .search-row .search { flex-basis: 100%; }
   /* «‹ Ноябрь 2026 ›» в ряду чипов — уже на 16 px: касание стрелки — 32 px и добавка ::after по 6 px, те же 44 px */
   .small-arrow { min-width: 32px; }

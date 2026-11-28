@@ -237,14 +237,12 @@ test('неактивная стрелка месяца видна, но тише
   }
 });
 
-test('три числа под «Потрачено» — на одной линии, подписи — от верха, даже если одна в строку, а другие — в две', () => {
-  // «Осталось из нормы» и «Весь доход, осталось» на 390 px — в две строки, «Можно в день» — в одну. Алексей 12.11:
-  // числа стояли на разной высоте; после align-items: end (p15a) подпись в одну строку уехала вниз (фаза 15)
-  assert.notEqual(decls('.stats')['align-items'], 'end', 'ячейки — во всю высоту ряда');
-  const cell = decls('.stats > div');
+// редизайн U1: под полосой — не больше двух фактов «подпись — число» (было три колонки разного веса)
+test('факты под «Потрачено» — подпись над числом, ячейки во всю высоту ряда (Алексей 12.11: числа на одной линии)', () => {
+  assert.notEqual(decls('.facts')['align-items'], 'end', 'ячейки — во всю высоту ряда');
+  const cell = decls('.fact');
   assert.equal(cell.display, 'flex');
   assert.equal(cell['flex-direction'], 'column');
-  assert.equal(cell['justify-content'], 'space-between', 'подпись — сверху, число — снизу');
 });
 
 // фаза 15 (critique 12.11): неактивная основная кнопка — серая; ссылки листа — на его фоне (--bg), не ниже 4,5:1
@@ -309,12 +307,15 @@ test('правка 2: итог «Категорий» со сравнением 
   assert.ok(styleOf('strip').height, 'полоса долей');
 });
 
-test('правка 1 (ui-ux-pro-max): перерасход на полоске и в легенде — штриховка, цвет не единственный признак', () => {
-  for (const sel of ['.bar .over', '.swatch-hatch']) {
+test('правка 1 (ui-ux-pro-max): перерасход на полоске — штриховка, цвет не единственный признак; легенды нет (U1)', () => {
+  for (const sel of ['.bar .over']) {
     const d = decls(sel);
     assert.match(d['background-image'] || d.background || '', /repeating-linear-gradient/, sel);
   }
   assert.ok(decls('.limit-mark').width, 'метка лимита');
+  assert.deepEqual(decls('.swatch-hatch'), {}, 'образцов легенды нет');
+  // до метки — «лимит израсходован» нейтральным цветом в обеих темах (не красным)
+  assert.match(THEMES.light['--bar-used'], /var\(--fg\)/);
 });
 
 test('правка 4: имя в строке «Операций» — до двух строк, потом многоточие (было: одна строка, «Flying Tiger Sr…»)', () => {
@@ -402,14 +403,14 @@ test('R-3, строки лимитов: плашка «+N» уходит под 
   assert.ok(px(d['row-gap'] ?? (d.gap || '').split(/\s+/)[0]) > 0, 'зазор между именем и плашкой под ним');
 });
 
-test('R-33: три числа под «Потрачено» — в ряд до 320 px, при крупном тексте (200 %, окно 195 px) — по одному в строке', () => {
-  const st = decls('.stats');
+test('R-33: факты под «Потрачено» — два в ряд до 320 px, при крупном тексте (200 %, окно 195 px) — по одному в строке', () => {
+  const st = decls('.facts');
   const m = /^repeat\(auto-fit, minmax\((\d+)px, 1fr\)\)$/.exec(st['grid-template-columns'] || '');
   assert.ok(m, st['grid-template-columns']);
   const min = Number(m[1]);
-  const gap = px(st.gap);
+  const gap = px(resolve(st.gap.split(/\s+/).pop(), THEMES.light));   // зазор между колонками — из шкалы отступов
   const inner = (w) => w - 2 * 16 - 2 * 16;   // поля экрана и карточки
-  assert.ok(3 * min + 2 * gap <= inner(320), '320 px: три в ряд — числа на одной линии (Алексей 12.11)');
+  assert.ok(2 * min + gap <= inner(320), '320 px: два в ряд — числа на одной линии (Алексей 12.11)');
   assert.ok(2 * min + gap > inner(195), '195 px: по одному в строке — подписи не налезают');
 });
 
@@ -516,16 +517,21 @@ test('находка 11: «· откуда» не сжимается до «·»
 const NARROW = 195;
 const card = (w) => w - 2 * 16 - 2 * 16;   // поля экрана и карточки (строки)
 
-test('находка 4, «Здоровье» при 195 px: плашка зоны — под «Потрачено», подпись темпа — переносом, крупное число входит', () => {
-  assert.equal(decls('.row', NARROW)['flex-wrap'], 'wrap', 'плашка «тратим быстрее плана» — строкой ниже, а не за край');
-  assert.equal(decls('.chip', NARROW)['white-space'], 'normal');
+test('U1, 195 px: «из нормы 257 975 RSD» — переносом по словам; шеврон строки-перехода — справа', () => {
+  assert.equal(decls('.big > .big-of')['white-space'], 'normal');
+  assert.equal(decls('.line.nav-row', NARROW)['flex-wrap'], 'nowrap');
+});
+
+test('находка 4, «Здоровье» при 195 px: вывод и подпись темпа — переносом, крупное число входит', () => {
+  assert.equal(decls('.row', NARROW)['flex-wrap'], 'wrap');
+  assert.equal(decls('.verdict')['white-space'], undefined, 'вывод — переносом по словам');
   // подпись темпа — переносом при любой ширине: при 320 px было «… выше нормы н…», при 195 px — «прогноз 279 2…»
-  assert.equal(decls('.curve-head .note')['white-space'], 'normal', '«прогноз 279 846 · выше нормы на 21 871» целиком');
-  assert.equal(decls('.curve-head .note')['text-overflow'], undefined);
+  assert.equal(decls('.nav-sub')['white-space'], 'normal', '«прогноз 279 846 · выше нормы на 21 871» целиком');
+  assert.equal(decls('.nav-sub')['text-overflow'], undefined);
   // «242 036» — 7 знаков, цифра жирным — до 0,6 em
   assert.ok(7 * 0.6 * px(decls('.big-num', NARROW)['font-size']) <= card(NARROW), decls('.big-num', NARROW)['font-size']);
   assert.ok(7 * 0.6 * px(decls('.cats-total', NARROW)['font-size']) <= card(NARROW), 'итог «Категорий»');
-  for (const sel of ['.row', '.chip', '.big-num']) assert.deepEqual(decls(sel, 320), decls(sel), `320 px: ${sel}`);
+  for (const sel of ['.row', '.big-num']) assert.deepEqual(decls(sel, 320), decls(sel), `320 px: ${sel}`);
 });
 
 test('находка 4, строки при 195 px: имя — целиком во всю ширину, числа — строкой ниже, справа', () => {

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { all, one, seen } from './fakedom.js';
-import { limitLegend, limitRow } from '../js/limitrow.js';
+import { limitRow } from '../js/limitrow.js';
 import { barsChart, catRow, catsScreen, stripChart } from '../js/catscreen.js';
 import { barsView } from '../js/cats.js';
 import { cardScreen, opLine } from '../js/screens.js';
@@ -19,6 +19,8 @@ const UNDER = { name: 'путешествия', spent: '15 400', limit: '17 600'
 test('правка 1: строка сверх лимита — сплошная часть до метки лимита, дальше штриховка того же цвета; черты плана нет', () => {
   const row = limitRow(OVER, { plan: 0.43, open() {} });
   assert.equal(one(row, 'fill').style.width, '23.3%');
+  // редизайн U1: до метки — «лимит израсходован» нейтральным цветом, тревога — только штриховка за меткой
+  assert.equal(one(row, 'fill').style.background, 'var(--bar-used)');
   assert.equal(one(row, 'over').style.left, '23.3%');
   assert.equal(one(row, 'over').style.color, 'var(--bar-orange)');
   assert.equal(one(row, 'limit-mark').style.left, '23.3%');
@@ -31,15 +33,6 @@ test('правка 1: строка в лимите — как было: поло
   assert.equal(one(row, 'plan-mark').style.left, '43.0%');
   assert.equal(one(row, 'over'), null);
   assert.equal(one(row, 'limit-mark'), null);
-});
-
-test('правка 1: легенда — штриховка у перерасхода, метка «лимит» отдельным образцом', () => {
-  const lg = limitLegend([{ text: 'в плане', color: 'var(--bar-green)' },
-    { text: 'покрыто резервом', color: 'var(--bar-orange)', hatch: true }, { text: 'лимит', mark: true }]);
-  assert.deepEqual(all(lg, 'legend-item').map(seen), ['в плане', 'покрыто резервом', 'лимит']);
-  assert.equal(one(lg, 'swatch-hatch').style.color, 'var(--bar-orange)');
-  assert.equal(all(lg, 'swatch-mark').length, 1);
-  assert.equal(one(lg, 'swatch-bar').style.background, 'var(--bar-green)');
 });
 
 const STRIP = { total: '10 000', aria: 'Траты: продукты 3 000, прочее 7 000', cmp: null,

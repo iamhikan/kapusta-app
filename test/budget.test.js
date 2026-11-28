@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { budgetView } from '../js/budget.js';
 
 const sp = (s) => s.replace(/(\d) (\d{3})/g, '$1\u00a0$2');
+// фраза из частей (из чего норма) — как её видят глаза
+const say = (parts) => parts.map((p) => (typeof p === 'string' ? p : p.text)).join('').replace(/\s+/g, ' ');
 
 const ALEKSEY = {
   month: '2026-11',
@@ -44,15 +46,19 @@ test('группы со строками; регулярные — «в сред
   assert.deepEqual(v.groups[0].rows, [{ name: 'жильё', sum: sp('90 000'), note: '770 €' }, { name: 'кредит', sum: sp('30 000'), note: '' }]);
 });
 
-test('лимиты месяца: сумма, евро, скрытые и вне нормы — пометкой; резерв — норма без лимитов (решение 59)', () => {
+test('лимиты месяца: сумма, евро, скрытые и вне нормы — пометкой; резерв — норма без лимитов (решение 59), в выводе сверху', () => {
   const v = budgetView(ALEKSEY);
   assert.equal(v.limits.title, sp('Лимиты — 200 000'));
   assert.equal(v.limits.sub, sp('1 600 €'));
   assert.deepEqual(v.limits.rows.map((r) => [r.name, r.sum, r.note]), [
     ['продукты', sp('50 000'), '430 €'], ['образование', sp('20 000'), '170 € · скрытый, виден от 90 %'],
     ['комиссии', sp('3 000'), 'скрытый, виден от 80 % · вне нормы']]);
-  assert.deepEqual(v.free, { text: sp('Резерв (норма без лимитов): 43 000'), tone: '' });
-  assert.deepEqual(budgetView({ ...ALEKSEY, free: -4200 }).free, { text: sp('Лимиты больше нормы на 4 200'), tone: 'bad' });
+  // редизайн U1: «Резерв (норма без лимитов)» в конце экрана — теперь фраза под нормой в первой карточке
+  assert.equal(say(v.norm.parts), 'Это лимиты 197 000 и резерв 43 000.');
+  const over = budgetView({ ...ALEKSEY, free: -4200 }).norm.parts;
+  assert.equal(say(over), 'Лимиты больше нормы на 4 200.');
+  assert.ok(over[0].over, 'словом предупреждения, без минуса');
+  assert.equal(v.free, undefined);
 });
 
 // правка 5 (ui-ux-pro-max, 13.11.2026): вывод — первым, «есть» и «нужно» — двумя числами рядом, разбивка — под
@@ -81,9 +87,10 @@ test('Ангелине: без дохода, ПР, «отложить», нор�
   assert.equal(v.income, null);
   assert.deepEqual(v.alloc, []);
   assert.equal(v.plan, null);
-  assert.equal(v.free, null);
-  assert.equal(v.sub, 'обязательные траты и лимиты месяца');
-  assert.equal(budgetView(ALEKSEY).sub, 'куда идёт доход');
+  assert.equal(v.norm, null);
+  // редизайн U1: подпись — теми же словами, что строка «Весь бюджет» на «Здоровье», и в порядке разделов экрана
+  assert.equal(v.sub, 'норма, обязательные траты и лимиты');
+  assert.equal(budgetView(ALEKSEY).sub, 'доход, норма, обязательные траты и лимиты');
 });
 
 // решение 94 (Алексей 20.11.2026: «давай все по ПР в ПР»): коммуналка в «Обязательных» — только доля семьи, доля ПР —
@@ -227,23 +234,26 @@ const ANGELINA = { month: '2026-11', groups: ALEKSEY.groups.slice(0, 2), savings
 
 test('S9C: Ангелине — из чего норма: «Норма — переменные траты 257 975», под ней «лимиты 195 089 + резерв 62 886»', () => {
   const v = budgetView(ANGELINA);
-  // слово и число — неразрывно: при 320 px перенос только перед «+» (стенд S9C: «резерв» / «62 886»)
-  assert.deepEqual(v.norm, { name: 'Норма — переменные траты', sum: sp('257 975'), note: sp('лимиты\u00a0195 089 + резерв\u00a062 886') });
-  assert.deepEqual([v.income, v.alloc, v.plan, v.free, v.savings], [null, [], null, null, null], 'без дохода ПР и его долей');
+  assert.deepEqual([v.norm.name, v.norm.sum], ['Норма — переменные траты', sp('257 975')]);
+  assert.equal(say(v.norm.parts), 'Это лимиты 195 089 и резерв 62 886.');
+  // слово и число — неразрывно: при 320 px перенос только между частями (стенд S9C: «резерв» / «62 886»)
+  assert.deepEqual(v.norm.parts.map((p) => (typeof p === 'string' ? p : p.text)),
+    [sp('Это лимиты\u00a0195 089 и '), 'резерв', sp('\u00a062 886.')]);
+  assert.deepEqual([v.income, v.alloc, v.plan], [null, [], null], 'без дохода ПР и его долей');
   const over = budgetView({ ...ANGELINA, norm_parts: { norm: 190000, limits: 195089, reserve: -5089 } });
-  assert.equal(over.norm.note, sp('лимиты\u00a0195 089 — больше нормы на\u00a05 089'));
+  assert.equal(say(over.norm.parts), 'Лимиты больше нормы на 5 089.');
   assert.equal(budgetView({ ...ANGELINA, norm_parts: undefined }).norm, null, 'fin до S9C — строки нет, как раньше');
-  assert.deepEqual(budgetView(ALEKSEY).norm, { name: 'Норма — переменные траты', sum: sp('240 000') }, 'у Алексея — как было');
+  assert.equal(say(budgetView(ALEKSEY).norm.parts), 'Это лимиты 197 000 и резерв 43 000.', 'у Алексея — из norm и free');
 });
 
-test('S9C: на экране «Бюджета» Ангелины строка нормы — над лимитами, с частями; слов дохода ПР нет', async () => {
-  const { all, one, seen } = await import('./fakedom.js');
+test('S9C: на экране «Бюджета» Ангелины норма — первой карточкой, с частями, над лимитами; слов дохода ПР нет', async () => {
+  const { one, seen } = await import('./fakedom.js');
   const { moreScreen } = await import('../js/more.js');
   const screen = moreScreen({ kind: 'budget', month: '2026-11', data: ANGELINA }, { health: () => null });
-  const row = all(screen, 'line').find((l) => seen(l).startsWith('Норма — переменные траты'));
-  assert.ok(row, 'строка нормы есть');
-  assert.equal(seen(one(row, 'muted')), sp('лимиты\u00a0195 089 + резерв\u00a062 886'));
-  assert.equal(seen(one(row, 'nowrap')), sp('257 975'));
-  assert.ok(seen(screen).indexOf('Норма — переменные траты') < seen(screen).indexOf(sp('Лимиты — 195 089')), 'над лимитами');
+  const head = one(screen, 'budget-head');
+  assert.ok(head, 'карточка нормы есть');
+  assert.equal(seen(one(head, 'verdict')).replace(/\s+/g, ' '), 'Норма на переменные траты — 257 975 RSD');
+  assert.equal(seen(one(head, 'budget-parts')).replace(/\s+/g, ' '), 'Это лимиты 195 089 и резерв 62 886.');
+  assert.ok(seen(screen).indexOf('Норма') < seen(screen).indexOf('Лимиты'), 'над лимитами');
   assert.doesNotMatch(seen(screen), /Доход|ПР|Отложить/);
 });

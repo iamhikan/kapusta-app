@@ -6,6 +6,8 @@ import { seen } from './fakedom.js';
 import { summary } from '../js/summary.js';
 
 const sp = (s) => s.replace(/(\d) (\d{3})/g, '$1\u00a0$2');
+// фраза из частей (вывод, итог лимитов) — как её видят глаза
+const say = (parts) => parts.map((p) => (typeof p === 'string' ? p : p.text + (p.tail || ''))).join('').replace(/\s+/g, ' ');
 
 // лимит в форме ответа fin (решение 82): key — имя budget.yaml, label — подпись, state — точка градусника
 const L = (key, spent, limit, state, extra = {}) =>
@@ -60,33 +62,32 @@ test('месяцы листаются через год', () => {
   assert.equal(shiftMonth('2025-12', 1), '2026-01');
 });
 
-test('текущий месяц: крупно — потрачено из нормы (решение 26); ниже — осталось, можно в день, весь доход', () => {
+// редизайн U1: «Можно в день» — в выводе первой строкой; под полосой — не больше двух фактов (было три колонки)
+test('текущий месяц: вывод словами, крупно — потрачено из нормы (решение 26); ниже — осталось из нормы и весь доход', () => {
   const v = view(NOW);
   assert.equal(v.title, 'Ноябрь 2026');
   assert.equal(v.sub, 'на 11 ноября, день 11 из 30');
   assert.deepEqual(v.zone, { word: 'в норме', tone: 'good' });
-  assert.deepEqual(v.big, { label: 'Потрачено', value: '80 000', of: 'из 200 000', tone: '' });
+  assert.equal(say(v.verdict), 'В норме: можно ~6 000 в день до конца месяца.');
+  assert.deepEqual(v.big, { label: 'Потрачено', value: sp('80 000'), norm: sp('200 000') });
   assert.equal(v.bar.fill, 0.4);
   assert.equal(v.bar.plan, 73333 / 200000);
-  // решение 49: норма — уже в «из N» у крупного числа; план на сегодня — подписью у черты, без слова «черта»
-  // «Потрачено · 40 %» — у крупного числа (плашка «тратим быстрее плана» и «40 % нормы» в строку не помещались)
-  assert.deepEqual(v.scale, { pct: '40 %', plan: 'план на сегодня 73 333', aria: '40 % нормы, план на сегодня 73 333' });
-  assert.ok(!JSON.stringify(v.scale).includes('норма'));
-  assert.deepEqual(v.stats, [
-    { label: 'Осталось из нормы', value: '120 000', tone: '' },
-    { label: 'Можно в день', value: '~6 000', tone: '' },
-    { label: 'Весь доход, осталось', value: '170 000', tone: '' },
-  ]);
+  assert.equal(v.bar.limitAt, null);
+  // решение 49: норма — в «из нормы N» у крупного числа; план на сегодня — подписью у черты (её слова — термин справки)
+  assert.deepEqual(v.scale, { pct: '40 %', plan: sp('73 333'), aria: '40 % нормы' });
+  assert.deepEqual(v.facts, [{ label: 'Осталось из нормы', value: sp('120 000') },
+    { label: 'Весь доход, осталось', value: sp('170 000'), help: 'income' }]);
   assert.equal(v.canNext, false);
 });
 
-test('Ангелине — без «Весь доход» (сервер его не шлёт): вместо него лимиты сверх; резерв всё покрыл — сколько в нём осталось', () => {
+test('Ангелине — без «Весь доход» (сервер его не шлёт): резерв всё покрыл — сколько в нём осталось; иначе второго факта нет', () => {
   const v = view(ANGELINA);
   // решение 63: перерасход «питомцев» покрыт резервом — не красный счётчик, а остаток резерва (30 000 − 2 000)
-  assert.deepEqual(v.stats[2], { label: 'Резерв, осталось', value: sp('28 000'), tone: '' });
-  const bare = { ...ANGELINA, limits: ANGELINA.limits.filter((l) => !l.eaten)        // резерва нет — счётчик, как был
+  assert.deepEqual(v.facts[1], { label: 'Резерв, осталось', value: sp('28 000'), help: 'reserve' });
+  // резерва нет: сколько лимитов сверх — в итоге над лимитами (редизайн U1), в сводке — только остаток нормы
+  const bare = { ...ANGELINA, limits: ANGELINA.limits.filter((l) => !l.eaten)
     .map((l) => (l.state === 'covered' ? { ...l, state: 'over' } : l)) };
-  assert.deepEqual(view(bare).stats[2], { label: 'Лимитов сверх', value: '1 из 6', tone: 'bad' });
+  assert.deepEqual(view(bare).facts, [{ label: 'Осталось из нормы', value: sp('120 000') }]);
   assert.ok(!JSON.stringify(v).includes('Весь доход'));
 });
 
@@ -130,7 +131,9 @@ test('остатки — группами по типу, суммы в две с
   assert.deepEqual(v.groups[1].rows[0].lines, [sp('20 000 ₽')]);
   assert.equal(cash.tile.glyph, 'cash');
   assert.deepEqual(cash.ops, { account: 'Assets:Family:Cash:Aleksey' });
-  assert.equal(v.balTotal, sp('наличные и карты сейчас ≈ 293 200 RSD'));   // решение 60
+  // решение 60; редизайн U1: итог говорит, что складывает, — бизнес вне итога
+  assert.deepEqual(v.balSum, { label: 'Наличные и карты сейчас', value: sp('≈ 293 200 RSD'),
+    note: 'в динарах по курсу НБС; бизнес — отдельно, в итог не входят' });
   assert.equal(v.empty, 'Пустые счета: другая карта, Walt.');
   assert.equal(v.balTitle, 'Остатки');
   assert.equal(v.fresh, 'последняя запись 11.11 в 08:11 · обновлено в 11:13');
@@ -157,7 +160,7 @@ test('прежний сервер без групп и итога — одна �
   assert.equal(v.outside, undefined);
   assert.equal(view({ ...NOW, outside: [{ name: 'салон', rsd: 100 }] }).outside, undefined);   // старый сервер
   assert.deepEqual(v.groups.map((g) => [g.title, g.rows.length]), [['', 3]]);
-  assert.equal(v.balTotal, '');
+  assert.equal(v.balSum, null);
 });
 
 test('кривая свёрнута; заметка — прогноз к норме', () => {
@@ -167,42 +170,44 @@ test('кривая свёрнута; заметка — прогноз к нор
   assert.deepEqual(calm.curve.note, { text: 'прогноз 150 000 · в пределах нормы', tone: 'good' });
 });
 
-test('прошлый месяц — итог: без плана на сегодня и прогноза, сверх нормы красным, когда кончилась норма', () => {
+test('прошлый месяц — итог: без плана на сегодня и прогноза; сверх нормы — словом и штриховкой, когда кончилась норма', () => {
   const v = view(OCT);
   assert.equal(v.sub, 'итог месяца');
   assert.deepEqual(v.zone, { word: 'сверх дохода', tone: 'bad' });
-  assert.deepEqual(v.big, { label: 'Потрачено', value: '500 000', of: 'из 200 000', tone: 'bad' });
-  assert.equal(v.bar.plan, null);
-  assert.equal(v.bar.fill, 1);
+  assert.equal(say(v.verdict), 'Сверх дохода: норма исчерпана, сверх 300 000.');
+  assert.deepEqual(v.big, { label: 'Потрачено', value: sp('500 000'), norm: sp('200 000') });   // трата — без красного
+  // шкала — до потраченного: метка нормы на 40 %, дальше штриховка
+  assert.deepEqual(v.bar, { fill: 0.4, limitAt: 0.4, plan: null, color: 'var(--bad)' });
   assert.deepEqual(v.scale, { pct: '250 %', plan: '', aria: '250 % нормы' });
-  assert.deepEqual(v.stats, [
-    { label: 'Сверх нормы', value: '300 000', tone: 'bad' },
-    { label: 'Регулярные', value: '90 000', tone: '' },           // решение 44: «Вне лимитов» больше нет
-    { label: 'Сверх дохода', value: '240 000', tone: 'bad' },
+  assert.deepEqual(v.facts, [
+    { label: 'Регулярные', value: sp('90 000') },                  // решение 44: «Вне лимитов» больше нет
+    { label: 'Весь доход', value: `сверх\u00a0${sp('240 000')}`, help: 'income', over: true },
   ]);
   assert.deepEqual(v.curve.note, { text: 'итог 500 000 · норма кончилась 2 октября', tone: 'bad' });
   assert.equal(v.plan, 1);
   assert.equal(v.balTitle, 'Остатки на 31.10');
-  assert.equal(view({ ...OCT, balances_total: 293200 }).balTotal, sp('наличные и карты ≈ 293 200 RSD'));   // дата — в заголовке, не «сейчас»
+  assert.equal(view({ ...OCT, balances_total: 293200 }).balSum.label, 'Наличные и карты');   // дата — в заголовке, не «сейчас»
   assert.equal(v.fresh, 'месяц закрыт');   // R-34: последняя запись всего ledger — не про этот месяц (было «… 11.11 в 08:11»)
   assert.equal(v.canNext, true);
 });
 
-test('норма исчерпана в текущем месяце — «можно в день» нет', () => {
+test('норма исчерпана в текущем месяце — вывод «норма исчерпана, сверх N»; «можно в день» нет', () => {
   const v = view({ ...NOW, spent: 230000, left: -30000, per_day: null, zone: { status: 'savings', word: 'тратим отложенное' } });
-  assert.deepEqual(v.big, { label: 'Потрачено', value: '230 000', of: 'из 200 000', tone: 'bad' });
-  assert.deepEqual(v.stats[0], { label: 'Сверх нормы', value: '30 000', tone: 'bad' });
-  assert.deepEqual(v.stats[1], { label: 'Можно в день', value: 'норма исчерпана', tone: 'bad' });
+  assert.equal(say(v.verdict), 'Тратим отложенное: норма исчерпана, сверх 30 000.');
+  assert.deepEqual(v.big, { label: 'Потрачено', value: sp('230 000'), norm: sp('200 000') });
+  assert.deepEqual(v.facts, [{ label: 'Весь доход, осталось', value: sp('170 000'), help: 'income' }]);
   assert.deepEqual(v.zone, { word: 'тратим отложенное', tone: 'warn' });
+  assert.doesNotMatch(JSON.stringify(v.facts), /Можно в день|Сверх нормы/);
 });
 
-test('резерв: под лимитами — из чего он (свои + перерасход других, решение 51) и чей перерасход покрыт', () => {
-  assert.equal(view(NOW).reserve, 'Резерв: свои 0 + перерасход других 2 000 — покрыл «питомцы».');
-  // R-10 (ревью 26.11): резерв кончился — сколько покрыл из всего перерасхода; «частично» относилось к одному слову.
-  // Повтор ревью (п. 8): и свои траты резерва — как у резерва, который не кончился
-  assert.equal(view(SHORT).reserve, sp('Резерв кончился: свои 0 + перерасход других 3 000 из\u00a05 000 — «питомцы», «одежда». Не\u00a0покрыто\u00a02 000: на столько меньше осталось другим лимитам.'));
-  // строка резерва — без «Резерв кончился:»: это сказано в строке итога над лимитами (повтор 2 ревью, находка 2)
-  assert.equal(view(SHORT).limits.find((l) => l.note).hint, view(SHORT).reserve.replace(/^Резерв кончился: /, ''));
+// редизайн U1: из чего резерв — свёрнуто под его строкой (detail); в строке — короткий вывод; что не покрыто — в итоге
+test('резерв: из чего он (свои + перерасход других, решение 51) и чей перерасход покрыт; в строке — короткий вывод', () => {
+  assert.equal(view(NOW).reserve, sp('Свои траты резерва 0 и перерасход других лимитов 2 000 — вместе 2 000. Покрыл «питомцы».'));
+  // R-10 (ревью 26.11): резерв кончился — весь перерасход, который он должен был покрыть, и чей
+  assert.equal(view(SHORT).reserve, sp('Свои траты резерва 0 и перерасход других лимитов 3 000 — вместе 3 000. Весь перерасход других — 5 000: «питомцы», «одежда».'));
+  const row = view(SHORT).limits.find((l) => l.note);
+  assert.deepEqual([row.hint, row.detail], [sp('кончился: покрыл перерасход других 3 000'), view(SHORT).reserve]);
+  assert.equal(say(view(SHORT).overview[1]), 'Резерв покрыл 3 000 и кончился. Не покрыто 2 000 — на столько меньше осталось другим лимитам.');
   assert.ok(!JSON.stringify(view(SHORT)).includes('перевал'));
   const calm = { ...NOW, limits: NOW.limits.filter((l) => !l.eaten && !l.over) };
   assert.equal(view(calm).reserve, '');
@@ -213,11 +218,12 @@ test('резерв: под лимитами — из чего он (свои + �
 test('резерв кончился — «свои 10 925 + перерасход других 51 961 из 92 843»: слагаемые дают число строки', () => {
   const res = L('резерв', 62886, 62886, 'fast', { eaten: 51961 });
   const v = view({ ...NOW, limits: [L('транспорт', 70000, 20000, 'over'), L('здоровье', 56946, 14103, 'over'), res] });
-  // «из 92 843» не рвётся на две строки (стенд, 320 px: «из» в конце строки, число — на следующей)
-  assert.equal(v.reserve, sp('Резерв кончился: свои 10 925 + перерасход других 51 961 из\u00a092 843 — «транспорт», «здоровье». Не\u00a0покрыто\u00a040 882: на столько меньше осталось другим лимитам.'));
+  assert.equal(v.reserve, sp('Свои траты резерва 10 925 и перерасход других лимитов 51 961 — вместе 62 886. Весь перерасход других — 92 843: «транспорт», «здоровье».'));
   const row = v.limits.find((l) => l.name === 'резерв');
   assert.deepEqual([row.spent, row.limit], [sp('62 886'), sp('62 886')]);
-  assert.equal(row.hint, v.reserve.replace(/^Резерв кончился: /, ''));
+  assert.equal(row.detail, v.reserve);
+  assert.equal(say(v.overview[1]), 'Резерв покрыл 51 961 и кончился. Не покрыто 40 882 — на столько меньше осталось другим лимитам.');
+  assert.match(v.overview[1][3].text, /^Не\u00a0покрыто\u00a040/);   // стенд, 320 px: «Не» оставалось в конце строки
 });
 
 test('строка резерва открывает операции перерасхода других; шапка — чей перерасход и сколько покрыто (решение 51)', () => {
@@ -269,21 +275,12 @@ test('решение 50: прежний сервер шлёт «быстрее �
   assert.equal(view(NOW).zone.word, 'в норме');
 });
 
-test('решения 49, 69: легенда у «Лимиты» — только цвета полосок месяца, один цвет — один смысл; у итога месяца плана нет', () => {
-  // NOW: питомцы — сверх, покрыто резервом; путешествия — выше плана; остальные — в плане; красных нет
-  assert.deepEqual(view(NOW).legend.filter((l) => !l.mark).map((l) => [l.text, l.color]), [['в плане', 'var(--bar-green)'],
-    ['выше плана', 'var(--bar-yellow)'], ['покрыто резервом', 'var(--bar-orange)']]);
-  assert.deepEqual(view(SHORT).legend.map((l) => l.text), ['в плане', 'выше плана', 'сверх лимита', 'лимит']);   // резерв кончился
-  assert.deepEqual(view(OCT).legend.map((l) => l.text), ['в лимите', 'покрыто резервом', 'лимит']);
-  const legend = view(NOW).legend.map((l) => l.color);
-  for (const l of view(NOW).limits) assert.ok(legend.includes(l.color), `${l.name}: ${l.color} нет в легенде`);
-});
-
 test('резерв не кончился — он покрыл весь перерасход (сервер: covered), хотя округлённые суммы расходятся на 1 (critique 12.11)', () => {
   // сервер округляет каждый перерасход отдельно: 2 000 + 1 001 = 3 001 против «перерасход других» 3 000
   const room = { ...NOW, limits: [NOW.limits[0], L('резерв', 3500, 30000, 'ok', { eaten: 3000 }),
     L('одежда', 13001, 12000, 'covered')] };
-  assert.equal(view(room).reserve, 'Резерв: свои 500 + перерасход других 3 000 — покрыл «питомцы», «одежда».');
+  assert.equal(view(room).reserve, sp('Свои траты резерва 500 и перерасход других лимитов 3 000 — вместе 3 500. Покрыл «питомцы», «одежда».'));
+  assert.equal(say(view(room).overview[1]), 'Резерв покрыл всё — другие лимиты не задеты.');
 });
 
 // решение 63 (critique 12.11, повтор, P1): покрытый резервом перерасход — спокойно; тревога — когда резерв кончился:
@@ -297,8 +294,10 @@ test('решение 63: перерасход, который покрыл ре�
   for (const l of view(SHORT).limits.filter((x) => x.over)) {
     assert.deepEqual([l.covered, l.color, l.state, l.hint], [false, 'var(--bad)', 'сверх лимита', undefined], l.name);
   }
-  assert.equal(view(SHORT).stats[2].label, 'Весь доход, осталось');       // Алексею — как было
-  assert.deepEqual(view((({ available, ...r }) => r)(SHORT)).stats[2], { label: 'Лимитов сверх', value: '2 из 5', tone: 'bad' });
+  assert.equal(view(SHORT).facts[1].label, 'Весь доход, осталось');       // Алексею — как было
+  // Ангелине: резерв кончился — его остатка нет; сколько лимитов сверх — в итоге над лимитами
+  assert.deepEqual(view((({ available, ...r }) => r)(SHORT)).facts.map((f) => f.label), ['Осталось из нормы']);
+  assert.equal(say(view(SHORT).overview[0]), '2 лимита из 5 — вместе сверх 5 000.');
 });
 
 test('решение 63: строка резерва видна сразу, под горячими лимитами; в ней — из чего он и что покрыл', () => {
@@ -307,7 +306,7 @@ test('решение 63: строка резерва видна сразу, по
   const v = view(many);
   assert.equal(v.limits.length, 8);
   assert.deepEqual(v.top.map((l) => l.name), [...many.limits.slice(0, 6).map((l) => l.name), 'резерв']);
-  assert.equal(v.top.at(-1).hint, sp('свои 0 + перерасход других 2 000 — покрыл «питомцы».'));
+  assert.equal(v.top.at(-1).hint, sp('покрыл перерасход других 2 000'));
   assert.deepEqual(view(NOW).top.map((l) => l.name), NOW.limits.slice(0, 6).map((l) => l.name));   // резерв и так в первых 6
 });
 
@@ -323,24 +322,15 @@ test('правка 1: сверх лимита полоска — до потра
   assert.deepEqual([big.fill, big.limitAt], [0.2, 0.2]);              // ×5 — метка на пятой части полоски
 });
 
-test('правка 1: в легенде перерасход — штриховкой (hatch), метка «лимит» — если есть строка сверх лимита', () => {
-  assert.deepEqual(view(NOW).legend.map((l) => [l.text, l.color ?? null, !!l.hatch, !!l.mark]), [
-    ['в плане', 'var(--bar-green)', false, false], ['выше плана', 'var(--bar-yellow)', false, false],
-    ['покрыто резервом', 'var(--bar-orange)', true, false], ['лимит', null, false, true]]);
-  assert.deepEqual(view(SHORT).legend.filter((l) => l.hatch).map((l) => l.text), ['сверх лимита']);
-  const calm = { ...NOW, limits: NOW.limits.filter((l) => !l.over && !l.eaten) };
-  assert.ok(!view(calm).legend.some((l) => l.mark || l.hatch));
-});
-
 test('норма 0 или меньше (обязательные съели доход) — без «Infinity %» и «−1600 %»: «Потрачено» без доли нормы, полоса'
   + ' полная, черты и подписи плана нет — как в градуснике чата (gauge.bar) (М9)', () => {
   for (const norm of [0, -5000]) {
     const v = view({ ...NOW, norm, left: norm - NOW.spent, plan_today: Math.round((norm * 11) / 30), per_day: null,
       zone: { status: 'over', word: 'сверх нормы' } });
     assert.deepEqual(v.scale, { pct: '', plan: '', aria: 'сверх нормы' }, String(norm));
-    assert.deepEqual(v.bar, { fill: 1, plan: null }, String(norm));
+    assert.deepEqual(v.bar, { fill: 1, limitAt: null, plan: null, color: 'var(--bad)' }, String(norm));
     const text = seen(summary(v));
-    assert.match(text, /^Потрачено/);
+    assert.match(text, /^Сверх нормы: норма исчерпана, сверх\s[\d\s]+\.Потрачено/);
     assert.doesNotMatch(text, /%|Infinity|NaN|план на сегодня/, String(norm));
   }
 });
