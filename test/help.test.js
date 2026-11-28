@@ -121,17 +121,18 @@ const nav = (hidden = false) => ({ today: () => '2026-11-26', accounts: () => []
 const entry = () => ({ kind: 'ops', month: '2026-11', ctx: null, pages: [PAGE],
   f: { q: '', transfers: false, account: '', who: '', source: '', flag: false }, expanded: new Set() });
 
-test('Операции: постоянной карточки меток нет; одна строка-термин «Значки 🔁 📌 — что значат?» с data-help=marks', () => {
+test('Операции: постоянной карточки меток нет; одна строка-легенда со словом-термином «что значит?» (data-help=marks)', () => {
   const screen = opsScreen(entry(), nav());
   assert.equal(one(screen, 'marks-note'), null);
   const hint = all(screen, 'term').filter((t) => t.attrs['data-help'] === 'marks');
   assert.equal(hint.length, 1);
-  assert.match(text(hint[0]), /Значки 🔁 📌 — что значат\?/);
+  assert.match(text(hint[0]), /что значит\?/);
 });
 
-test('подсказка пропадает после того, как справку открывали; «?» в шапке Операций остаётся', () => {
+test('«что значит?» пропадает после того, как справку открывали; легенда значков остаётся; «?» в шапке Операций остаётся', () => {
   const screen = opsScreen(entry(), nav(true));
   assert.equal(all(screen, 'term').length, 0);
+  assert.ok(one(screen, 'marks-hint'));
   const help = all(screen, '<button').filter((b) => b.attrs['aria-label'] === 'Справка');
   assert.equal(help.length, 1);
   assert.equal(help[0].attrs['data-help'], 'screen:ops');

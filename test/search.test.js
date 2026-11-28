@@ -123,7 +123,7 @@ test('«×» стирает запрос и грузит список занов
   assert.ok(nav.focused.includes('ops-q'), 'фокус возвращается в поле');
 });
 
-test('Enter ищет сразу, не ждёт паузы набора; Escape с текстом стирает, без текста — убирает фокус', async () => {
+test('Enter ищет сразу, не ждёт паузы набора; Escape с текстом стирает, без текста — фокус остаётся', async () => {
   const e = loaded();
   const nav = navOf(createRecent(null));
   const field = input(opsScreen(e, nav));
@@ -145,7 +145,7 @@ test('Enter ищет сразу, не ждёт паузы набора; Escape �
   assert.equal(blurred, 0, 'первый Escape стирает');
   f2.value = '';
   f2.handlers.keydown({ key: 'Escape', target: f2, preventDefault() {}, stopPropagation() {} });
-  assert.equal(blurred, 1, 'второй — убирает фокус');
+  assert.equal(blurred, 0, 'T2: второй — фокус остаётся в поле, не уходит в BODY');
 });
 
 test('запрос с находками запоминается; запрос без находок — нет', async () => {
@@ -168,10 +168,10 @@ test('S2 поиск: после запроса видно и объявляет�
   const t = opsScreen(e, navOf(null));
   const line = one(t, 'found');
   assert.ok(line);
-  assert.equal(seen(line).replace(/ /g, ' '), '12 операций · 4 560 RSD');
-  assert.equal(line.attrs['data-say'].replace(/ /g, ' '), '12 операций · 4 560 RSD');
+  assert.equal(seen(line).replace(/ /g, ' '), '12 операций · 4 560 RSD · в ноябре');
+  assert.equal(line.attrs['data-say'].replace(/ /g, ' '), '12 операций · 4 560 RSD · в ноябре');
   e.pages = [{ ...PAGE, count: 1, total: 100 }];
-  assert.match(seen(one(opsScreen(e, navOf(null)), 'found')), /^1 операция · 100\sRSD$/);
+  assert.match(seen(one(opsScreen(e, navOf(null)), 'found')), /^1 операция · 100\sRSD · в ноябре$/);
 });
 
 test('S2 поиск: без запроса строки итога нет; ничего не нашли — объявляет пустой экран, не строка итога', () => {

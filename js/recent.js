@@ -73,11 +73,11 @@ export function searchBits(entry, nav, { run, clear }) {
   return { panel, x, sync };
 }
 
-// Enter ищет сразу; Escape с текстом стирает его, в пустом поле — убирает фокус (клавиатура телефона закрывается)
+// Enter ищет сразу; Escape с текстом стирает его, в пустом поле — ничего: фокус остаётся в поле (T2: blur() уводил его в BODY)
 export function searchKey(e, entry, find) {
   if (e.key === 'Enter') { e.preventDefault(); find((e.target.value ?? entry.typed ?? '').trim()); return; }
   if (e.key !== 'Escape') return;
   e.preventDefault();
   if (e.stopPropagation) e.stopPropagation();
-  if (e.target.value) { e.target.value = ''; find(''); } else if (e.target.blur) e.target.blur();
+  if (e.target.value) { e.target.value = ''; find(''); }
 }

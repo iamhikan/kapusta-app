@@ -1,12 +1,12 @@
 // Экраны «Операции» и карточка операции (DOM). Данные — только из /api/tx и /api/tx/{ref}, в памяти страницы.
 import { healthPath, refusedStep, screen } from './api.js';
 import { h, icon, tap, ICONS, tg } from './dom.js';
-import { FLAG, accountView, cardView, dayExtra, dayLabel, dayTotal, emptyView, filters, headView, marksNote, money, monthRange, monthTitle,
-  opRow, plural, taxLink, txPath } from './ops.js';
+import { ALL_TIME, FLAG, accountView, cardView, dayExtra, dayLabel, dayTotal, emptyView, filters, headView, inMonth, marksNote, money, monthRange,
+  monthTitle, opRow, plural, showOps, taxLink, txPath } from './ops.js';
 import { tile, tileOf } from './tiles.js';
 import { GLYPHS } from './catcolor.js';
 import { shiftMonth } from './health.js';
-import { canNext, periodEnd, periodOf, periodTitle, shiftPeriod } from './period.js';
+import { canNext, periodEnd, periodInText, periodOf, periodTitle, shiftPeriod } from './period.js';
 import { offline } from './snapshot.js';
 import { body as jobBody, category, job, path as jobPath, picker, result } from './recat.js';
 import { itemPrice } from './shop.js';
@@ -60,17 +60,20 @@ export function problemScreen(s, { retry, close, family = false, step = null }) 
 
 export function newOps(month, ctx = null) {
   return { kind: 'ops', month, ctx, f: { q: '', transfers: false, account: '', who: '', source: '', flag: false },
-    pages: [], error: null, loading: false, expanded: new Set(), sheet: false, scroll: 0 };
+    pages: [], error: null, loading: false, expanded: new Set(), sheet: false, scroll: 0, wide: false, live: null };
 }
 
+const WIDE_FROM = '2000-01-01';   // «за всё время»: fin отдаёт любой период, раньше записей нет
+
 function range(entry, today) {
+  if (entry.wide && !entry.ctx) return { from: WIDE_FROM, to: today };
   // операции категории — за период «Категорий» (неделя, квартал, год, свой), остальные — за месяц
   const p = entry.ctx && entry.ctx.period;
   return p ? { from: p.from, to: periodEnd(p, today) } : monthRange(entry.month, today);
 }
 
-function query(entry, today, cursor = null) {
-  return txPath({ ...range(entry, today), ...(entry.ctx ? entry.ctx.params : {}), ...entry.f, cursor });
+function query(entry, today, cursor = null, f = entry.f) {
+  return txPath({ ...range(entry, today), ...(entry.ctx ? entry.ctx.params : {}), ...f, cursor });
 }
 
 export async function loadOps(entry, nav, more = false) {
@@ -185,13 +188,13 @@ function glyphs(text) {
     .map((p) => (SAY[p] ? [h('span', { 'aria-hidden': 'true' }, p), h('span', { class: 'sr' }, ` ${SAY[p]} `)] : p));
 }
 
-function dayHead(d, dayScreen = false) {
+function dayHead(d, dayScreen = false, year = null) {
   // U3: в списке у дня одно число. Экран дня из «По дням» — ещё «без регулярных и обязательных N» словами (справка day-total)
   const total = !d.sum || dayScreen ? null : h('span', { class: 'day-total' }, dayTotal(d));
   const extra = dayScreen ? dayExtra(d) : null;
   // заголовок h2 под h1 экрана: диктор переходит по дням (повтор 2 ревью p48a, находка 6; был простой текст)
   // R2: на экране дня дата и сумма дня уже в шапке — здесь дата только диктору (заголовок h2 для перехода по дням)
-  return h('h2', { class: 'day-head muted small' }, h('span', { class: dayScreen ? 'sr' : null }, dayLabel(d.date)), total,
+  return h('h2', { class: 'day-head muted small' }, h('span', { class: dayScreen ? 'sr' : null }, dayLabel(d.date), year && d.date.slice(0, 4) !== year ? ` ${d.date.slice(0, 4)}` : ''), total,
     extra ? h('span', { class: 'day-extra' }, h('button', { type: 'button', class: 'term', 'data-help': 'day-total' }, extra.label),
       ` ${extra.value}`) : null);
 }
@@ -318,24 +321,51 @@ function toolbar(entry, nav) {
   // «Фильтры» — в строке поиска: месяц, «Фильтры» и «Переводы» в один ряд не помещались (ревью, 403 px из 358)
   // заголовок экрана — для диктора (critique 12.11, P2 № 4): на экране «Операции» уже есть вкладка; у счёта h1 — его имя
   const month = monthNav({ title: monthTitle(entry.month), kicker: f.account ? 'Счёт' : 'Операции', plain: !!f.account, help: f.account ? 'balances' : 'ops',
-    names: monthNames(entry.month), home: monthHome(entry.month, nav.today(), (m) => { entry.month = m; nav.focus('title'); loadOps(entry, nav); }),
-    canNext: entry.month < nav.today().slice(0, 7), step: (dir) => { entry.month = shiftMonth(entry.month, dir); loadOps(entry, nav); } });
+    names: monthNames(entry.month), home: monthHome(entry.month, nav.today(), (m) => { entry.month = m; entry.wide = false; nav.focus('title'); loadOps(entry, nav); }),
+    canNext: entry.month < nav.today().slice(0, 7), step: (dir) => { entry.month = shiftMonth(entry.month, dir); entry.wide = false; loadOps(entry, nav); } });
   return h('div', { class: 'toolbar' }, month, h('div', { class: 'search-row' }, search,
-    chip('filters', 'Фильтры', false, () => { entry.sheet = true; nav.focus('sheet'); nav.render(); }, ICONS.filter)),
+    chip('filters', 'Фильтры', false, () => { entry.sheet = true; nav.focus('sheet'); nav.render(); entry.draft = entry.draft || { ...entry.f }; liveCount(entry, nav); }, ICONS.filter)),
     bits.panel,
     h('div', { class: 'chips wrap' },
       chip('transfers', 'Только переводы', f.transfers, () => { f.transfers = !f.transfers; loadOps(entry, nav); }, ICONS.transfer),
       ...active),
-    found(entry));
+    found(entry, nav));
 }
 
 // S2: итог поиска — «12 операций · 4 560 RSD» из count и total ответа; видно и объявляется (data-say). Ничего не нашли —
 // говорит пустой экран (emptyBody), не эта строка
-function found(entry) {
+// T2: и область поиска — «в ноябре» или «за всё время»; из месяца — «Искать за всё время» (поиск по годам без стрелок)
+export function found(entry, nav) {
   const page = entry.pages[0];
-  if (!entry.f.q || !page || !(page.count > 0)) return null;
-  const text = `${plural(page.count, ['операция', 'операции', 'операций'])} · ${money(page.total)} RSD`.replace(/ (?=RSD)/, '\u00a0');
-  return h('p', { class: 'found small muted', 'data-say': text }, text);
+  if (!entry.f.q || !page || !(page.count > 0) || entry.ctx) return null;
+  const where = entry.wide ? ALL_TIME : inMonth(entry.month);
+  const text = `${plural(page.count, ['операция', 'операции', 'операций'])} · ${money(page.total)} RSD · ${where}`.replace(/ (?=RSD)/, '\u00a0');
+  return h('div', { class: 'found-row' }, h('p', { class: 'found small muted', 'data-say': text }, text), wideLink(entry, nav));
+}
+
+function wideLink(entry, nav) {
+  return h('button', { type: 'button', class: 'link found-wide', 'data-focus': 'search-wide', on: { click: () => {
+    tap(); entry.wide = !entry.wide; nav.focus('search-wide'); loadOps(entry, nav); } } },
+  entry.wide ? `Только ${inMonth(entry.month)}` : `Искать ${ALL_TIME}`);
+}
+
+// живое число на «Показать»: запрос с выбранными в листе фильтрами, count из ответа; быстрая смена выбора — ответ на
+// прежний отбрасываем (ключ). Мак молчит — кнопка остаётся «Показать»
+const LIVE_DELAY = 250;
+const liveKey = (d) => JSON.stringify([d.account, d.who, d.source, !!d.flag, !!d.transfers, d.q || '']);
+
+function liveCount(entry, nav) {
+  clearTimeout(entry.liveTimer);
+  if (!nav.get || !entry.draft) return;
+  const draft = entry.draft;
+  const key = liveKey(draft);
+  entry.liveTimer = setTimeout(async () => {
+    const r = await nav.get(query(entry, nav.today(), null, draft));
+    if (!entry.sheet || entry.draft !== draft || liveKey(draft) !== key || !r.data || typeof r.data.count !== 'number') return;
+    entry.live = { key, n: r.data.count };
+    nav.render();
+  }, LIVE_DELAY);
+  if (entry.liveTimer.unref) entry.liveTimer.unref();
 }
 
 function sheet(entry, nav) {
@@ -343,23 +373,24 @@ function sheet(entry, nav) {
   const close = () => { entry.sheet = false; entry.draft = null; nav.focus('filters'); nav.render(); };
   // R2: число выбранных фильтров — на кнопке (сколько записей, лист не знает: список считает сервер после «Показать»)
   const active = ['account', 'who', 'source'].filter((k) => draft[k]).length + (draft.flag ? 1 : 0);
+  const live = entry.live && entry.live.key === liveKey(draft) ? entry.live.n : null;
   return h('div', { class: 'sheet-back', on: { click: (e) => { if (e.target === e.currentTarget) close(); } } },
     h('div', { class: 'sheet', ...DIALOG, 'aria-label': 'Фильтры' },
       h('div', { class: 'row' }, h('h2', {}, 'Фильтры'),
         h('button', { type: 'button', class: 'link', 'data-focus': 'sheet:reset', on: { click: () => {
-          tap(); Object.assign(draft, { account: '', who: '', source: '', flag: false }); nav.render(); } } }, 'Сбросить')),
+          tap(); Object.assign(draft, { account: '', who: '', source: '', flag: false }); nav.render(); liveCount(entry, nav); } } }, 'Сбросить')),
       // группа чипов подписана (critique 12.11, P2 № 4): иначе диктор слышит три «все» подряд без имени группы
       ...filters(nav.accounts()).map((g) => h('div', { class: 'stack-s', role: 'group', 'aria-labelledby': `fg-${g.key}` },
         h('span', { class: 'muted small', id: `fg-${g.key}` }, g.label),
         h('div', { class: 'chips wrap' }, ...g.chips.map(([label, v]) => h('button', { type: 'button',
           class: `chip-btn${draft[g.key] === v ? ' on' : ''}`, 'aria-pressed': String(draft[g.key] === v), 'data-focus': `f:${g.key}:${v}`,
-          on: { click: () => { tap(); draft[g.key] = v; nav.render(); } } },
+          on: { click: () => { tap(); draft[g.key] = v; nav.render(); liveCount(entry, nav); } } },
         g.key === 'account' && v ? tile(tileOf(v, label), 18) : null, label))))),
       h('label', { class: 'toggle' }, h('span', {}, FLAG),
-        h('input', { type: 'checkbox', checked: draft.flag, 'data-focus': 'sheet:flag', on: { change: (e) => { draft.flag = e.target.checked; } } })),
+        h('input', { type: 'checkbox', checked: draft.flag, 'data-focus': 'sheet:flag', on: { change: (e) => { draft.flag = e.target.checked; liveCount(entry, nav); } } })),
       h('button', { type: 'button', class: 'button', 'data-focus': 'sheet:show', on: { click: () => {
-        tap(); entry.f = { ...draft }; entry.sheet = false; entry.draft = null; nav.focus('filters'); loadOps(entry, nav); } } },
-      active ? `Показать · ${plural(active, ['фильтр', 'фильтра', 'фильтров'])}` : 'Показать')));
+        tap(); clearTimeout(entry.liveTimer); entry.f = { ...draft }; entry.sheet = false; entry.draft = null; nav.focus('filters'); loadOps(entry, nav); } } },
+      live != null ? showOps(live) : active ? `Показать · ${plural(active, ['фильтр', 'фильтра', 'фильтров'])}` : 'Показать')));
 }
 
 // key — ключ фокуса «Повторить»: под списком (М14) — тот же, что у «Показать ещё», фокус остаётся внизу (R-18)
@@ -417,18 +448,21 @@ function emptyBody(entry, nav) {
   const v = emptyView(entry, g, nav.today());
   return h('div', { class: 'empty', 'data-say': entry.f.q ? v.title : null }, h('h2', {}, v.title), v.text ? h('p', { class: 'muted' }, v.text) : null,
     v.clear ? h('button', { type: 'button', class: 'button', 'data-focus': 'clear-q', on: { click: () => {
-      tap(); entry.f.q = ''; entry.typed = ''; nav.focus('title'); loadOps(entry, nav); } } }, 'Очистить поиск') : null);
+      tap(); entry.f.q = ''; entry.typed = ''; entry.wide = false; nav.focus('title'); loadOps(entry, nav); } } }, 'Очистить поиск') : null,
+    v.clear && !entry.wide ? wideLink(entry, nav) : null);
 }
 
-// U2: постоянной карточки меток больше нет (её слова — в справке, тема marks). Над первым днём — одна строка-термин;
-// после того как справку открыли, она исчезает на этом устройстве. На экране регулярной её нет: шапка там — «В норме N»
+// T2: легенда значков — одна тихая строка над списком, где они есть: «🔁 регулярная · 📌 обязательная». Значок — для глаз
+// (aria-hidden), слово — всем; название справки — «Что значит?» (пока справку не открывали). На экране регулярной её нет
+const LEGEND = [['regular', '🔁', 'регулярная'], ['mandatory', '📌', 'обязательная']];
 function marksBlock(entry, nav) {
   if (entry.ctx && entry.ctx.params && entry.ctx.params.regular) return null;
-  if (nav.marksHidden && nav.marksHidden()) return null;
-  if (!marksNote(pagesOf(entry)).length) return null;
-  const hint = term('marks', 'Значки 🔁 📌 — что значат?');
-  hint.setAttribute('aria-label', 'Что значат значки повтора и канцелярской кнопки?');   // эмодзи диктор читает названиями
-  return h('p', { class: 'marks-hint small' }, hint);
+  const ops = days(entry).flatMap((d) => d.ops.flatMap((o) => [o, ...(o.group || [])]));
+  const used = LEGEND.filter(([k]) => ops.some((o) => o[k]));
+  if (!used.length) return null;
+  const items = used.flatMap(([, glyph, word], i) => [i ? ' · ' : '', h('span', { 'aria-hidden': 'true' }, glyph), ` ${word}`]);
+  const hint = nav.marksHidden && nav.marksHidden() ? null : [' · ', term('marks', 'что значит?')];
+  return h('p', { class: 'marks-hint small', 'data-say': null }, ...items, hint);
 }
 
 export function opsScreen(entry, nav) {
@@ -448,7 +482,7 @@ export function opsScreen(entry, nav) {
   } else {
     // «Обмен валюты»: день выигрыша или потери — цвет итога даёт класс дня (style.css)
     body = h('div', { class: 'stack' }, marksBlock(entry, nav), ...list.map((d) => h('div', { class: d.fx ? `day ${d.sum < 0 ? 'gain' : 'loss'}` : 'day' },
-      dayHead(d, !!(entry.ctx && entry.ctx.days)),
+      dayHead(d, !!(entry.ctx && entry.ctx.days), entry.wide ? nav.today().slice(0, 4) : null),
       h('section', { class: 'card list' }, ...d.ops.map((op, i) => opLine(opRow(op, { inCategory: !!(params.cat || params.limit || params.regular),
         account: entry.ctx ? '' : entry.f.account, bare: !!params.regular }), nav,
         { expanded: entry.expanded, key: groupKey(d, i, op) }))))),

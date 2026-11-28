@@ -127,6 +127,16 @@ export function monthTitle(month) {
   return `${MONTHS[m - 1]} ${y}`;
 }
 
+export const inMonth = (month) => `в ${IN_MONTH[Number(month.slice(5)) - 1]}`;
+export const ALL_TIME = 'за всё время';
+// «Показать 1 операцию, 3 операции, 5 операций»: винительный падеж; 0 — «операций нет»
+export function showOps(n) {
+  if (n === 0) return 'Показать: операций нет';
+  const d = n % 10;
+  const t = n % 100;
+  return `Показать ${n} ${d === 1 && t !== 11 ? 'операцию' : d >= 2 && d <= 4 && (t < 12 || t > 14) ? 'операции' : 'операций'}`;
+}
+
 export function emptyText(month, title, period = null) {
   const what = title ? `трат «${title.toLowerCase()}»` : 'операций';
   if (period) return `За ${periodInText(period)} ${what} нет`;
@@ -142,6 +152,7 @@ export function emptyView(entry, g, today) {
   const i = Number(entry.month.slice(5)) - 1;
   const filtered = !!(f.transfers || f.account || f.who || f.source || f.flag);
   const out = (title, text = '', clear = false) => ({ title, text, clear });
+  if (!ctx && f.q && entry.wide) return out(`По запросу «${f.q}» за всё время ничего нет`, filtered ? 'Смените фильтры.' : '', true);
   if (!ctx && f.q) return out(`По запросу «${f.q}» в ${IN_MONTH[i]} ничего нет`, filtered ? 'Смените месяц или фильтры.' : '', true);
   if (!ctx) {
     return filtered ? out(`В ${IN_MONTH[i]} таких операций нет`, 'Смените месяц или фильтры.')
