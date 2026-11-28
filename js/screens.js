@@ -11,6 +11,7 @@ import { offline } from './snapshot.js';
 import { body as jobBody, category, job, path as jobPath, picker, result } from './recat.js';
 import { itemPrice } from './shop.js';
 import { FX, gaugeOf } from './regular.js';
+import { helpButton, term } from './help.js';
 
 // фаза 15: ключи фокуса (js/a11y.js). Заголовок открытого экрана и лист принимают фокус скриптом; стрелка «вперёд»
 // неактивна у текущего месяца — фокус на «назад»
@@ -26,7 +27,7 @@ export function monthHead(v, { snapped = false, step }) {
   return h('header', { class: 'month' },
     arrow(-1, 'Прошлый месяц', true, ICONS.left),
     h('div', { class: 'month-title' }, h('h1', TITLE, v.title), h('p', { class: 'muted small' }, v.sub)),
-    arrow(1, 'Следующий месяц', v.canNext, ICONS.right));
+    arrow(1, 'Следующий месяц', v.canNext, ICONS.right), helpButton('health'));
 }
 
 // R-22 (ревью 26.11): мелкая техническая строка («HTTP 503 · …», «сеть: TypeError …») — для диагностики Алексея;
@@ -299,7 +300,7 @@ function toolbar(entry, nav) {
   // «Фильтры» — в строке поиска: месяц, «Фильтры» и «Переводы» в один ряд не помещались (ревью, 403 px из 358)
   // заголовок экрана — для диктора (critique 12.11, P2 № 4): на экране «Операции» уже есть вкладка; у счёта h1 — его имя
   return h('div', { class: 'toolbar' }, f.account ? null : h('h1', { class: 'sr', ...TITLE }, 'Операции'), h('div', { class: 'search-row' }, search,
-    chip('filters', 'Фильтры', false, () => { entry.sheet = true; nav.focus('sheet'); nav.render(); }, ICONS.filter)),
+    chip('filters', 'Фильтры', false, () => { entry.sheet = true; nav.focus('sheet'); nav.render(); }, ICONS.filter), helpButton('ops')),
     h('div', { class: 'chips wrap' },
       h('span', { class: 'chip-month' },
         h('button', { type: 'button', class: 'arrow small-arrow', 'aria-label': 'Прошлый месяц', ...stepKey(-1),
@@ -392,22 +393,15 @@ function emptyBody(entry, nav) {
       tap(); entry.f.q = ''; entry.typed = ''; nav.focus('title'); loadOps(entry, nav); } } }, 'Очистить поиск') : null);
 }
 
-// значок пояснения: на экране — эмодзи, диктору — его имя (повтор 2 ревью p48a, находка 6: слышал «— регулярная трата…»)
-const GLYPH_NAME = { '🔁': 'Значок повтора', '📌': 'Значок канцелярской кнопки' };
-const glyphName = (g) => [h('span', { 'aria-hidden': 'true' }, g), GLYPH_NAME[g] ? h('span', { class: 'sr' }, GLYPH_NAME[g]) : null];
-
-// R-4 (ревью 26.11): над первым днём — что значат 🔁 и 📌 словами чата, «без 🔁📌» и минус дня (R-8). «Понятно» прячет
-// пояснение на этом устройстве. На экране регулярной его нет: шапка там — «В норме N»
+// U2: постоянной карточки меток больше нет (её слова — в справке, тема marks). Над первым днём — одна строка-термин;
+// после того как справку открыли, она исчезает на этом устройстве. На экране регулярной её нет: шапка там — «В норме N»
 function marksBlock(entry, nav) {
   if (entry.ctx && entry.ctx.params && entry.ctx.params.regular) return null;
   if (nav.marksHidden && nav.marksHidden()) return null;
-  const lines = marksNote(pagesOf(entry));
-  if (!lines.length) return null;
-  const line = (l) => h('p', { class: 'small' }, l.say ? [h('span', { 'aria-hidden': 'true' }, l.text), h('span', { class: 'sr' }, l.say)]
-    : [l.glyph ? glyphName(l.glyph) : null, l.text]);
-  return h('section', { class: 'card pad stack-s marks-note' }, ...lines.map(line),
-    h('button', { type: 'button', class: 'link', 'data-focus': 'marks-ok', on: { click: () => {
-      tap(); if (nav.hideMarks) nav.hideMarks(); nav.focus('title'); nav.render(); } } }, 'Понятно'));
+  if (!marksNote(pagesOf(entry)).length) return null;
+  const hint = term('marks', 'Значки 🔁 📌 — что значат?');
+  hint.setAttribute('aria-label', 'Что значат значки повтора и канцелярской кнопки?');   // эмодзи диктор читает названиями
+  return h('p', { class: 'marks-hint small' }, hint);
 }
 
 export function opsScreen(entry, nav) {

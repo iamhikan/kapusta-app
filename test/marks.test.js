@@ -1,5 +1,5 @@
-// Что значат 🔁 и 📌 (R-4, R-8; ревью 26.11.2026, решение 98): пояснение над первым днём «Операций» — словами чата
-// (поле apart сервера, names.APART_NOTE fin), «Понятно» прячет его на устройстве; в карточке — строка метки с переходом
+// Что значат 🔁 и 📌 (R-4, R-8; ревью 26.11.2026, решение 98): над первым днём теперь подсказка со ссылкой на справку
+// (test/help.test.js); здесь — карточка: в ней — строка метки с переходом
 // на операции регулярной и пояснение. Поддельный DOM — fakedom.js. Числа придуманы.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,41 +30,6 @@ function navOf(hidden = false) {
 const list = (extra = {}, pages = [PAGE]) => ({ kind: 'ops', month: '2026-11', ctx: null, pages,
   f: { q: '', transfers: false, account: '', who: '', source: '', flag: false }, expanded: new Set(), ...extra });
 
-test('R-4: над первым днём — что значат 🔁 и 📌, словами чата; «без 🔁📌» и минус — словами (R-8)', () => {
-  const screen = opsScreen(list(), navOf());
-  const note = one(screen, 'marks-note');
-  assert.ok(note, 'пояснение есть');
-  const text = eye(note);
-  assert.ok(text.includes(REG) && text.includes(MAN), text);
-  // повтор 2 ревью p48a, находка 3: у одного дня «без 🔁📌 20 382» здесь и «21 828» в «По дням» — разница словами
-  // «без» и значки не рвутся строкой (стенд T2, 320 px — в правиле «По дням»)
-  assert.match(text, /«без\u00a0🔁📌» — траты дня совсем без них\. «Потрачено» и «По дням» считают и то, что они потратили сверх нормы\./);
-  assert.match(heard(note), /Вторая сумма дня — траты без регулярных и обязательных\. «Потрачено» и «По дням» считают и то, что они потратили сверх нормы\./);
-  assert.match(text, /Минус — в этот день вернули больше, чем потратили/);
-  assert.doesNotMatch(heard(note), /🔁|📌/, 'значки диктору не читаются — он слышит слова');
-  assert.match(heard(note), /регулярная трата/);
-  const days = all(screen, 'day');
-  assert.ok(days.length && eye(screen).indexOf('регулярная трата') < eye(screen).indexOf('13 ноября'), 'над первым днём');
-});
-
-test('R-4: «Понятно» прячет пояснение на этом устройстве, фокус — на заголовок экрана', () => {
-  const nav = navOf();
-  const ok = all(opsScreen(list(), nav), '<button').find((b) => seen(b) === 'Понятно');
-  press(ok);
-  assert.equal(nav.hidden, true);
-  assert.deepEqual(nav.focused, ['title']);
-  assert.equal(one(opsScreen(list(), nav), 'marks-note'), null);
-});
-
-test('R-4: меток и минуса нет — пояснения нет; на экране регулярной — тоже (шапка там уже «В норме»)', () => {
-  const plain = { ...PAGE, apart: undefined, days: [{ date: '2026-11-12', sum: 500, ops: [op('a:3', 'Пекара')] }] };
-  assert.equal(one(opsScreen(list({}, [plain]), navOf()), 'marks-note'), null);
-  const minus = { ...plain, days: [{ date: '2026-11-12', sum: -300, ops: [op('a:3', 'Возврат')] }] };
-  assert.match(eye(one(opsScreen(list({}, [minus]), navOf()), 'marks-note')), /^Минус — в этот день вернули больше/);
-  const regular = list({ ctx: { title: 'Подписки', params: { regular: 'подписки' }, limitWord: 'В норме' } });
-  assert.equal(one(opsScreen(regular, navOf()), 'marks-note'), null);
-});
-
 test('R-4: карточка — строка метки «🔁 регулярная · подписки» и пояснение; нажатие — операции регулярной за месяц', () => {
   const nav = navOf();
   const card = { ...op('a:2', 'Anthropic', { regular: 'подписки', receipt: { shop: 'Anthropic', total: 100, items: [] } }),
@@ -92,17 +57,4 @@ test('R-4: обязательная в карточке — «📌 обязат�
   assert.ok(line);
   // тире внутри строки fin («коммуналка — только…») не режет её: значок — только до первого « — »
   assert.match(eye(line), /📌 обязательная · кредит РФ.*Обязательная трата: у неё своя норма; жильё и кредит РФ в «Потрачено» не идут, коммуналка\u00a0— только сверх нормы\./s);
-});
-
-// повтор 2 ревью p48a, находка 6: значок скрыт от диктора, и он слышал «— регулярная трата…» без начала. Теперь слышит,
-// о каком значке строка; на экране — тот же значок
-test('находка 6: пояснение меток — диктор слышит «Значок повтора — регулярная трата…», на экране — 🔁', () => {
-  const note = one(opsScreen(list(), navOf()), 'marks-note');
-  const said = all(note, '<p').map((p) => heard(p).replace(/\s+/g, ' ').trim());
-  // диктору пробелы нормализованы; неразрывный пробел строки (T2, «коммуналка\u00a0—») — тоже пробел
-  const norm = (s) => s.replace(/\s+/g, ' ');
-  assert.equal(said[0], norm(`Значок повтора${REG.slice(2)}.`));
-  assert.equal(said[1], norm(`Значок канцелярской кнопки${MAN.slice(2)}.`));
-  const shown = all(note, '<p').map(eye);
-  assert.deepEqual(shown.slice(0, 2), [`${REG}.`, `${MAN}.`], 'на экране — значки, без слов диктора');
 });

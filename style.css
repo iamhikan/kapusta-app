@@ -164,9 +164,8 @@ p { text-wrap: pretty; }
 .curve-head .note { font-size: 13px; font-weight: 600; white-space: normal; text-wrap: pretty; }
 .curve-head svg { color: var(--accent); flex-shrink: 0; }
 .link { font-size: 15px; color: var(--accent-ink); padding: 8px 0; }
-/* R-4: пояснение меток над первым днём «Операций»; «Понятно» — слева, зона касания 44 px */
-.marks-note .link { align-self: flex-start; min-height: 44px; font-weight: 600; }
-.marks-note p, .card > p.why-norm { text-wrap: pretty; }   /* без висячего слова в последней строке (детектор) */
+/* U2: подсказка о значках над первым днём «Операций» — строка-термин, см. «U2: справка» */
+.card > p.why-norm { text-wrap: pretty; }   /* без висячего слова в последней строке (детектор) */
 .curve-body { padding: 0 14px 12px; display: flex; flex-direction: column; gap: 8px; }
 .chart { display: block; }
 .chart .grid { stroke: var(--line); stroke-width: 1; }
@@ -548,3 +547,32 @@ section .title { font-size: 17px; font-weight: 600; }
   .cat-row > :nth-child(2) { grid-row: 2; grid-column: 1 / -1; padding-left: 20px; text-align: left; }
   .cat-row > .cat-share, .cat-row > .cat-delta { grid-row: 3; }
 }
+
+/* U2: справка. Структурные правила: цвета и формы берут переменные темы, облик — за этапом V */
+.term { display: inline; font: inherit; color: var(--accent-ink); text-align: inherit; text-decoration: underline dotted;
+  text-decoration-color: var(--accent-ink); text-underline-offset: 3px; padding: 12px 4px; margin: -12px -4px;
+  border-radius: 4px; }
+.term:focus-visible, .help-btn:focus-visible, .help-sheet :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.marks-hint { text-wrap: pretty; padding: 0 4px; }
+.help-btn { flex-shrink: 0; min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center;
+  color: var(--accent); }
+.month .arrow:nth-child(3) { justify-content: flex-end; }
+.search-row .help-btn { margin-right: -8px; }
+.help-sheet { max-height: 85vh; height: 85vh; }
+.help-sheet input:focus-visible { outline: none; }
+.help-sheet [hidden] { display: none; }
+.help-head { position: sticky; top: -16px; z-index: 1; background: var(--sheet); margin: 0 -16px; padding: 4px 16px 8px;
+  display: flex; flex-direction: column; gap: 10px; }
+.help-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.help-close { min-height: 44px; font-weight: 600; }
+.help-body { display: flex; flex-direction: column; gap: 18px; }
+.help-group { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 112px; }
+.help-group > h3 { font-size: 15px; color: var(--muted); }
+.help-item { display: flex; flex-direction: column; gap: 4px; scroll-margin-top: 136px; }
+.help-item h4 { font-size: 16px; }
+.help-item > *, .help-group > h3, .help-empty { margin: 0; }
+.help-item p, .help-empty { text-wrap: pretty; }
+.help-sheet h2:focus, .help-sheet h3:focus, .help-sheet h4:focus { outline: none; }
+.help-sheet h2:focus-visible, .help-sheet h3:focus-visible, .help-sheet h4:focus-visible { outline: 2px solid var(--accent-ink); }
+@media (prefers-reduced-motion: no-preference) { .help-back { animation: help-in 0.2s ease-out; } }
+@keyframes help-in { from { opacity: 0; } to { opacity: 1; } }
