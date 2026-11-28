@@ -89,7 +89,7 @@ export function marksNote(pages) {
   if (days.some((d) => d.plain != null)) {
     // повтор 2 ревью p48a, находка 3: у дня «без 🔁📌» здесь и «как в „Потрачено“» в «По дням» — разные числа (решения
     // 97 и 98, ответ 2); вторая фраза говорит, почему
-    const why = '«Потрачено» и «По дням» считают и то, что они потратили сверх нормы.';
+    const why = '«Потрачено за месяц» и «По дням» считают и то, что они потратили сверх нормы.';
     lines.push({ text: `«без\u00a0🔁📌» — траты дня совсем без них. ${why}`,   // «без» и значки не рвутся
       say: `Вторая сумма дня — траты без регулярных и обязательных. ${why}` });
   }
@@ -322,7 +322,7 @@ export function headView(ctx, body) {
       basis: ctx.basis ? `сумма в норме — ${ctx.basis}` : '', rate: d.rate };
   }
   if (spent != null) {
-    return { title: ctx.title, period: monthTitle(ctx.month), sum: fmt(spent), note: 'столько ушло в траты месяца', tone: '', fill: null, bar: null,
+    return { title: ctx.title, period: monthTitle(ctx.month), sum: fmt(spent), note: 'столько ушло в «Потрачено за месяц»', tone: '', fill: null, bar: null,
       sub: [Math.round(body.total) !== Math.round(spent) ? `всего за день ${fmt(body.total)}` : '', records(body.count)].filter(Boolean).join(' · '),
       basis: '' };
   }

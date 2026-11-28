@@ -70,7 +70,7 @@ test('текущий месяц: вывод словами, крупно — п�
   // R1: у слова зоны — своя тема справки; в выводе — сколько осталось, потом сколько можно в день
   assert.deepEqual(v.zone, { word: 'в норме', tone: 'good', help: 'zone-ok' });
   assert.equal(say(v.verdict), 'В норме: осталось 120 000, можно ~6 000 в день до конца месяца.');
-  assert.deepEqual(v.big, { label: 'Потрачено', value: sp('80 000'), norm: sp('200 000') });
+  assert.deepEqual(v.big, { label: 'Потрачено за месяц', value: sp('80 000'), norm: sp('200 000') });
   assert.equal(v.bar.fill, 0.4);
   assert.equal(v.bar.plan, 73333 / 200000);
   assert.equal(v.bar.limitAt, null);
@@ -180,7 +180,7 @@ test('прошлый месяц — итог: без плана на сегод�
   assert.deepEqual(v.zone, { word: 'сверх дохода', tone: 'bad', help: 'zone-income' });
   // T1: у «сверх дохода» число — над нормой, так и сказано (было «норма исчерпана, сверх 300 000» — читалось «сверх дохода»)
   assert.equal(say(v.verdict), 'Сверх дохода: сверх нормы на 300 000.');
-  assert.deepEqual(v.big, { label: 'Потрачено', value: sp('500 000'), norm: sp('200 000') });   // трата — без красного
+  assert.deepEqual(v.big, { label: 'Потрачено за месяц', value: sp('500 000'), norm: sp('200 000') });   // трата — без красного
   // шкала — до потраченного: метка нормы на 40 %, дальше штриховка
   assert.deepEqual(v.bar, { fill: 0.4, limitAt: 0.4, plan: null, color: 'var(--over)' });   // этап V: штриховка — чернила предупреждения
   assert.deepEqual(v.scale, { pct: '250 %', plan: '', aria: '250 % нормы' });
@@ -200,7 +200,7 @@ test('прошлый месяц — итог: без плана на сегод�
 test('норма кончилась в текущем месяце — вывод «Норма кончилась: сверх N»; «можно в день» нет', () => {
   const v = view({ ...NOW, spent: 230000, left: -30000, per_day: null, zone: { status: 'savings', word: 'тратим отложенное' } });
   assert.equal(say(v.verdict), 'Норма кончилась: сверх 30 000.');
-  assert.deepEqual(v.big, { label: 'Потрачено', value: sp('230 000'), norm: sp('200 000') });
+  assert.deepEqual(v.big, { label: 'Потрачено за месяц', value: sp('230 000'), norm: sp('200 000') });
   assert.deepEqual(v.zone, { word: 'норма кончилась', tone: 'warn', help: 'zone-savings' });
   assert.doesNotMatch(say(v.verdict), /можно ~|в день/);
 });

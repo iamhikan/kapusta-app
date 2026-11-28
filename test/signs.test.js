@@ -70,7 +70,7 @@ test('«Здоровье»: регулярная сверх нормы — «б�
   assert.equal(shown(bank), 'банк 🔁 2 941 из 2 535 сверх 406');
   assert.ok(!classesOf(one(bank, 'row')).includes('bad'));
   assert.equal(said(bank), 'банк: 2 941 из 2 535, сверх на 406, регулярная трата');
-  assert.equal(v.marksNote, 'Платёж 🔁 или 📌 больше обычного: в траты месяца идёт только то, на сколько он больше.');
+  assert.equal(v.marksNote, 'Платёж 🔁 или 📌 больше обычного: в «Потрачено за месяц» идёт только то, на сколько он больше.');
   assert.equal(shown(one(rowOf(v, 'коммуналка'), 'over-word')), 'сверх 1 446');
   for (const l of v.limits) assert.doesNotMatch(shown(rowOf(v, l.name)), /\+/, l.name);
 });
@@ -91,7 +91,7 @@ test('«Бюджет»: регулярная сверх нормы — как н
   assert.ok(!classesOf(one(edu, 'row')).includes('bad'));
   assert.equal(one(edu, 'over').style.color, 'var(--over)');
   assert.equal(said(edu), 'образование: 15 684 из 14 322, сверх на 1 362');
-  assert.match(budgetView(BUDGET, BUDGET_HEALTH).groups[0].marks, /в траты месяца идёт только то, на сколько он больше/);
+  assert.match(budgetView(BUDGET, BUDGET_HEALTH).groups[0].marks, /в «Потрачено за месяц» идёт только то, на сколько он больше/);
   assert.equal(all(edu, 'over-word').length, 1);
   assert.equal(all(edu, 'badge').length, 0);
 });
@@ -205,9 +205,9 @@ const deal = (spent, norm, paid, basis) => ({ key: 'жильё', label: 'жил�
 
 test('договорный платёж: разница с нормой — словами «на 70 больше нормы», «на 846 меньше нормы», без «+» и «−»', () => {
   assert.equal(flat(dealOf(deal(76460, 76390, 650, 'по договору 650 €')).rate),
-    'на 70 больше нормы: курс дня оплаты, в «Потрачено» не идёт');
+    'на 70 больше нормы: курс дня оплаты, в «Потрачено за месяц» не идёт');
   assert.equal(flat(dealOf(deal(32009, 32855, 640, 'по договору 650 €')).rate),
-    'на 846 меньше нормы: курс дня оплаты и сумма платежа, в «Потрачено» не идёт');
+    'на 846 меньше нормы: курс дня оплаты и сумма платежа, в «Потрачено за месяц» не идёт');
   assert.match(dealOf(deal(76460, 76390, 650, 'по договору 650 €')).rate, /^на 70 больше/);   // число не отрывается
 });
 

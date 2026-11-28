@@ -112,7 +112,7 @@ test('сводка: потрачено — крупно и без красног
   assert.equal(text(one(card, 'big').kids[1]), 'из нормы 257 975 RSD');
   assert.ok(one(card, 'big').kids[1].classes.includes('big-of'), '«из нормы …» переносится по словам (195 px: было за краем)');
   assert.ok(terms(one(card, 'big')).includes('norm'));
-  assert.equal(text(one(card, 'hero-label')), 'Потрачено · 100 %');
+  assert.equal(text(one(card, 'hero-label')), 'Потрачено за месяц · 100 %');
 });
 
 test('сводка: сверх нормы полоса — до потраченного: метка нормы, за ней штриховка; черта плана на сегодня — подписью', () => {

@@ -78,9 +78,9 @@ test('P5: правило «платёж больше обычного» — од
   const said = [OVER_HINT, ...topicsFor({ family: false }).map((t) => t.a)].join(' ');
   assert.doesNotMatch(said, /только то, что вышло/);
   assert.doesNotMatch(said, /заложен/);
-  assert.match(OVER_HINT, /в траты месяца идёт только то, на сколько он больше/);
+  assert.match(OVER_HINT, /в «Потрачено за месяц» идёт только то, на сколько он больше/);
   for (const id of ['over', 'mandatory', 'marks']) {
-    assert.match(topicsFor({ family: false }).find((t) => t.id === id).a, /Платёж больше обычного: в траты месяца идёт только то, на сколько он больше/, id);
+    assert.match(topicsFor({ family: false }).find((t) => t.id === id).a, /Платёж больше обычного: в «Потрачено за месяц» идёт только то, на сколько он больше/, id);
   }
 });
 
