@@ -60,14 +60,14 @@ test('экран лимита: кнопка «Закрепить на «Здор
   const entry = newOps('2026-11', { title: 'Здоровье', params: { limit: 'здоровье' } });
   entry.pages = [{ days: [], count: 0, total: 0, next: null }];
   const n = nav(pins);
-  const btn = (tree) => all(tree, '<button').find((b) => /Закрепить|Открепить/.test(seen(b)));
+  const btn = (tree) => all(tree, '<button').find((b) => /Закрепить/.test(seen(b)));
   let b = btn(opsScreen(entry, n));
   assert.equal(seen(b), 'Закрепить на «Здоровье»');
   assert.equal(b.getAttribute('aria-pressed'), 'false');
   b.handlers.click({ target: b });
   await tick();
   b = btn(opsScreen(entry, n));
-  assert.equal(seen(b), 'Открепить');
+  assert.equal(seen(b), 'Закрепить на «Здоровье»', 'S2: подпись не меняется, меняется только aria-pressed');
   assert.equal(b.getAttribute('aria-pressed'), 'true');
   assert.deepEqual(JSON.parse(cs.store.pins), ['здоровье']);
   const again = createPins(cs);
@@ -80,7 +80,7 @@ test('экран лимита: кнопка «Закрепить на «Здор
 
 test('кнопки закрепления нет у регулярной, у категории с «Категорий» и у экрана без Мака (nav.pins нет)', () => {
   const pins = createPins(null);
-  const has = (entry, n) => all(opsScreen(entry, n), '<button').some((b) => /Закрепить|Открепить/.test(seen(b)));
+  const has = (entry, n) => all(opsScreen(entry, n), '<button').some((b) => /Закрепить/.test(seen(b)));
   const reg = newOps('2026-11', { title: 'Связь', params: { regular: 'связь' } });
   reg.pages = [{ days: [], count: 0, total: 0, next: null }];
   assert.equal(has(reg, nav(pins)), false);
@@ -88,4 +88,21 @@ test('кнопки закрепления нет у регулярной, у к�
   lim.pages = reg.pages;
   assert.equal(has(lim, nav(undefined)), false);
   assert.equal(has(lim, nav(pins)), true);
+});
+
+test('S2: закрепили — видно и объявляется «Закреплено на «Здоровье»»; сняли — «Откреплено»; до нажатия — объяснение', async () => {
+  const pins = createPins(null);
+  const entry = newOps('2026-11', { title: 'Здоровье', params: { limit: 'здоровье' } });
+  entry.pages = [{ days: [], count: 0, total: 0, next: null }];
+  const n = nav(pins);
+  const note = () => one(opsScreen(entry, n), 'pin-note');
+  assert.match(seen(note()), /Закреплённый лимит всегда наверху «Здоровья»/);
+  assert.equal(note().attrs['data-say'], undefined, 'открыли экран — молчим');
+  const press = () => { const b = all(opsScreen(entry, n), '<button').find((x) => /Закрепить/.test(seen(x))); b.handlers.click({ target: b }); };
+  press();
+  assert.equal(seen(note()), 'Закреплено на «Здоровье»');
+  assert.equal(note().attrs['data-say'], 'Закреплено на «Здоровье»');
+  press();
+  assert.equal(seen(note()), 'Откреплено');
+  assert.equal(note().attrs['data-say'], 'Откреплено');
 });

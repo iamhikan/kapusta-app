@@ -329,7 +329,8 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   border-radius: var(--radius-m); background: var(--button-fill); color: var(--button-text); font-size: 16px; font-weight: 600;
   text-decoration: none; }
 /* неактивная («Выберите категорию», «Меняем…») — серая; текст — 65 % цвета текста (5,1:1) */
-.button:disabled { background: var(--track); color: color-mix(in srgb, var(--fg) 65%, var(--bg)); cursor: default; }
+.button:disabled { background: color-mix(in srgb, var(--muted) 20%, var(--sheet));   /* S2: непрозрачная — липкая кнопка листа */
+  color: color-mix(in srgb, var(--fg) 65%, var(--bg)); cursor: default; }
 .link { font-size: var(--text-m); color: var(--accent-ink); padding: var(--space-2) 0; min-height: 44px; display: inline-flex;
   align-items: center; justify-content: center; }
 .back-link { display: inline-flex; align-items: center; gap: 2px; align-self: flex-start; }
@@ -648,7 +649,8 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .recent-item { display: inline-flex; align-items: center; }
 .recent-drop { min-width: 32px; margin-left: -2px; }
 .undo-what { font-weight: 600; }
-.pin-row { display: flex; }
+.pin-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.pin-note { text-wrap: pretty; }
 .pin-toggle { gap: var(--space-2); }
 .pin-mark { display: inline-flex; align-items: center; margin-left: 2px; color: var(--muted); flex: none; }
 

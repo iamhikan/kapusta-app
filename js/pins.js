@@ -29,12 +29,17 @@ export function arrange(v, pins) {
 
 export const pinIcon = (size = 14) => icon(['M12 17v5', 'M9 3h6l-1 6 3 3H7l3-3z'], size);
 
-// переключатель на экране операций лимита: кнопка-переключатель (aria-pressed)
+// переключатель на экране операций лимита: кнопка с одной подписью и aria-pressed (S2: подпись не меняется — раньше
+// «Закрепить» / «Открепить» вместе с aria-pressed давали два состояния сразу). Под кнопкой — строка: до нажатия объясняет,
+// после — подтверждает («Закреплено на «Здоровье»»), и это же слышит диктор (data-say)
 export function pinToggle(entry, nav) {
   const key = entry.ctx && entry.ctx.params && entry.ctx.params.limit;
   if (!key || !nav.pins) return null;
   const on = nav.pins.has(key);
+  const note = !entry.pinTouched ? { text: 'Закреплённый лимит всегда наверху «Здоровья».' }
+    : { text: on ? 'Закреплено на «Здоровье»' : 'Откреплено', say: true };
   return h('div', { class: 'pin-row' }, h('button', { type: 'button', class: `chip-btn pin-toggle${on ? ' on' : ''}`,
     'aria-pressed': String(on), 'data-focus': 'pin-toggle',
-    on: { click: () => { nav.pins.toggle(key); nav.render(); } } }, pinIcon(16), on ? 'Открепить' : 'Закрепить на «Здоровье»'));
+    on: { click: () => { entry.pinTouched = true; nav.pins.toggle(key); nav.render(); } } }, pinIcon(16), 'Закрепить на «Здоровье»'),
+  h('p', { class: 'pin-note muted small', 'data-say': note.say ? note.text : null }, note.text));
 }
