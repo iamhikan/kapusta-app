@@ -46,8 +46,8 @@ test('товар без вида и одна покупка; весовой — 
   const one = priceView({ ...PRICE, kind: null, stores: [], cheapest: null, count: 1, change: null,
     history: [PRICE.history[0]] }, '2026-11-11');
   assert.equal(one.sub, '1 чек в Lidl');
-  assert.equal(one.big.meta, 'Lidl, 01.02');
-  assert.equal(one.chart.points.length, 1);
+  assert.equal(one.big.meta, 'Lidl, 01.02 · пока одна покупка, сравнить не с чем');
+  assert.equal(one.chart, null, 'R2: одна точка — цена словами, графика нет');
   assert.equal(one.stores.length, 0);
   assert.equal(one.cheapest, '');
   const kg = priceView({ ...PRICE, unit: 'кг', change: '−9 %' }, '2026-11-11');

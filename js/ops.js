@@ -56,6 +56,13 @@ export function money(n) {
 export const whole = (n) => (Math.round(Math.abs(n)) ? fmt(n) : '0');
 const wholeFull = (number, currency) => (currency === 'RSD' ? `${whole(number)} RSD` : full(number, currency));
 
+// R2: имя места из банка — «DOMACA TRGOVINA, , RS» → «DOMACA TRGOVINA»: пустые части и код страны в конце — шум
+export function place(name) {
+  const parts = String(name || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (parts.length > 1 && /^[A-Z]{2}$/.test(parts[parts.length - 1])) parts.pop();
+  return parts.join(', ');
+}
+
 // итог дня «Операций»: траты дня; есть регулярные или обязательные — и траты без них (plain, Алексей 26.11.2026).
 // Экран «Обмен валюты» (fx): день — выигрыш или потеря, как строки обмена (повтор 2 ревью p48a, находка 1: было
 // «25 ноября −3 888» над строками «выигрыш на обмене +346», «+3 542»)
@@ -211,7 +218,8 @@ export function opRow(op, { inCategory = false, account = '', bare = false, exac
   const money = exact ? exactMoney : whole;
   const marks = [op.receipt && 'чек', op.flag && '!', op.secret && 'секрет'].filter(Boolean);
   const glyph = bare ? '' : GLYPHS.filter(([k]) => op[k]).map(([, g]) => g).join('');
-  const base = { ref: op.ref, where: op.count > 1 ? `${op.where} · ${records(op.count)}` : op.where, marks, note: itemName(op.hit), noteTone: '', gray: false,
+  const where = place(op.where) || op.where;
+  const base = { ref: op.ref, where: op.count > 1 ? `${where} · ${records(op.count)}` : where, marks, note: itemName(op.hit), noteTone: '', gray: false,
     group: (op.group || []).map((g) => opRow(g, { bare })), count: op.count || 1, tile: tileOfOp(op) };
   if (op.kind === 'exchange') {
     // R-6: у обмена регулярная — только разница к курсу НБС (решение 88): значок — у строки выигрыша или потери, после
@@ -413,7 +421,7 @@ export function cardView(c) {
   return {
     simple, who: whoOf(c),
     wallet: payer ? { name: payer.name, tile: tileOf(payer.account || '', payer.name) } : null,
-    title: c.where, what: c.what && c.what !== c.where && !repeatsStart(c) ? c.what : '',
+    title: place(c.where) || c.where, what: c.what && c.what !== c.where && !repeatsStart(c) ? c.what : '',
     when: dayLabel(c.date) + (time ? ` · ${time}` : ''),
     by: c.by ? `записал${c.by === 'Ангелина' ? 'а' : ''} ${c.by}` : FROM[c.origin || c.source] || 'из выписки банка',   // origin — без учёта чека (решение 71)
     row: check && c.after ? checkHead(row, c.after) : row,

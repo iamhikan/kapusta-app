@@ -64,9 +64,10 @@ export function priceView(b, today) {
     title: itemName(b.name),
     sub: `${b.kind ? `вид «${b.kind}» · ` : ''}${checks} в ${b.store}`,
     big: { value: money(last.price), unit: unitWord(b.unit),
-      meta: `${last.store}, ${day(last.day, today)}${change ? ` · с первой покупки ${change}` : ''}`,
+      meta: `${last.store}, ${day(last.day, today)}${b.history.length < 2 ? ' · пока одна покупка, сравнить не с чем'
+        : change ? ` · с первой покупки ${change}` : ''}`,
       tone: change.startsWith('+') ? 'warn' : change ? 'good' : '' },
-    chart: chart(b.history, b.unit),
+    chart: b.history.length < 2 ? null : chart(b.history, b.unit),   // R2: одна точка — цена словами, графика нет
     stores,
     storesTitle,
     cheapest,

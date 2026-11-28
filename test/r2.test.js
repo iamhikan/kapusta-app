@@ -132,3 +132,31 @@ test('R2: поле поиска — одна «×» (родную скрывае
   assert.match(css, /\.search > svg\s*\{[^}]*flex: none/);
   assert.match(css, /\.search\s*\{[^}]*min-height: 44px/);
 });
+
+// ——— мелочи: имя места, цена с одной точкой ———
+import { place } from '../js/ops.js';
+import { priceView } from '../js/shop.js';
+
+test('R2: имя места — без пустых частей между запятыми и кода страны в конце', () => {
+  assert.equal(place('DOMACA TRGOVINA, , RS'), 'DOMACA TRGOVINA');
+  assert.equal(place('DM, Novi Sad, RS'), 'DM, Novi Sad');
+  assert.equal(place('Lidl'), 'Lidl');
+  assert.equal(place('RS'), 'RS', 'одно имя не режем');
+  assert.equal(place(', ,'), '', 'пусто — пусто');
+  assert.equal(opRow(spend(100, { where: 'MAXI, , RS' })).where, 'MAXI');
+  assert.equal(cardView(spend(100, { where: 'MAXI, , RS' })).title, 'MAXI');
+});
+
+test('R2: цена по одному чеку — словами, без графика', () => {
+  const b = { name: 'MLEKO 1L', count: 1, store: 'Lidl', unit: 'шт', kind: '', change: '', stores: [],
+    history: [{ day: '2026-11-03', price: 129.9, store: 'Lidl' }] };
+  const v = priceView(b, '2026-11-26');
+  assert.equal(v.chart, null);
+  assert.match(v.big.meta, /Lidl, 03\.11 · пока одна покупка/);
+  const two = priceView({ ...b, count: 2, history: [...b.history, { day: '2026-11-10', price: 139.9, store: 'Lidl' }] }, '2026-11-26');
+  assert.ok(two.chart);
+});
+
+test('R2: светлая «до 4 тыс.» в тёмной теме не пропадает — у образца контур', () => {
+  assert.match(css, /\.swatch-box\[class\*="heat-"\]\s*\{[^}]*box-shadow: inset 0 0 0 1px/);
+});

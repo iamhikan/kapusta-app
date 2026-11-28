@@ -715,3 +715,5 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 /* кнопка листа прилипает к низу: «Все категории» раскрыты — «Сменить» не уходит за край */
 .sheet > .button { position: sticky; bottom: calc(var(--space-4) + var(--tg-safe-area-inset-bottom, 0px)); z-index: 1;
   box-shadow: 0 calc(var(--space-4) + var(--tg-safe-area-inset-bottom, 0px)) 0 0 var(--sheet), 0 -10px 12px -2px var(--sheet); }
+.swatch-box[class*="heat-"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 35%, transparent); }   /* «до 4 тыс.» в тёмной теме */
+.op-note { overflow-wrap: anywhere; }

@@ -82,7 +82,7 @@ function priceBody(entry, nav) {
       h('div', { class: 'big' }, h('span', { class: 'big-num' }, v.big.value),
         h('span', { class: 'muted' }, v.big.unit || 'RSD')),
       h('div', { class: `small ${v.big.tone || 'muted'}` }, v.big.meta),
-      priceChart(v.chart)) : null,
+      v.chart ? priceChart(v.chart) : null) : null,
     v.stores.length ? [h('div', { class: 'section-head' }, h('h2', {}, v.storesTitle)),
       h('section', { class: 'card list' }, ...v.stores.map(store)),
       h('p', { class: 'note-text muted small' }, [v.cheapest, 'Цена за кг или л — по весу или упаковке в названии.']
