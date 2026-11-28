@@ -1,6 +1,6 @@
 // «Бюджет» (этап 7) — продолжение «Все лимиты» на «Здоровье»: ответ /api/budget -> что видит человек. Куда идёт доход
 // (fin limits) и деньги на месяц (fin plan) — только Алексею: Ангелине сервер их не шлёт (решение 11).
-import { amountLines, diff, fmt, limitsHeadOf, monthLine, OVER_HINT } from './health.js';
+import { amountLines, diff, fmt, LEFT_LABEL, limitsHeadOf, monthLine, OVER_HINT } from './health.js';
 import { monthTitle } from './ops.js';
 import { FX, dealOf, regularOf } from './regular.js';
 
@@ -100,6 +100,9 @@ export function budgetView(b, health = null) {
     means: monthLine(health) ? monthLine(health).means : '',
     // «резерв» — термином уже в строке нормы выше: здесь — без терминов (только первое слово — термин)
     limitsHead: health && health.norm != null ? limitsHeadOf(health, { plain: true }) : null,
+    // T1 (P1): норма кончилась — «осталось N» лимитов не значит «можно»: подпись над первой такой строкой, как на «Здоровье»
+    normGone: !!(health && !health.closed && health.norm != null && health.left != null && health.left < 0),
+    leftLabel: LEFT_LABEL,
     income,
     alloc,
     groups: b.groups.map((g) => {

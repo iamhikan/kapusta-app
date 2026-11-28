@@ -339,3 +339,23 @@ test('T1: «К плану на день» — день после конца н�
   assert.equal(zero.cells.find((c) => c.d === '29').tone, 'gone');
   assert.doesNotMatch(zero.note, /Вдвое/);
 });
+
+// ——— стенд T1: «Бюджет» — та же подпись над первым «осталось N»; правило «По дням» — без «разницы» ———
+
+test('T1: «Бюджет» при кончившейся норме — над первой строкой «осталось N» та же подпись, что на «Здоровье»', () => {
+  const tree = moreScreen({ kind: 'budget', month: '2026-11', data: B }, nav(null, { health: () => NOV }));
+  const caps = all(tree, 'within-head');
+  assert.equal(caps.length, 1);
+  assert.equal(text(caps[0]), 'Осталось в лимитах, но норма месяца кончилась');
+  const list = caps[0].parent || all(tree, 'list').find((l) => l.kids.includes(caps[0]));
+  const kids = list.kids.filter((k) => k && k.classes);
+  assert.equal(kids[kids.indexOf(caps[0]) + 1].getAttribute('data-focus'), 'limit:продукты');
+  const calm = moreScreen({ kind: 'budget', month: '2026-11', data: B }, nav(null, { health: () => CALM }));
+  assert.equal(all(calm, 'within-head').length, 0, 'норма не кончилась — подписи нет');
+});
+
+test('T1: правило «По дням» — словами семьи, без «разницы»', () => {
+  const v = daysView({ month: '2026-11', days: 30, scope: 'all', norm: 257975, points: [] }, 'sum');
+  assert.equal(v.rule.text, 'Клетка — траты дня, как в «Потрачено». Платёж 🔁 или 📌 входит в день только тем, что вышло больше его обычной суммы.');
+  assert.doesNotMatch(`${v.rule.text} ${v.rule.say}`, /разниц/);
+});

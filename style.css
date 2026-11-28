@@ -820,6 +820,5 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .pin-state > svg { color: var(--muted); flex: none; }
 .pin-row.on .pin-toggle { min-height: 44px; font-weight: 600; }
 .pin-row.on .pin-note { flex-basis: 100%; margin-top: calc(-1 * var(--space-2)); }
-/* «К плану на день»: нормы на день почти нет — день не сравниваем: без подложки оценки, тихим контуром */
-.tone-gone { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
-.swatch-box.tone-gone { box-shadow: inset 0 0 0 1.5px var(--muted); }
+/* «К плану на день»: нормы на день почти нет — день не сравниваем: серой подложкой, без цвета оценки */
+.tone-gone { background: color-mix(in srgb, var(--fg) 10%, var(--card)); }   /* не контур: контур — «день не прошёл» */

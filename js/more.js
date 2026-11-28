@@ -184,7 +184,7 @@ function budgetBody(entry, nav) {
     h('div', { class: 'section-head' }, h('h2', {}, v.limits.title),
       h('span', { class: 'muted small' }, v.limits.sub)),
     limitsSummary(v.limitsHead),
-    h('section', { class: 'card list' }, ...order(v.limits.rows, nav.pins ? nav.pins.list : []).map(limit)),
+    limitsCard(v, order(v.limits.rows, nav.pins ? nav.pins.list : []), limit),
     plan || v.groups.length ? h('section', { class: 'card list folds' }, plan, ...v.groups.map(group)) : null];
 }
 
@@ -230,6 +230,13 @@ function hiddenBody(entry, nav) {
     h('section', { class: 'card list' }, ...v.hidden.rows.map((l) => limitRow(l, { open: () => open(nav,
       newLimit(entry.month, l.ops.limit, l.name.charAt(0).toUpperCase() + l.name.slice(1))) }))),
     h('p', { class: 'note-text muted small' }, 'Лимит дошёл до порога — он в общем списке «Здоровья» и в градуснике.')];
+}
+
+// лимиты «Бюджета» (T1): строки по порядку; норма кончилась — над первой строкой «осталось N» подпись, как на «Здоровье»
+function limitsCard(v, rows, limit) {
+  const first = v.normGone ? rows.find((r) => r.gauge && r.gauge.left) : null;
+  return h('section', { class: 'card list' }, ...rows.flatMap((r) => [
+    r === first ? h('div', { class: 'within-head small muted' }, v.leftLabel) : null, limit(r)]));
 }
 
 const OK = 'M5 12.5l4.5 4.5L19 7.5';
