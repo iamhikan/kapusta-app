@@ -46,7 +46,7 @@ export function daysView(b, mode) {
   const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;   // пн = 0
   const byDay = new Map(b.points.map((p) => [Number(p.date.slice(8)), p]));
   const name = (d) => `${d} ${OF_MONTH[m - 1]}`;
-  const short = (iso) => `${Number(iso.slice(8))}.${iso.slice(5, 7)}`;
+  const short = (iso) => `${Number(iso.slice(8))} ${OF_MONTH[Number(iso.slice(5, 7)) - 1]}`;
   const cells = Array.from({ length: lead }, () => ({ blank: true }));
   const tiny = canPlan && b.days ? b.norm / b.days / 10 : 0;
   const toneOf = (p) => tone(p.scale, p.plan, tiny);

@@ -322,7 +322,7 @@ export function headView(ctx, body) {
       basis: ctx.basis ? `сумма в норме — ${ctx.basis}` : '', rate: d.rate };
   }
   if (spent != null) {
-    return { title: ctx.title, period: monthTitle(ctx.month), sum: fmt(spent), note: 'в «Потрачено»', tone: '', fill: null, bar: null,
+    return { title: ctx.title, period: monthTitle(ctx.month), sum: fmt(spent), note: 'столько ушло в траты месяца', tone: '', fill: null, bar: null,
       sub: [Math.round(body.total) !== Math.round(spent) ? `всего за день ${fmt(body.total)}` : '', records(body.count)].filter(Boolean).join(' · '),
       basis: '' };
   }

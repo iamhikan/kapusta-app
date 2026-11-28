@@ -353,7 +353,7 @@ test('T1: «К плану на день» — день после конца н�
   assert.equal(cell('28').tone, 'gone');
   assert.equal(flat(cell('28').aria), '28 ноября: 2 703 RSD, нормы на день почти нет — с планом не сравниваем');
   assert.ok(v.legend.some((l) => l.tone === 'gone' && l.text === 'нормы почти нет'));
-  assert.match(v.note, /^Вдвое выше плана: 27\.11\. С 28\.11 нормы почти нет: эти дни с планом не сравниваем\./);
+  assert.match(v.note, /^Вдвое выше плана: 27 ноября\. С 28 ноября нормы почти нет: эти дни с планом не сравниваем\./);
   // план 0 — тоже «нормы почти нет», а не «вдвое выше»
   const zero = daysView({ ...D, points: [{ date: '2026-11-29', rsd: 500, scale: 500, plan: 0 }] }, 'plan');
   assert.equal(zero.cells.find((c) => c.d === '29').tone, 'gone');

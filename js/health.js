@@ -57,7 +57,7 @@ function when(stamp) {
   // «2026-11-11 08:11» (время записи ботом) или «2026-11-11» -> «11.11 в 08:11» / «11.11»
   const [day, time] = String(stamp).split(/[ T]/);
   const [, m, d] = day.split('-');
-  return `${d}.${m}` + (time ? ` в ${time.slice(0, 5)}` : '');
+  return `${Number(d)} ${OF_MONTH[Number(m) - 1]}` + (time ? ` в ${time.slice(0, 5)}` : '');
 }
 
 function reserveHit(limits) {

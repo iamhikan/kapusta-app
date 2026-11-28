@@ -139,3 +139,18 @@ test('P5: «Бюджет» — легенда над группами со зн�
   assert.equal(g.getAttribute('title'), 'регулярная трата');
   assert.match(raw(all(row, 'sr')[0]), /регулярнаятрата/);
 });
+
+// P6 (ревью, согласованность): пояснение значков — над списком, который оно объясняет, на «Бюджете» так же, как на «Здоровье»:
+// сразу после заголовка «Лимиты» и вывода, до карточки со строками лимитов
+test('P6: «Бюджет» — легенда значков стоит над карточкой лимитов, не под ней', () => {
+  const B = { month: '2026-11', norm: 257975, free: 62886, income: { rsd: 500000 }, plan: null, savings: null,
+    groups: [{ name: 'Регулярные платежи', rsd: 10, rows: [] }],
+    limits: { rsd: 1, eur: null, rows: [] } };
+  const tree = moreScreen({ kind: 'budget', month: '2026-11', data: B }, nav(pinned()));
+  const kids = tree.kids.flat(Infinity).filter(Boolean);
+  const at = (cls) => kids.findIndex((x) => x.classes && x.classes.includes(cls));
+  const hint = at('marks-hint');
+  assert.ok(hint >= 0, 'легенда есть');
+  const cards = kids.map((x, i) => (x.classes && x.classes.includes('card') && x.classes.includes('list') ? i : -1)).filter((i) => i >= 0);
+  assert.ok(cards.length && hint < cards[0], 'легенда раньше первого списка-карточки');
+});

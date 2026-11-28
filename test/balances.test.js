@@ -49,7 +49,7 @@ test('«Здоровье»: остатки — одной строкой с ит
   // закрытый месяц — дата в имени строки; только наличные и карты — без «без …»
   const oct = homeBody(view({ ...OCT, balances: NOV.balances.slice(0, 3) }), OCT, n).flat(Infinity).filter(Boolean)
     .flatMap((x) => all(x, 'nav-row')).find((r) => r.getAttribute('data-focus') === 'balances');
-  assert.equal(text(one(oct, 'nav-title')), 'Остатки на 31.10');
+  assert.equal(text(one(oct, 'nav-title')), 'Остатки на 31 октября');
   assert.equal(text(one(oct, 'nav-sub')), 'наличные и карты по курсу НБС');
   // прежний сервер без итога — строка без суммы
   const old = homeBody(view({ ...NOV, balances_total: null }), NOV, n).flat(Infinity).filter(Boolean)
@@ -67,7 +67,7 @@ test('экран «Остатки»: заголовок, итог словами
   assert.deepEqual(all(s, 'group-label').map(text), ['Наличные', 'Карты и счета', 'Бизнес', 'Долги']);
   assert.equal(all(s, 'tile').length, 5);
   assert.match(text(s), /Пустые счета: карта ALTA, Walt\./);
-  assert.match(text(one(s, 'fresh')), /^последняя запись 28\.11 в 15:19/);
+  assert.match(text(one(s, 'fresh')), /^последняя запись 28 ноября в 15:19/);
   // справка экрана — кнопкой «?», раздел «Остатки»
   const help = all(s, 'help-btn')[0];
   assert.equal(help.getAttribute('data-help'), 'screen:balances');
@@ -75,7 +75,7 @@ test('экран «Остатки»: заголовок, итог словами
   row.handlers.click({});
   const ops = n.pushed[0];
   assert.deepEqual([ops.kind, ops.month, ops.f.account], ['ops', '2026-11', 'Assets:Family:Cash:Home']);
-  assert.equal(text(one(moreScreen({ kind: 'balances', month: '2026-10', data: OCT }, navOf(OCT)), '<h1')), 'Остатки на 31.10');
+  assert.equal(text(one(moreScreen({ kind: 'balances', month: '2026-10', data: OCT }, navOf(OCT)), '<h1')), 'Остатки на 31 октября');
 });
 
 test('«Остатки» — из «Здоровья» в памяти, без запроса; нет в памяти — загрузка «Здоровья» месяца', async () => {

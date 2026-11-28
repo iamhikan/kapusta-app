@@ -142,3 +142,11 @@ test('S2 «Здоровье»: шапка принимает «К текущем
   assert.ok(all(h0, '<button').some((b) => b.attrs['data-focus'] === 'month:home'));
   assert.equal(labels(h0)[0], 'Прошлый месяц, Сентябрь 2026');
 });
+
+// P6 (стенд, текст 200 %, окно 195 px): строка подписи не начинается с «·» — перед точкой неразрывный пробел
+test('P6: подпись шапки — точка прилипает к слову перед ней', async () => {
+  const { monthNav } = await import('../js/monthnav.js');
+  const head = monthNav({ title: 'Траты', sub: '1–28 октября · к плану на день' });
+  assert.match(seen(head), /октября · к плану/);
+  assert.doesNotMatch(seen(head), / · /);
+});
