@@ -422,11 +422,11 @@ test('R-12: жильё — «650 € ✓ оплачено 11 ноября», б�
     budget: { '2026-11': await served(budgetOf('2026-11', NOV_REG, ALEKSEY)) },
     tx: { 'жильё 2026-11': { total: 76460, count: 1 }, 'кредит РФ 2026-11': { total: 32009, count: 1 } } });
   assert.deepEqual(dealHead(opsScreen(await openFromBudget(nav, '2026-11', 'жильё'), nav)), { sum: '650 €',
-    note: '✓ оплачено 11 ноября', noteClass: 'good', bar: false,
+    note: '✓ оплачено 11 ноября', noteClass: 'good big-of', bar: false,
     sub: '76 460 RSD · в норме 76 390 по курсу 1 ноября · 1 запись · 1–20 ноября',
     basis: 'сумма в норме — по договору 650 €', rate: 'на 70 больше нормы: курс дня оплаты, в «Потрачено» не идёт' });
   assert.deepEqual(dealHead(opsScreen(await openFromBudget(nav, '2026-11', 'кредит РФ'), nav)), { sum: '24 937 ₽',
-    note: '✓ оплачено 13 ноября', noteClass: 'good', bar: false,
+    note: '✓ оплачено 13 ноября', noteClass: 'good big-of', bar: false,
     sub: '32 009 RSD · в норме 32 855 по курсу 1 ноября · 1 запись · 1–20 ноября',
     basis: 'сумма в норме — по графику 25 000 ₽', rate: 'на 846 меньше нормы: курс дня оплаты и сумма платежа, в «Потрачено» не идёт' });
 });
@@ -437,7 +437,7 @@ test('R-12: до оплаты — «650 € ждёт оплаты», без по
   const nav = navOf({ health: { '2026-11': await served(none) },
     budget: { '2026-11': await served(budgetOf('2026-11', NOV_REG)) } });
   assert.deepEqual(dealHead(opsScreen(await openFromBudget(nav, '2026-11', 'жильё'), nav)), { sum: '650 €',
-    note: 'ждёт оплаты', noteClass: 'muted', bar: false, sub: 'в норме 76 390 по курсу 1 ноября · 1–20 ноября',
+    note: 'ждёт оплаты', noteClass: 'muted big-of', bar: false, sub: 'в норме 76 390 по курсу 1 ноября · 1–20 ноября',
     basis: 'сумма в норме — по договору 650 €', rate: '' });
   const screen = moreScreen({ kind: 'budget', month: '2026-11', data: nav.budget('2026-11') }, nav);
   const rent = all(screen, '<button').find((b) => b.getAttribute('data-focus') === 'regular:жильё');

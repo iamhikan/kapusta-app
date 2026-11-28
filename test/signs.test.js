@@ -221,7 +221,8 @@ function regularScreen(key, health, days, total) {
 const dayHeads = (tree) => all(tree, 'day').map((d) => [flat(eyes(one(d, 'day-head'))), d.classes.filter((c) => c !== 'day').join(' ')]);
 const head = (tree) => {
   const big = one(all(tree, 'card')[0], 'big');
-  return [shown(big.kids[0]), big.kids[0].classes.join(' '), shown(big.kids[1]), big.kids[1].classes.join(' ').trim()];
+  // этап V: подпись у числа — всегда переносом по словам (big-of); здесь важен её цвет
+  return [shown(big.kids[0]), big.kids[0].classes.join(' '), shown(big.kids[1]), big.kids[1].classes.filter((c) => c !== 'big-of').join(' ')];
 };
 
 test('«Обмен валюты»: день — «выигрыш +3 888» зелёным и «потеря −3 961», а не «−3 888» над выигрышами', async () => {

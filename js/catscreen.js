@@ -177,7 +177,8 @@ function subHead(entry, nav, v) {
   const hd = v.head;
   return h('section', { class: 'card pad stack' },
     h('div', { class: 'big' }, h('span', { class: 'big-num' }, hd.sum),
-      h('span', { class: hd.tone === 'bad' ? 'over-word' : 'muted' }, hd.note || 'RSD')),
+      // «сверх лимита N» — словом предупреждения; общий лимит «лимит «…»: N из M» — тихо, сверх видно штриховкой
+      h('span', { class: hd.tone === 'bad' && /^сверх/.test(hd.note) ? 'over-word' : 'muted' }, hd.note || 'RSD')),
     hd.bar ? limitBar(hd.bar) : null,
     h('button', { type: 'button', class: 'link', 'data-focus': 'cat-ops', on: { click: () => { tap(); nav.push(newOps(entry.period.from.slice(0, 7),
       { title: upper(entry.title), period: entry.period, limitValue: entry.data.limit && entry.data.limit.own ? entry.data.limit.limit : null,

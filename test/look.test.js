@@ -6,7 +6,7 @@ import { all, one, seen } from './fakedom.js';
 import { limitRow } from '../js/limitrow.js';
 import { barsChart, catRow, catsScreen, stripChart } from '../js/catscreen.js';
 import { barsView } from '../js/cats.js';
-import { cardScreen, opLine } from '../js/screens.js';
+import { cardScreen, newOps, opLine, opsScreen } from '../js/screens.js';
 import { opRow } from '../js/ops.js';
 import { planCard } from '../js/more.js';
 import { readFileSync } from 'node:fs';
@@ -215,4 +215,17 @@ test('этап V: экран категории со своим лимитом �
   assert.equal(one(head, 'limit-mark').style.left, '33.3%');
   assert.equal(one(head, 'over').style.color, 'var(--over)');
   assert.equal(one(head, 'fill').style.background, 'var(--bar-used)');
+});
+
+// этап V, стенд (320 px, тёмная): шапка операций резерва — подпись «перерасход «красота», «транспорт», … · резерв покрыл
+// N» одной строкой без переноса раздувала страницу до 806 px. Подпись у крупного числа — переносом по словам (big-of)
+test('этап V: подпись у крупного числа в шапке операций — переносом (резерв: страница была 806 px при 320)', () => {
+  const entry = newOps('2026-11', { title: 'Резерв', params: { limit: 'резерв' }, reserve: true });
+  entry.pages = [{ total: 62886, count: 3, days: [] }];
+  const nav = { ...NAV, today: () => '2026-11-28', limitOf: () => 62886, health: null, budget: () => null,
+    noteOf: () => 'перерасход «красота», «транспорт», «питомцы», «здоровье», «дом и хозяйство» · резерв покрыл 43 324',
+    accounts: () => [], marksHidden: () => true, recent: null };
+  const note = one(all(opsScreen(entry, nav), 'card')[0], 'big').kids[1];
+  assert.ok(note.classes.includes('big-of'), note.getAttribute('class'));
+  assert.match(seen(note), /^перерасход «красота»/);
 });

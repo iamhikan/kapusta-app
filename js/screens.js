@@ -264,7 +264,8 @@ function head(entry, nav) {
     // этап V: число траты — без красного («+N» выигрыша — зелёным); «сверх N» — словом в чернилах предупреждения;
     // полоса — как у строки лимита
     h('div', { class: 'big' }, h('span', { class: v.tone === 'good' ? 'big-num good' : 'big-num' }, v.sum),
-      h('span', { class: v.noteTone || (v.tone === 'bad' ? 'over-word' : 'muted') }, v.note || 'RSD')),
+      // подпись — переносом по словам (big-of): у резерва она длинная — одной строкой раздувала страницу до 806 px
+      h('span', { class: `${v.noteTone || (v.tone === 'bad' ? 'over-word' : 'muted')} big-of` }, v.note || 'RSD')),
     v.bar ? limitBar(v.bar) : null,
     // на чём сумма в норме (регулярная) — второй строкой вплотную к подписи
     h('div', { class: 'stack-0' }, h('div', { class: 'muted small head-sub' }, v.sub),
