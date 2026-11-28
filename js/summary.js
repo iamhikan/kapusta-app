@@ -4,7 +4,7 @@
 // Раньше экран собирал app.js — теперь здесь, чтобы тесты видели то, что видит человек.
 import { h, icon, tap, ICONS } from './dom.js';
 import { BOX, curve } from './chart.js';
-import { glyphLegend, limitRow, limitsSummary, meter, term, words } from './limitrow.js';
+import { glyphLegend, limitRow, limitsSummary, meter, words } from './limitrow.js';
 import { newOps } from './screens.js';
 import { captioned, order } from './pins.js';
 import { newLimit } from './catscreen.js';
@@ -31,13 +31,15 @@ export function summary(v, data = null) {
       h('span', { class: 'hero-label muted small' }, v.scale && v.scale.pct ? `${v.big.label} · ${v.scale.pct}` : v.big.label),
       h('div', { class: 'big' }, h('span', { class: 'big-num' }, v.big.value),
         // «из нормы 257 975 RSD» — переносом по словам, число и RSD — вместе (окно 195 px: было за краем)
-        h('span', { class: 'muted big-of' }, ...(v.big.norm ? ['из ', term('нормы', 'norm'), ` ${v.big.norm} RSD`] : ['RSD'])))),
+        // W1 (критика 29.11, минимализм): в карточке вывода один термин — слово зоны; «норма» и «план на сегодня» —
+        // в справке «?»
+        h('span', { class: 'muted big-of' }, v.big.norm ? `из нормы ${v.big.norm} RSD` : 'RSD'))),
     // полоса месяца — как полоса лимита (этап V): до нормы — нейтральная заливка, за нормой — штриховка; зона — точкой
     v.bar ? h('div', { class: 'hero-bar', role: 'img', 'aria-label': v.scale.aria }, meter({ ...v.bar, thin: false }))
       : null,
     // план на сегодня — подписью у черты (решение 49), сдвинута на ту же долю своей ширины: не вылезает за край
     v.scale && v.scale.plan && at ? h('div', { class: 'plan-cap muted small' },
-      h('span', { style: { left: at, transform: `translateX(-${at})` } }, term('план на сегодня', 'plan-today'), ` ${v.scale.plan}`))
+      h('span', { style: { left: at, transform: `translateX(-${at})` } }, `план на сегодня ${v.scale.plan}`))
       : null,
     v.why ? h('p', { class: 'muted small why-norm' }, v.why) : null,   // R-21: причина «нормы нет» и нормы ≤ 0
     more(v, data));

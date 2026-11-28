@@ -161,7 +161,8 @@ function budgetBody(entry, nav) {
     v.verdict ? h('p', { class: 'verdict' }, ...words(v.verdict)) : null,
     v.means ? h('p', { class: 'means' }, v.means) : null,
     // тире — в конце строки, не в начале следующей (неразрывный пробел перед ним)
-    h('p', { class: v.verdict ? 'budget-norm' : 'verdict' }, term('Норма', 'norm'), ' на переменные траты\u00a0— ',
+    // W1 (критика 29.11): в карточке один термин — слово зоны; вывода нет — «Норма» (она и есть вывод)
+    h('p', { class: v.verdict ? 'budget-norm' : 'verdict' }, v.verdict ? 'Норма' : term('Норма', 'norm'), ' на переменные траты\u00a0— ',
       h('span', { class: 'nowrap' }, `${v.norm.sum} RSD`)),
     v.norm.parts ? h('p', { class: 'budget-parts small' }, ...words(v.norm.parts)) : null,
     income ? [h('div', { class: 'sep' }), income] : null)

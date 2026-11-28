@@ -239,8 +239,8 @@ test('S9C: Ангелине — из чего норма: «Норма — пе�
   assert.deepEqual([v.norm.name, v.norm.sum], ['Норма — переменные траты', sp('257 975')]);
   assert.equal(say(v.norm.parts), 'Это лимиты 195 089 и резерв 62 886.');
   // слово и число — неразрывно: при 320 px перенос только между частями (стенд S9C: «резерв» / «62 886»)
-  assert.deepEqual(v.norm.parts.map((p) => (typeof p === 'string' ? p : p.text)),
-    [sp('Это лимиты\u00a0195 089 и '), 'резерв', sp('\u00a062 886.')]);
+  // W1: «резерв» — не термин (в карточке вывода один термин), фраза — одной строкой
+  assert.deepEqual(v.norm.parts, [sp('Это лимиты\u00a0195 089 и резерв\u00a062 886.')]);
   assert.deepEqual([v.income, v.alloc, v.plan], [null, [], null], 'без дохода ПР и его долей');
   const over = budgetView({ ...ANGELINA, norm_parts: { norm: 190000, limits: 195089, reserve: -5089 } });
   assert.equal(say(over.norm.parts), 'Лимиты больше нормы на 5 089.');
