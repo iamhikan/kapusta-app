@@ -203,18 +203,24 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .flow-label { display: block; padding: var(--space-3) var(--space-4) 0; }
 .flow > .line { min-height: 40px; }
 
-/* 4.4 Шапка экрана: месяц или имя по центру, стрелки по краям, «?» справа */
-.month { display: flex; align-items: center; justify-content: space-between; }
-.month-title { text-align: center; min-width: 0; }
-.month.solo { justify-content: center; padding: 6px 0; }
-.month h1 { font-size: var(--text-xl); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+/* 4.4 Шапка экрана (S2): первая строка — имя вкладки или заголовок по центру и «?» справа; ниже на всю ширину блок
+   «‹ Ноябрь 2026 ›» по центру (стрелки у названия, не у края под «Назад» Telegram), подпись и «К текущему …» */
+.month { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; }
+.month-title { display: contents; }
+.month > .month-title > * { grid-column: 1 / -1; text-align: center; min-width: 0; }
+.month > .month-title > .month-top { grid-column: 2; grid-row: 1; }
+.month > .help-btn { grid-column: 3; grid-row: 1; }
+.month:not(.with-help) > .month-title > .month-top { grid-column: 1 / -1; }
+.month h1 { font-size: var(--text-xl); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
 .month-title > p { margin-top: 2px; text-wrap: balance; }
-.arrow { min-width: 44px; min-height: 44px; display: flex; align-items: center; color: var(--accent); }
-.arrow:last-child { justify-content: flex-end; }
-.month .arrow:nth-child(3) { justify-content: flex-end; }
+.month-unit { display: flex; align-items: center; justify-content: center; gap: var(--space-1); }
+.month-unit > h1, .month-unit > .month-h, .month-unit > .month-label { flex: 0 1 auto; min-width: 0; }
+.month-label { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; text-wrap: balance; }
+.arrow { flex-shrink: 0; min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; color: var(--accent); }
 .arrow:disabled { color: color-mix(in srgb, var(--muted) 50%, transparent); cursor: default; }   /* видна, но тише */
+.month-home { min-height: 44px; justify-self: center; }
 .help-btn { flex-shrink: 0; min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center;
-  color: var(--accent); }
+  color: var(--accent); border-radius: 50%; }   /* кольцо фокуса — по кругу «?», не квадратом */
 .month-skel { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0; }
 
 /* 4.5 Крупное число: одно на экран — 40 px, табличные цифры; подпись «из …», «RSD» — рядом или строкой ниже */
@@ -675,8 +681,6 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   .small-arrow { min-width: 32px; }
   .chip-month { gap: 0; }
   .chips.wrap .chip-btn { white-space: normal; max-width: 100%; text-align: left; }
-  .month { flex-wrap: wrap; }
-  .month-title { order: -1; flex-basis: 100%; }
   .op-where { flex-wrap: wrap; }
   .op-sub, .op-sub.split > span { white-space: normal; }
   .op .op-where .ellipsis, .cat-row .cat-name .ellipsis, .limit-name .ellipsis { -webkit-line-clamp: none; }
@@ -741,8 +745,6 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .rows .nav-row { min-height: 60px; }
 
 /* «Остатки»: шапка с «?» — имя по центру, кнопка справки справа (её место слева пустое, имя не сдвигается) */
-.month.solo.with-help { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; padding: 0; }
-.month.solo.with-help > .month-title { grid-column: 2; }
 
 /* «Бюджет»: второстепенное — раскрытием; заголовок — строкой списка (имя, вывод справа, шеврон), тело — под ним */
 .fold > summary { list-style: none; display: flex; align-items: center; gap: var(--space-3); min-height: var(--row-min);

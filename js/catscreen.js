@@ -6,7 +6,7 @@ import { plural } from './ops.js';
 import { limitBar } from './limitrow.js';
 import { barsRange, canNext, KINDS, periodEnd, periodInText, periodOf, periodSub, periodTitle, shiftPeriod } from './period.js';
 import { DIALOG, failBody, newOps } from './screens.js';
-import { monthNav } from './monthnav.js';
+import { monthNav, periodHome, periodNames } from './monthnav.js';
 
 const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -44,9 +44,11 @@ export function movePeriod(entry, nav, p) {
 
 function periodHead(entry, nav, sub) {
   // R2: общая шапка месяца (js/monthnav.js); имя вкладки — над заголовком, у подкатегорий — имя категории
+  // S2: у подкатегорий h1 — имя категории, период — в блоке стрелок; у списка h1 — сам период. «?» на обоих
   return monthNav({ title: entry.cat ? upper(entry.title) : periodTitle(entry.period), kicker: entry.cat ? '' : 'Категории',
-    sub: entry.cat ? `${periodTitle(entry.period)} · ${sub}` : sub, word: 'период', canNext: canNext(entry.period, nav.today()),
-    help: entry.cat ? null : 'cats', step: (dir) => movePeriod(entry, nav, shiftPeriod(entry.period, dir)) });
+    period: entry.cat ? periodTitle(entry.period) : '', sub, word: 'период', canNext: canNext(entry.period, nav.today()),
+    names: periodNames(entry.period), home: periodHome(entry.period, nav.today(), (p) => { nav.focus('title'); movePeriod(entry, nav, p); }),
+    help: 'cats', step: (dir) => movePeriod(entry, nav, shiftPeriod(entry.period, dir)) });
 }
 
 function chips(entry, nav) {

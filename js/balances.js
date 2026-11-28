@@ -4,14 +4,13 @@
 // /api/health (js/more.js). На «Здоровье» от него — одна строка «Остатки» с итогом (js/summary.js).
 import { h, icon, tap, ICONS } from './dom.js';
 import { view } from './health.js';
-import { helpButton } from './help.js';
+import { monthNav } from './monthnav.js';
 import { snapView } from './snapshot.js';
 import { tile } from './tiles.js';
-import { newOps, TITLE } from './screens.js';
+import { newOps } from './screens.js';
 
 // шапка — как у экранов этапа 7 (имя по центру), «?» — раздел справки «Остатки»
-const head = (title, sub) => h('header', { class: 'month solo with-help' },
-  h('div', { class: 'month-title' }, h('h1', TITLE, title), h('p', { class: 'muted small' }, sub)), helpButton('balances'));
+const head = (title, sub) => monthNav({ title, sub, help: 'balances' });
 
 export function balancesBody(entry, nav) {
   const data = entry.data;

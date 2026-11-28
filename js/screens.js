@@ -6,7 +6,7 @@ import { FLAG, accountView, cardView, dayExtra, dayLabel, dayTotal, emptyView, f
 import { tile, tileOf } from './tiles.js';
 import { GLYPHS } from './catcolor.js';
 import { shiftMonth } from './health.js';
-import { canNext, periodEnd, periodOf, shiftPeriod } from './period.js';
+import { canNext, periodEnd, periodOf, periodTitle, shiftPeriod } from './period.js';
 import { offline } from './snapshot.js';
 import { body as jobBody, category, job, path as jobPath, picker, result } from './recat.js';
 import { itemPrice } from './shop.js';
@@ -17,7 +17,7 @@ import { arm, undoOf } from './undo.js';
 import { searchBits, searchKey } from './recent.js';
 import { pinToggle } from './pins.js';
 import { cap } from './cats.js';
-import { monthNav, stepKey, TITLE } from './monthnav.js';
+import { monthHome, monthNames, monthNav, periodHome, periodNames, stepKey, TITLE } from './monthnav.js';
 
 // фаза 15: ключи фокуса (js/a11y.js). Заголовок открытого экрана и лист принимают фокус скриптом; стрелка «вперёд»
 // неактивна у текущего месяца — фокус на «назад»
@@ -254,7 +254,14 @@ function head(entry, nav) {
   const word = ctx.days ? 'день' : ctx.period ? 'период' : 'месяц';
   const nextOk = ctx.period ? canNext(ctx.period, today) : entry.month < today.slice(0, 7);
   // R2: шапка месяца или периода — общий компонент (js/monthnav.js), вне карточки; в карточке — число и полоса
-  const month = monthNav({ title: v.title, sub: v.period, word, canNext: nextOk, step: (dir) => { shift(dir); loadOps(entry, nav); } });
+  // S2: стрелки — блоком у названия периода («Ноябрь 2026»), «?» — справка «Операций»; у экрана дня сам заголовок — день,
+  // он стоит между стрелками
+  const label = ctx.period ? periodTitle(ctx.period) : monthTitle(entry.month);
+  const month = monthNav({ title: v.title, period: ctx.days ? '' : label, sub: v.period === label ? '' : v.period, word, canNext: nextOk, help: 'ops',
+    names: ctx.period ? periodNames(ctx.period) : monthNames(entry.month),
+    home: ctx.period ? periodHome(ctx.period, today, (p) => { entry.ctx = { ...ctx, period: p }; nav.focus('title'); loadOps(entry, nav); })
+      : monthHome(entry.month, today, (m) => { entry.month = m; nav.focus('title'); loadOps(entry, nav); }),
+    step: (dir) => { shift(dir); loadOps(entry, nav); } });
   return [month, h('section', { class: 'card pad stack' },
     // этап V: число траты — без красного («+N» выигрыша — зелёным); «сверх N» — словом в чернилах предупреждения;
     // полоса — как у строки лимита
@@ -305,7 +312,8 @@ function toolbar(entry, nav) {
       }, keydown: (e) => searchKey(e, entry, find) } }), bits.x);
   // «Фильтры» — в строке поиска: месяц, «Фильтры» и «Переводы» в один ряд не помещались (ревью, 403 px из 358)
   // заголовок экрана — для диктора (critique 12.11, P2 № 4): на экране «Операции» уже есть вкладка; у счёта h1 — его имя
-  const month = monthNav({ title: monthTitle(entry.month), kicker: f.account ? '' : 'Операции', plain: !!f.account, help: f.account ? null : 'ops',
+  const month = monthNav({ title: monthTitle(entry.month), kicker: f.account ? 'Счёт' : 'Операции', plain: !!f.account, help: f.account ? 'balances' : 'ops',
+    names: monthNames(entry.month), home: monthHome(entry.month, nav.today(), (m) => { entry.month = m; nav.focus('title'); loadOps(entry, nav); }),
     canNext: entry.month < nav.today().slice(0, 7), step: (dir) => { entry.month = shiftMonth(entry.month, dir); loadOps(entry, nav); } });
   return h('div', { class: 'toolbar' }, month, h('div', { class: 'search-row' }, search,
     chip('filters', 'Фильтры', false, () => { entry.sheet = true; nav.focus('sheet'); nav.render(); }, ICONS.filter)),

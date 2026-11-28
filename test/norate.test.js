@@ -67,7 +67,8 @@ test('решение 81, «Бюджет»: «нормы нет» — без до
   const nav = { today: () => '2026-11-13', push() {}, render() {}, healthView: () => null };
   const screen = moreScreen({ kind: 'budget', month: '2025-11', data: await served(body) }, nav);
   const text = seen(screen);
-  assert.match(text, /Бюджет · Ноябрь 2025/);
+  assert.match(text, /Бюджет/);   // S2: заголовок и месяц — в разных местах шапки
+  assert.match(text, /Ноябрь 2025/);
   assert.match(text, /нормы нет/i);
   assert.doesNotMatch(text, /Лимиты|Деньги на|Доход|Норма —|Резерв|куда идёт доход|обязательные траты/);
   assert.doesNotMatch(`${text} ${heard(screen)}`, JUNK);

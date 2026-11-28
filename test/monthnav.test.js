@@ -55,14 +55,14 @@ test('«Категории»: шапка — тот же компонент; в�
   const t = catsScreen(e, nav);
   const head = one(t, 'month');
   assert.equal(seen(one(head, 'month-kicker')), 'Категории');
-  assert.deepEqual(labels(head).slice(0, 2), ['Прошлый период', 'Следующий период']);
+  assert.deepEqual(labels(head).slice(0, 2), ['Прошлый период, Октябрь 2026', 'Следующий период']);   // S2: имена соседей
 });
 
 test('«Бюджет»: у шапки есть стрелки месяца, вперёд у текущего месяца неактивна', () => {
   const e = { kind: 'budget', month: '2026-11', data: null, error: null };
   const t = moreScreen(e, nav);
   const head = one(t, 'month');
-  assert.deepEqual(labels(head).slice(0, 2), ['Прошлый месяц', 'Следующий месяц']);
+  assert.deepEqual(labels(head).slice(0, 2), ['Прошлый месяц, Октябрь 2026', 'Следующий месяц']);   // у текущего вперёд — без имени
   assert.notEqual(all(head, '<button')[1].attrs.disabled, undefined);
 });
 
@@ -73,4 +73,52 @@ test('клавиши ← → на «Бюджете» листают месяц �
   assert.equal(said, 'Октябрь 2026');
   assert.deepEqual(loaded, ['2026-10']);
   assert.equal(stepEntry({ kind: 'budget', month: '2026-11' }, 1, { today: () => '2026-11-26', loadMore() {} }), null);
+});
+
+// S2 (критика ui2: управление 3): стрелки месяца стоят у названия месяца, а не у левого края под «Назад» Telegram
+test('S2 monthNav: стрелки и название месяца — один блок .month-unit, не по краям шапки', () => {
+  const t = monthNav({ title: 'Здоровье', period: 'Ноябрь 2026', names: ['Октябрь 2026', 'Декабрь 2026'], step() {} });
+  const unit = one(t, 'month-unit');
+  assert.ok(unit, 'блок есть');
+  assert.deepEqual(all(unit, '<button').map((b) => b.attrs['aria-label']), ['Прошлый месяц, Октябрь 2026', 'Следующий месяц, Декабрь 2026']);
+  assert.equal(seen(one(unit, 'month-label')), 'Ноябрь 2026');
+  assert.equal(seen(all(t, '<h1')[0]), 'Здоровье', 'h1 — имя экрана, период — отдельной подписью блока');
+  assert.equal(t.kids.filter((k) => k.tag === 'button' && k.classes.includes('arrow')).length, 0, 'у шапки нет стрелок-детей');
+});
+
+test('S2 monthNav: без period заголовок h1 стоит между стрелками того же блока', () => {
+  const unit = one(monthNav({ title: 'Ноябрь 2026', step() {} }), 'month-unit');
+  assert.equal(seen(all(unit, '<h1')[0]), 'Ноябрь 2026');
+  assert.equal(all(unit, '<button').length, 2);
+});
+
+test('S2 monthNav: «К текущему месяцу» — только когда показан не текущий; нажатие вызывает run', () => {
+  let ran = 0;
+  const t = monthNav({ title: 'x', home: { label: 'К текущему месяцу', run: () => { ran += 1; } }, step() {} });
+  const btn = all(t, '<button').find((b) => seen(b) === 'К текущему месяцу');
+  assert.ok(btn);
+  assert.equal(btn.attrs['data-focus'], 'month:home');
+  btn.handlers.click({});
+  assert.equal(ran, 1);
+  assert.equal(all(monthNav({ title: 'x', step() {} }), '<button').some((b) => /текущ/.test(seen(b))), false);
+});
+
+test('S2 monthNav: без step стрелок нет (экран без периода), «?» остаётся; «?» — последняя в шапке', () => {
+  const t = monthNav({ title: 'Остатки', sub: 'на 28.11', help: 'balances' });
+  assert.equal(all(t, '<button').length, 1);
+  assert.equal(all(t, '<button')[0].attrs['data-help'], 'screen:balances');
+});
+
+test('S2: на каждом экране с шапкой есть «?» со своим разделом справки', () => {
+  const helpOf = (t) => all(one(t, 'month'), '<button').map((b) => b.attrs['data-help']).filter(Boolean);
+  const ops = newOps('2026-11', { title: 'Здоровье', params: { limit: 'здоровье' } });
+  ops.pages = [{ days: [], total: 0, count: 0, next: null }];
+  const limitNav = { ...nav, limitOf: () => 1000, noteOf: () => '', pins: null, health: () => null, budget: () => null };
+  assert.deepEqual(helpOf(opsScreen(ops, limitNav)), ['screen:ops']);
+  const day = newOps('2026-11', { title: '12 ноября', days: true, params: { from: '2026-11-12', to: '2026-11-12' } });
+  day.pages = ops.pages;
+  assert.deepEqual(helpOf(opsScreen(day, limitNav)), ['screen:ops']);
+  const cat = newCats(periodOf('month', '2026-11-10'), 'Expenses:Family:Food', 'продукты', 'scale');
+  assert.deepEqual(helpOf(catsScreen(cat, nav)), ['screen:cats']);
+  assert.deepEqual(helpOf(moreScreen({ kind: 'budget', month: '2026-11', data: null, error: null }, nav)), ['screen:budget']);
 });

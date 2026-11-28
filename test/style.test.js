@@ -583,10 +583,9 @@ test('находка 4, шапки и «Операции» при 195 px: мес
   // лист «Фильтры»: чип «Райффайзен Ангелины» с плиткой был шире окна (213 px) — имя переносом внутри чипа
   assert.equal(decls('.chips.wrap .chip-btn', NARROW)['white-space'], 'normal');
   assert.equal(decls('.chips.wrap .chip-btn', NARROW)['max-width'], '100%');
-  // шапка экрана категории: «Продукты» 20 px и стрелки по 44 px не входят в 131 px — заголовок строкой выше стрелок
-  assert.equal(decls('.month', NARROW)['flex-wrap'], 'wrap');
-  assert.equal(decls('.month-title', NARROW)['flex-basis'], '100%');
-  assert.equal(decls('.month-title', NARROW).order, '-1');
+  // S2: шапка — сетка: стрелки стоят у названия периода одним блоком по центру, а не по краям; название переносится внутри блока
+  assert.equal(decls('.month-unit')['justify-content'], 'center');
+  assert.equal(decls('.month')['display'], 'grid');
   // строка «Операций»: «чек» — под именем, если рядом не входит; имя и подпись — без многоточия
   assert.equal(decls('.op-where', NARROW)['flex-wrap'], 'wrap');
   assert.equal(decls('.op-sub', NARROW)['white-space'], 'normal');

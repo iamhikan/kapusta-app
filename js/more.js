@@ -7,7 +7,7 @@ import { healthPath } from './api.js';
 import { budgetView } from './budget.js';
 import { daysView } from './days.js';
 import { failBody, newOps, TITLE } from './screens.js';
-import { monthNav } from './monthnav.js';
+import { monthHome, monthNames, monthNav } from './monthnav.js';
 import { shiftMonth } from './health.js';
 import { dayLabel, monthTitle } from './ops.js';
 import { limitRow, term, words } from './limitrow.js';
@@ -53,10 +53,12 @@ export async function loadMore(entry, nav) {
 }
 
 const open = (nav, entry) => { tap(); nav.push(entry); };
-const head = (title, sub) => h('header', { class: 'month solo' }, h('div', { class: 'month-title' }, h('h1', TITLE, title),
-  sub ? h('p', { class: 'muted small' }, sub) : null));
+// S2: одна шапка на всех экранах (js/monthnav.js): без периода — только заголовок и «?» своего раздела справки
+const head = (title, sub, help = 'ops') => monthNav({ title, sub, help });
 // R2: «Бюджет» — та же шапка месяца, что на других экранах (стрелки, ключи ← →, свайп); sub — подпись данных, если они есть
-const budgetHead = (entry, nav, title, sub) => monthNav({ title: title || `Бюджет · ${monthTitle(entry.month)}`, sub, word: 'месяц',
+// S2: заголовок — «Бюджет», месяц — в блоке стрелок (v.title «Бюджет · Ноябрь 2026» остаётся для диктора и тестов вида)
+const budgetHead = (entry, nav, title, sub) => monthNav({ title: 'Бюджет', period: monthTitle(entry.month), sub, word: 'месяц', help: 'budget',
+  names: monthNames(entry.month), home: monthHome(entry.month, nav.today ? nav.today() : '0000-00-00', (m) => { entry.month = m; nav.focus('title'); loadMore(entry, nav); }),
   canNext: entry.month < (nav.today ? nav.today() : '9999-12').slice(0, 7),
   step: (dir) => { entry.month = shiftMonth(entry.month, dir); loadMore(entry, nav); } });
 const busy = () => h('div', { class: 'stack', 'aria-busy': 'true', 'aria-label': 'Загрузка' },
@@ -191,7 +193,7 @@ function daysBody(entry, nav) {
     return h('button', { type: 'button', class: `day-cell ${cls}`, 'aria-label': c.aria, 'data-focus': `day:${c.date}`, on: { click: () => open(nav,
       newOps(c.date.slice(0, 7), daysScreenCellCtx(c, v.scale))) } }, h('span', {}, c.d), h('span', { class: 'day-k' }, c.k));
   };
-  return [head(v.title, v.sub),
+  return [head(v.title, v.sub, 'cats'),
     v.canPlan ? h('div', { class: 'segmented', role: 'radiogroup', 'aria-label': 'Как красить дни' },
       opt('sum', 'По сумме'), opt('plan', 'К плану на день')) : null,
     h('section', { class: 'card pad stack' },
@@ -213,8 +215,8 @@ export function daysScreenCellCtx(c, scale) {
 
 function hiddenBody(entry, nav) {
   const v = nav.healthView(entry.month);
-  if (!v || !v.hidden) return [head('Скрытые лимиты', ''), h('div', { class: 'empty' }, h('h2', {}, 'Скрытых лимитов нет'))];
-  return [head('Скрытые лимиты', `${v.title} · в градуснике — только у порога`),
+  if (!v || !v.hidden) return [head('Скрытые лимиты', '', 'health'), h('div', { class: 'empty' }, h('h2', {}, 'Скрытых лимитов нет'))];
+  return [head('Скрытые лимиты', `${v.title} · в градуснике — только у порога`, 'health'),
     h('section', { class: 'card list' }, ...v.hidden.rows.map((l) => limitRow(l, { open: () => open(nav,
       newOps(entry.month, { title: l.name.charAt(0).toUpperCase() + l.name.slice(1), params: l.ops })) }))),
     h('p', { class: 'note-text muted small' }, 'Лимит дошёл до порога — он в общем списке «Здоровья» и в градуснике.')];
