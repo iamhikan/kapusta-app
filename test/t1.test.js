@@ -263,9 +263,11 @@ test('T1: экран лимита одной категории — тот же,
   const b = catsScreen(fromCats, n);
   assert.deepEqual(shape(a), [true, true, true, true, true]);
   assert.deepEqual(shape(b), shape(a));
-  assert.equal(text(one(a, 'verdict')), 'Осталось 9 611.');
-  assert.equal(text(one(a, 'means')), 'Норма месяца уже кончилась: любая новая трата — сверх нормы.');
-  assert.equal(text(one(b, 'verdict')), 'Осталось 9 611.');
+  // W1 (критика 29.11, Ангелина): норма месяца кончилась — одна фраза, «осталось» и «сверх нормы» не спорят
+  const gone = 'В лимите осталось 9 611, но норма месяца кончилась: новая трата здесь уже идёт сверх нормы.';
+  assert.equal(text(one(a, 'verdict')), gone);
+  assert.equal(one(a, 'means'), null);
+  assert.equal(text(one(b, 'verdict')), gone);
   assert.deepEqual(all(a, 'cat-row').filter((r) => r.getAttribute('data-focus')).map((r) => r.getAttribute('data-focus')),
     ['cat:Expenses:Family:Food:Supermarket', 'cat:Expenses:Family:Food']);
   // второй раз тот же лимит — сразу категорией, одним запросом
@@ -282,7 +284,7 @@ test('T1: экран общего лимита — его категории с�
   await loadCats(e, n);
   const tree = catsScreen(e, n);
   assert.equal(text(one(tree, '<h1')), 'Еда вне дома');
-  assert.equal(text(one(tree, 'verdict')), 'Осталось 18 260.');
+  assert.equal(text(one(tree, 'verdict')), 'В лимите осталось 18 260, но норма месяца кончилась: новая трата здесь уже идёт сверх нормы.');
   assert.deepEqual(all(tree, 'cat-row').filter((r) => r.getAttribute('data-focus')).map((r) => r.getAttribute('data-focus')),
     ['cat:Expenses:Family:Restaurants', 'cat:Expenses:Family:Delivery']);
   assert.doesNotMatch(text(one(tree, 'cats')), /в лимите/, 'чей это лимит — сказано один раз, в шапке');
