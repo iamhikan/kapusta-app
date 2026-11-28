@@ -83,9 +83,10 @@ test('сводка: первой строкой — вывод словами; �
   const card = summary(view(NOV));
   const verdict = one(card, 'verdict');
   assert.equal(card.kids.find((k) => k && k.tag), verdict, 'вывод — первым в карточке');
-  assert.equal(text(verdict), 'Норма кончилась: сверх 258.');   // S1: 258 233 − 257 975; T1: слово зоны — простое
-  const zone = all(verdict, 'term').find((t) => t.getAttribute('data-help') === 'zone-savings');   // R1: тема — этого слова
-  assert.equal(text(zone), 'Норма кончилась:');
+  // S1: 258 233 − 257 975; T1: слово зоны — простое; W1: 0,1 % нормы — спокойно и соразмерно
+  assert.equal(text(verdict), 'Почти ровно в норме: сверх 258.');
+  const zone = all(verdict, 'term').find((t) => t.getAttribute('data-help') === 'zone-savings');   // R1: тема — статуса fin
+  assert.equal(text(zone), 'Почти ровно в норме:');
   // этап V: зона месяца — одним знаком: цветная точка перед словом; слово — цветом текста, не цветом статуса
   const dot = one(verdict, 'zone-dot');
   assert.ok(dot.classes.includes('warn'), 'savings — точка цвета предупреждения, как 🟠 в чате');
@@ -97,7 +98,7 @@ test('сводка: первой строкой — вывод словами; �
   // уходил в начало строки или к правому краю
   assert.equal(all(verdict, 'glue').length, 0);
   assert.equal(text(summary(view(CALM)).kids[0]), 'В норме: осталось 120 000, можно ~6 000 в день до конца месяца.');
-  assert.equal(text(one(summary(view(OCT)), 'verdict')), 'Сверх дохода: сверх нормы на 300 000.');
+  assert.equal(text(one(summary(view(OCT)), 'verdict')), 'Сверх дохода: траты выше нормы на 300 000.');   // W1: без повтора «сверх»
   const fast = view({ ...CALM, zone: { status: 'fast', word: 'тратим быстрее плана' } });
   assert.equal(text(one(summary(fast), 'verdict')), 'Тратим быстрее плана: осталось 120 000, можно ~6 000 в день до конца месяца.');
   assert.ok(one(one(summary(fast), 'verdict'), 'zone-dot').classes.includes('fast'));
@@ -149,7 +150,8 @@ test('сводка: фактов с подписями нет; доход, ре�
   // термины под «Подробнее» не ставим: каждый термин — один раз на экране
   assert.deepEqual(terms(one(summary(view(CALM), CALM), 'month-more')), []);
   assert.equal(one(summary(view(NOV)), 'stats'), null, 'трёх колонок разного веса нет');
-  assert.ok(terms(summary(view(CALM))).includes('per-day'));
+  // W1 (критика 29.11, минимализм): в карточке вывода один термин — слово зоны; «в день» — простым текстом
+  assert.ok(!terms(summary(view(CALM))).includes('per-day'));
 });
 
 // ——— Лимиты: итог словами над списком, одна кодировка перерасхода, без легенды ———

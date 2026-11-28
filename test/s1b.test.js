@@ -59,7 +59,7 @@ test('S1: «Бюджет» начинается выводом — та же ф�
   const screenOf = (health) => moreScreen({ kind: 'budget', month: '2026-11', data: BUDGET }, { health: () => health });
   const head = one(screenOf(NOV), 'budget-head');
   const ps = head.kids.filter((k) => k && k.tag === 'p');
-  assert.equal(text(ps[0]), 'Норма кончилась: сверх 258.');
+  assert.equal(text(ps[0]), 'Почти ровно в норме: сверх 258.');
   assert.ok(ps[0].classes.includes('verdict'));
   assert.equal(all(ps[0], 'term')[0].getAttribute('data-help'), 'zone-savings');
   assert.ok(one(ps[0], 'zone-dot').classes.includes('warn'));

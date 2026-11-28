@@ -75,18 +75,21 @@ test('P6: 0, 1 и 2 закреплённых при пяти лимитах св
 
 // ——— 5. Слова зоны — простые; исчерпанная норма — без «тратим отложенное» ———
 
-test('T1: слово зоны — простыми словами по статусу fin; норма кончилась — «Норма кончилась: сверх 258.»', () => {
+test('T1: слово зоны — простыми словами по статусу fin; норма кончилась — «Норма кончилась: сверх N.»', () => {
   reset();
   const v = (h) => text(one(summary(view(h), h), 'verdict'));
   const m = (h) => text(one(summary(view(h), h), 'means'));
-  assert.equal(v(NOV), 'Норма кончилась: сверх 258.');
-  assert.equal(m(NOV), 'Каждая новая трата уменьшает то, что останется к концу месяца.');
-  assert.equal(v(ANGELINA), 'Норма кончилась: сверх 258.', 'Ангелине — те же слова');
+  // W1: сверх на 0,1 % нормы — «почти ровно»; на 1 % и больше — «норма кончилась»
+  assert.equal(v(NOV), 'Почти ровно в норме: сверх 258.');
+  assert.equal(v({ ...NOV, spent: 288233, left: -30257 }), 'Норма кончилась: сверх 30 258.');
+  assert.equal(v(ANGELINA), 'Почти ровно в норме: сверх 258.', 'Ангелине — те же слова');
   assert.doesNotMatch(flat(seen(summary(view(ANGELINA), ANGELINA))), /отложенн/i);
-  const income = { ...NOV, zone: { status: 'over', word: 'сверх дохода' } };
-  assert.equal(v(income), 'Сверх дохода: сверх нормы на 258.');
+  const bare = { ...NOV, limits: NOV.limits.filter((l) => !l.eaten) };   // сверки нет — вторая фраза о новых тратах
+  assert.equal(m(bare), 'Каждая новая трата уменьшает то, что останется к концу месяца.');
+  const income = { ...bare, zone: { status: 'over', word: 'сверх дохода' } };
+  assert.equal(v(income), 'Сверх дохода: траты выше нормы на 258.');
   assert.equal(m(income), 'Новые траты идут из запасов.');
-  const over = { ...NOV, zone: { status: 'over', word: 'перерасход' } };
+  const over = { ...bare, zone: { status: 'over', word: 'перерасход' } };
   assert.equal(v(over), 'Перерасход: сверх нормы на 258.');
   assert.equal(m(over), 'Каждая новая трата идёт сверх нормы.');
   assert.equal(v(CALM), 'В норме: осталось 120 000, можно ~6 000 в день до конца месяца.');
@@ -170,8 +173,8 @@ test('T1: вывод «Бюджета» — та же фраза и та же ф
   assert.equal(v.means, hv.means);
   const entry = { kind: 'budget', month: '2026-11', data: B };
   const tree = moreScreen(entry, nav(null, { health: () => NOV }));
-  assert.equal(text(one(tree, 'verdict')), 'Норма кончилась: сверх 258.');
-  assert.equal(text(one(tree, 'means')), 'Каждая новая трата уменьшает то, что останется к концу месяца.');
+  assert.equal(text(one(tree, 'verdict')), 'Почти ровно в норме: сверх 258.');
+  assert.equal(text(one(tree, 'means')), 'Лимиты ушли сверх на 93 184, но резерв и остатки других лимитов покрыли почти всё.');
   assert.equal(text(one(tree, 'limits-sum')), '5 лимитов сверх, резерв кончился.');
   assert.deepEqual(keys(tree), ['limit:красота', 'limit:транспорт', 'limit:резерв', 'limit:продукты', 'limit:еда вне дома', 'limit:одежда']);
   const pins = createPins(null);
