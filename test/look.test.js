@@ -47,18 +47,19 @@ test('правка 2: полоса долей — доли по ширине и 
 });
 
 test('правка 2: строка категории со своим лимитом — полоска лимита и «из N»; с лимитом группы — подпись', () => {
-  const own = catRow({ rowClass: 'cat-row', cmpHead: 'к 1–11.10' }, { key: 'k', name: 'транспорт', sum: '6 000', share: '60 %',
+  const own = catRow({ rowClass: 'cat-row', cmpHead: 'к 1–11 октября' }, { key: 'k', name: 'транспорт', sum: '6 000', share: '60 %',
     delta: '↑ 1', deltaTone: '', deltaSay: 'больше на 1', color: '#827717', limit: 'лимит 2 000', of: 'из 2 000',
     bar: { fill: 1 / 3, limitAt: 1 / 3, color: '#827717' } }, () => {});
   assert.equal(one(own, 'limit-mark').style.left, '33.3%');
   assert.ok(seen(own).includes('из 2 000'));
   assert.ok(!seen(own).includes('лимит 2 000'));
   assert.match(own.getAttribute('aria-label'), /Транспорт, лимит 2 000: 6 000 RSD/);
-  assert.match(own.getAttribute('aria-label'), /к 1–11\.10 больше на 1/, 'диктор слышит слова, не стрелку');
+  assert.match(own.getAttribute('aria-label'), /к 1–11 октября больше на 1/, 'диктор слышит слова, не стрелку');
   const group = catRow({ rowClass: 'cat-row', cmpHead: '' }, { key: 'r', name: 'рестораны', sum: '1 500', share: '15 %',
-    delta: '', color: '#e05a8a', limit: 'в лимите «еда вне дома»', of: '', bar: null }, () => {});
-  assert.equal(one(group, 'bar'), null);
-  assert.ok(seen(group).includes('в лимите «еда вне дома»'));
+    delta: '', color: '#e05a8a', limit: 'лимит «еда вне дома»', limitLabel: 'лимит «еда вне дома»', of: 'из 5 000',
+    bar: { fill: 0.4, limitAt: null, color: 'var(--bar-used)' } }, () => {});
+  assert.ok(one(group, 'bar'), 'P6: у общего лимита тоже полоса');
+  assert.ok(seen(group).includes('лимит «еда вне дома»') && seen(group).includes('из 5 000'));
 });
 
 const NAV = { queued: () => [], focus() {}, render() {}, push() {}, unqueue() {} };
@@ -134,57 +135,21 @@ test('правка 6: «По месяцам» — текущий месяц ко
 
 // стенд S2 (R-27): подпись общего лимита с числами «в лимите «транспорт»: 26 273 из 5 876» в колонке имени при 320 px
 // резала имя до «тра…» и шла столбиком по слову. Подпись — своей строкой под строкой категории, на всю ширину
-test('R-27: подпись общего лимита — строкой под категорией на всю ширину, имя — в одну строку', () => {
-  const row = catRow({ rowClass: 'cat-row', cmpHead: 'к 1–26.10' }, { key: 'h', name: 'здоровье', sum: '12 351', share: '3 %',
-    delta: '↑ 3 851', deltaTone: '', deltaSay: 'больше на 3 851', color: '#43a047', limit: 'в лимите «здоровье»', limitOver: 'сверх 17 041', of: '', bar: null }, () => {});
+test('P6: общий лимит — подстрока на всю ширину: подпись «лимит «…»», полоса всего лимита, «сверх N» справа; имя — в одну строку', () => {
+  const row = catRow({ rowClass: 'cat-row', cmpHead: 'к 1–26 октября' }, { key: 'h', name: 'аптека', sum: '12 351', share: '3 %',
+    delta: '↑ 3 851', deltaTone: '', deltaSay: 'больше на 3 851', color: '#43a047', limit: 'лимит «здоровье»', limitLabel: 'лимит «здоровье»',
+    of: 'сверх 17 041', bar: { fill: 0.45, limitAt: 0.45, color: 'var(--over)' } }, () => {});
   const sub = one(row, 'cat-sub');
   assert.ok(sub && row.kids.includes(sub), 'подстрока — своя ячейка строки');
-  assert.equal(seen(one(sub, 'cat-of')), 'в лимите «здоровье»');
+  assert.equal(seen(one(sub, 'cat-of')), 'лимит «здоровье»');
   assert.equal(seen(one(sub, 'cat-end')), 'сверх 17 041');
-  assert.equal(one(sub, 'term').getAttribute('data-help'), 'in-limits');
+  assert.ok(one(sub, 'bar'), 'полоса в той же подстроке');
+  assert.equal(one(sub, 'term'), null, 'справки-термина в строке нет: «лимит» понятен без неё');
   assert.ok(one(sub, 'over-word'), '«сверх N» — своим словом, в цвете предупреждения');
-  assert.doesNotMatch(seen(one(row, 'cat-name')), /в лимите/);
+  assert.doesNotMatch(seen(one(row, 'cat-name')), /лимит/);
+  assert.match(row.getAttribute('aria-label'), /сверх на 17\s041/, 'диктор слышит «сверх на N»');
   const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
   assert.match(css, /\.cat-row > \.cat-sub \{[^}]*grid-column: 1 \/ -1;[^}]*text-align: left;/);
-});
-
-// повтор ревью p46a, находка 1: при 320 px от имени категории — 2–3 буквы («жи…»). Узкий экран ставит долю и «к …»
-// строкой под именем (style.css) — у строки и у шапки это свои ячейки
-test('находка 1: доля и «к …» — свои ячейки строки и шапки «Категорий»: узкий экран ставит их строкой под именем', () => {
-  const row = catRow({ rowClass: 'cat-row', cmpHead: 'к 1–26.10' }, { key: 'f', name: 'жильё', sum: '76 460', share: '21 %',
-    delta: '↑ 86', deltaTone: '', deltaSay: 'больше на 86', color: '#8d6e63', limit: '', of: '', bar: null }, () => {});
-  assert.equal(seen(one(row, 'cat-share')), '21 %');
-  assert.equal(one(row, 'cat-delta').kids[0].kids[0], '↑ ', 'стрелка — для глаз (aria-hidden), число слышно');
-  assert.equal(seen(one(row, 'cat-delta')), '86');
-  assert.doesNotMatch(one(row, 'cat-delta').getAttribute('class'), /\b(warn|good|bad)\b/, 'сравнение — нейтральным цветом');
-  const entry = { kind: 'cats', period: { kind: 'month', from: '2026-11-01', to: '2026-11-30' }, cat: null, title: '',
-    scope: 'all', bars: null, data: { from: '2026-11-01', to: '2026-11-30', end: '2026-11-26', scope: 'all', cat: null,
-      total: 10000, prev: { from: '2026-10-01', to: '2026-10-26', total: 9000 },
-      cats: [{ key: 'Expenses:Family:Rent', name: 'жильё', rsd: 10000, share: 1, limit: null, prev: 9000 }] } };
-  const head = one(catsScreen(entry, { today: () => '2026-11-26', focus() {}, render() {}, push() {} }), 'cat-head');
-  assert.equal(one(head, 'cat-share'), null, 'R2: доля — под именем в строке, колонки «доля» нет');
-  assert.equal(seen(one(head, 'cat-delta')), 'к 1–26.10');
-});
-
-test('U3: итог «Категорий» — вывод словами («на N меньше, чем …»), без цветного числа; «чем …» — слово со справкой «compare»', () => {
-  const el = stripChart({ ...STRIP, cmp: { text: 'на 335 670 меньше, чем 1–28 октября', lead: 'на 335 670 меньше,', than: 'чем 1–28 октября', sub: 'было 722 101' } });
-  assert.equal(seen(one(el, 'cmp')), 'на 335 670 меньше, чем 1–28 октябрябыло 722 101');
-  assert.equal(one(el, 'cmp').getAttribute('class'), 'cmp');
-  assert.equal(one(el, 'cmp-value'), null);
-  assert.equal(one(one(el, 'cmp'), 'term').getAttribute('data-help'), 'compare');
-});
-
-test('этап V: шапка колонки «к 1–28.10» — подпись, не ссылка (справка «compare» — у вывода над полосой); месяцы — легенда штриховки словами', () => {
-  const entry = { kind: 'cats', period: { kind: 'month', from: '2026-11-01', to: '2026-11-30' }, cat: null, title: '',
-    scope: 'all', bars: null, data: { from: '2026-11-01', to: '2026-11-30', end: '2026-11-26', scope: 'all', cat: null,
-      total: 10000, prev: { from: '2026-10-01', to: '2026-10-26', total: 9000 },
-      cats: [{ key: 'Expenses:Family:Rent', name: 'жильё', rsd: 10000, share: 1, limit: null, prev: 9000 }] } };
-  const screen = catsScreen(entry, { ...NAV, today: () => '2026-11-26' });
-  const head = one(screen, 'cat-head');
-  assert.equal(one(head, 'term'), null);
-  assert.equal(seen(one(head, 'cat-delta')), 'к 1–26.10');
-  const chart = barsChart({ bars: [], norm: null, note: 'все траты, тыс. RSD', aria: '', legend: 'Контур — месяц ещё идёт, данные по 26.11.' });
-  assert.equal(seen(one(chart, 'chart-legend')), 'Контур — месяц ещё идёт, данные по 26.11.');
 });
 
 // ——— этап V: одна полоса и одна справка на экране «Категорий» ———
@@ -193,7 +158,7 @@ const catsEntry = (data, cat = null) => ({ kind: 'cats', period: { kind: 'month'
   title: cat ? 'транспорт' : '', scope: 'all', bars: null, data: { from: '2026-11-01', to: '2026-11-30', end: '2026-11-26',
     scope: 'all', cat, total: 10000, prev: { from: '2026-10-01', to: '2026-10-26', total: 9000 }, ...data } });
 
-test('этап V: «в лимите» — термином только в первой строке; дальше — обычным текстом', () => {
+test('P6: строки с общим лимитом — полоса, подпись «лимит «…»» и «сверх N» у каждой; без справки-термина', () => {
   const group = (key, name, limit) => ({ key, name, rsd: 3000, share: 0.3, prev: 2000,
     limit: { name: limit, own: false, limit: 5000, spent: 6000 } });
   const screen = catsScreen(catsEntry({ cats: [group('Expenses:Family:Restaurants', 'рестораны', 'еда вне дома'),
@@ -201,9 +166,10 @@ test('этап V: «в лимите» — термином только в пе�
   { ...NAV, today: () => '2026-11-26' });
   const ofs = all(screen, 'cat-sub');
   assert.equal(ofs.length, 3);
-  assert.deepEqual(ofs.map((o) => all(o, 'term').length), [1, 0, 0]);
-  assert.deepEqual(ofs.map((o) => seen(o).replace(/\s+/g, ' ')), ['в лимите «еда вне дома»сверх 1 000',
-    'в лимите «еда вне дома»сверх 1 000', 'в лимите «здоровье»сверх 1 000']);
+  assert.deepEqual(ofs.map((o) => all(o, 'term').length), [0, 0, 0]);
+  assert.deepEqual(ofs.map((o) => all(o, 'bar').length), [1, 1, 1]);
+  assert.deepEqual(ofs.map((o) => seen(o).replace(/\s+/g, ' ')), ['лимит «еда вне дома»сверх 1 000',
+    'лимит «еда вне дома»сверх 1 000', 'лимит «здоровье»сверх 1 000']);
 });
 
 test('этап V: экран категории со своим лимитом сверх — число без красного, «сверх N» словом, полоса с меткой и штриховкой', () => {
@@ -235,32 +201,33 @@ test('этап V: подпись у крупного числа в шапке о
 
 // P5 (повтор ревью, согласованность): у строки категории одна подстрока — слева полоса своего лимита или «в лимите «…»»,
 // справа «из N» или «сверх N» тем же словом и чернилами; без лимита подстроки нет
-test('P5: подстрока строки категории — одна для всех видов лимита, «сверх N» всегда справа и в одних чернилах', () => {
+test('P6: подстрока строки категории — одна форма для своего и общего лимита: полоса, «из N» / «сверх N» справа в одних чернилах', () => {
   const row = (extra) => catRow({ rowClass: 'cat-row', cmpHead: '' }, { key: 'k', name: 'х', sum: '1', share: '1 %', delta: '',
-    color: '#000', limit: '', limitOver: '', of: '', bar: null, ...extra }, () => {});
+    color: '#000', limit: '', limitLabel: '', of: '', bar: null, ...extra }, () => {});
   const bar = { fill: 0.5, limitAt: null, color: 'var(--bar-used)' };
   const kinds = {
     none: row({}),
     ownIn: row({ limit: 'лимит 2 000', of: 'из 2 000', bar }),
     ownOver: row({ limit: 'лимит 2 000', of: 'сверх 4 000', bar: { ...bar, limitAt: 0.3 } }),
-    sharedIn: row({ limit: 'в лимите «здоровье»' }),
-    sharedOver: row({ limit: 'в лимите «здоровье»', limitOver: 'сверх 17 041' }),
+    sharedIn: row({ limit: 'лимит «здоровье»', limitLabel: 'лимит «здоровье»', of: 'из 5 000', bar }),
+    sharedOver: row({ limit: 'лимит «здоровье»', limitLabel: 'лимит «здоровье»', of: 'сверх 17 041', bar: { ...bar, limitAt: 0.3 } }),
   };
   assert.equal(one(kinds.none, 'cat-sub'), null);
   for (const k of ['ownIn', 'ownOver', 'sharedIn', 'sharedOver']) {
     assert.equal(all(kinds[k], 'cat-sub').length, 1, k);
     assert.equal(kinds[k].kids.at(-1), one(kinds[k], 'cat-sub'), `${k}: подстрока — последняя ячейка`);
+    assert.ok(one(kinds[k], 'bar'), `${k}: полоса`);
+    assert.ok(one(kinds[k], 'cat-end'), `${k}: «из N» / «сверх N» справа`);
   }
-  const end = (k) => one(kinds[k], 'cat-end');
-  assert.equal(seen(end('ownIn')), 'из 2 000');
-  assert.ok(!end('ownIn').classes.includes('over-word'));
-  assert.equal(end('sharedIn'), null);
+  assert.equal(one(kinds.ownIn, 'cat-of'), null, 'свой лимит — без подписи');
+  assert.equal(seen(one(kinds.sharedIn, 'cat-of')), 'лимит «здоровье»');
+  assert.ok(!one(kinds.ownIn, 'cat-end').classes.includes('over-word'));
   for (const k of ['ownOver', 'sharedOver']) {
-    assert.match(seen(end(k)), /^сверх /, k);
-    assert.ok(end(k).classes.includes('over-word'), k);
+    assert.match(seen(one(kinds[k], 'cat-end')), /^сверх /, k);
+    assert.ok(one(kinds[k], 'cat-end').classes.includes('over-word'), k);
   }
-  assert.ok(one(kinds.ownIn, 'bar') && !one(kinds.ownIn, 'cat-of'));
-  assert.ok(one(kinds.sharedIn, 'cat-of') && !one(kinds.sharedIn, 'bar'));
+  // не больше двух строк: имя+доля+сумма, и подстрока одной ячейкой
+  for (const k of Object.keys(kinds)) assert.ok(kinds[k].kids.length <= 5, k);
 });
 
 // P5 (повтор ревью, согласованность): при 320 px «к …» у строк — под именем; шапка не держит свою колонку справа

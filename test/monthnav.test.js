@@ -54,7 +54,9 @@ test('«Категории»: шапка — тот же компонент; в�
   const e = newCats(periodOf('month', '2026-11-10'));
   const t = catsScreen(e, nav);
   const head = one(t, 'month');
-  assert.match(seen(one(head, 'month-kicker')), /^Категории · Месяц/, 'T2: вид периода — кнопкой в строке вкладки');
+  assert.match(seen(one(head, 'month-kicker')), /^Категории\u00a0· Месяц/, 'T2: вид периода — кнопкой в строке вкладки');
+  // P6: точка прилипает к имени вкладки (неразрывный пробел перед ней) — строка не начинается с «·» даже при 200 % текста
+  assert.doesNotMatch(seen(one(head, 'month-kicker')), /[^\u00a0]·/);
   assert.deepEqual(labels(head).slice(1, 3), ['Прошлый период, Октябрь 2026', 'Следующий период']);   // S2: имена соседей
 });
 

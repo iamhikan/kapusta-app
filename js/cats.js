@@ -27,28 +27,19 @@ const diff = (n) => {
 const short = (iso) => `${iso.slice(8)}.${iso.slice(5, 7)}`.replace(/^0/, '');
 
 function cmpHead(prev, from) {
-  // столбец узкий: «к 11.11», «к 1–11.10», через месяц — «к 1.07–12.08», у года — «к 2025» (долг 12.11)
+  // P6 (ревью, язык): шапка столбца — словами, как вывод над полосой («к 1–28 октября»); у года — «к 2025» (долг 12.11)
   const y = prev.from.slice(0, 4);
   if (from.endsWith('-01-01') && prev.from === `${y}-01-01` && prev.to.startsWith(y) && !from.startsWith(y)) return `к ${y}`;
-  if (prev.from === prev.to) return `к ${short(prev.from)}`;
-  if (prev.from.slice(0, 7) === prev.to.slice(0, 7)) return `к ${Number(prev.from.slice(8))}–${short(prev.to)}`;
-  return `к ${short(prev.from)}–${short(prev.to)}`;
+  return `к ${prevText(prev, from)}`;
 }
 
-function limitText(l) {
-  // свой лимит (только эта категория) — «лимит N»; общий — чей он и его числа (Алексей 12.11: «хозяйство» на
-  // «Категориях» и «дом и хозяйство» на «Здоровье» — одна сумма, разные имена). R-27 (ревью 26.11): общий с тем же
-  // именем («здоровье» с «аптекой», «транспорт» с машиной) — тоже общий: его сумма — не сумма категории
-  if (!l) return '';
-  return mine(l) ? `лимит ${fmt(l.limit)}` : `в лимите «${l.name}»`;
-}
+// P6 (ревью, согласованность): у каждой категории с лимитом одна форма — полоса лимита, «из N» / «сверх N» справа.
+// Общий лимит — та же полоса (всего лимита) и подпись «лимит «…»»; общий с тем же именем, что у категории, — как свой
+const mine = (l, name = '') => !!l && (!!l.own || l.name.trim().toLowerCase() === String(name).trim().toLowerCase());
+const limitText = (l, name) => (!l ? '' : mine(l, name) ? `лимит ${fmt(l.limit)}` : `лимит «${l.name}»`);
+const limitOf = (l) => (l.spent > l.limit ? `сверх ${fmt(l.spent - l.limit)}` : `из ${fmt(l.limit)}`);
 
-// общий лимит пробит — словом «сверх N»; число «из» у строки категории не нужно: оно на «Здоровье»
-const overText = (l) => (l && !mine(l) && l.spent > l.limit ? `сверх ${fmt(l.spent - l.limit)}` : '');
-
-const mine = (l) => !!l && !!l.own;
-
-// полоска к своему лимиту — как на «Здоровье» (правка 2): сверх — до потраченного, лимит — метка (limitAt). Этап V:
+// полоска к лимиту — как на «Здоровье» (правка 2): сверх — до потраченного, лимит — метка (limitAt). Этап V:
 // и цвет — как на «Здоровье»: нейтральная заливка, сверх — штриховка чернилами предупреждения (не цвет категории)
 function barOf(l) {
   const [used, over] = ['var(--bar-used)', 'var(--over)'];
@@ -64,7 +55,7 @@ function head(body) {
   return {
     // этап V: полоса — как у строки лимита (метка и штриховка сверх); tone — только для слова «сверх», не для числа
     title: upper(body.name || ''), sum: fmt(body.total), fill, tone: over ? 'bad' : '', bar: l ? barOf(l) : null,
-    note: !l ? '' : l.own ? (over ? `сверх лимита ${fmt(l.spent - l.limit)}` : `из лимита ${fmt(l.limit)}`)
+    note: !l ? '' : mine(l, body.name) ? (over ? `сверх лимита ${fmt(l.spent - l.limit)}` : `из лимита ${fmt(l.limit)}`)
       : `лимит «${l.name}»: ${fmt(l.spent)} из ${fmt(l.limit)}`,
   };
 }
@@ -89,10 +80,10 @@ export function catsView(input) {
     key: c.key, name: c.name, sum: fmt(c.rsd), share: `${Math.round(c.share * 100)} %`,
     delta: c.prev == null ? '' : diff(c.rsd - c.prev).text, deltaTone: '', deltaSay: c.prev == null ? '' : diff(c.rsd - c.prev).say,
     color: sub ? `color-mix(in srgb, ${base} ${SHADES[Math.min(i, SHADES.length - 1)]}%, var(--track))` : colorOf(c.key),
-    limit: sub ? '' : limitText(c.limit), limitOver: sub ? '' : overText(c.limit), exact: !!c.exact,
-    // полоска — только у лимита одной категории (R-27): у общего она говорила о его сумме рядом с числом категории
-    bar: !sub && mine(c.limit) ? barOf(c.limit) : null,
-    of: !sub && mine(c.limit) ? (c.limit.spent > c.limit.limit ? `сверх ${fmt(c.limit.spent - c.limit.limit)}` : `из ${fmt(c.limit.limit)}`) : '',
+    limit: sub ? '' : limitText(c.limit, c.name), exact: !!c.exact,
+    limitLabel: !sub && c.limit && !mine(c.limit, c.name) ? limitText(c.limit, c.name) : '',
+    bar: !sub && c.limit ? barOf(c.limit) : null,
+    of: !sub && c.limit ? limitOf(c.limit) : '',
   }));
   // полоса долей (правка 2): 5 самых больших и «ещё N»; минусовые (возвраты больше трат) — только в списке
   const plus = body.cats.map((c, i) => ({ ...c, color: rows[i].color })).filter((c) => c.rsd > 0);

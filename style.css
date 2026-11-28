@@ -591,6 +591,9 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .cat-row > .cat-sub { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2);
   padding-left: 18px; margin-top: var(--space-1); text-align: left; }
 .cat-sub > .cat-of { text-wrap: pretty; }
+/* P6: общий лимит — подпись слева, полоса, «из N» справа: две строки у строки категории; узко — подпись своей строкой */
+.cat-row > .cat-sub.shared { grid-template-columns: auto minmax(48px, 1fr) auto; }
+.cat-sub.shared > .bar { min-width: 48px; }
 .cat-sub > .cat-end { text-align: right; white-space: nowrap; }
 /* «По дням»: календарь — плотность чернил по сумме; к плану — в норме, выше, вдвое выше */
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; }
@@ -656,6 +659,8 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   /* T2: имя · доля · сумма в первой строке, «к …» — под именем (без точки в начале строки) */
   .cat-row, .cat-row.no-cmp { grid-template-columns: minmax(0, 1fr) auto auto; row-gap: 2px; }
   .cat-row > .cat-delta { grid-row: 2; grid-column: 1 / -1; padding-left: 18px; text-align: left; }
+  .cat-row > .cat-sub.shared { grid-template-columns: minmax(0, 1fr) auto; }
+  .cat-sub.shared > .cat-of { grid-column: 1 / -1; }
   /* P5: шапка — в тех же колонках, что строки: «к 1–28.10» стоит второй строкой там же, где у строк стрелка (была колонкой справа) */
   /* «Операции»: сумма — не шире 42 % (имя «Univerexport» было «Un…») */
   .op-amount { max-width: 42%; }
@@ -865,4 +870,6 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 /* ответ на тему: тёмная подложка снижала контраст серого текста (4,24 при норме 4,5) — текст цветом основного */
 .help-item.help-pick p { color: var(--fg); }
 /* P5: экран в «Что делать» справки — ссылка в тексте ответа */
-.help-do .help-go { display: inline; min-height: 0; padding: 0; font: inherit; text-align: left; }
+.help-do .help-go { display: inline; min-height: 0; padding: 0; font: inherit; text-align: left; position: relative; }
+/* B5: касание 44 px — невидимая добавка, как у .term, без сдвига строки */
+.help-do .help-go::after { content: ''; position: absolute; inset: -12px -4px; border-radius: 6px; }

@@ -148,29 +148,26 @@ export function stripChart(v) {
 }
 
 // строка категории: имя, сумма, доля, «к …»; свой лимит — полоской «Здоровья» и «из N» (правка 2), лимит группы —
-// подписью «в лимите «…»». Этап V: «в лимите» — термином справки только в первой такой строке (help: false — дальше)
-export function catRow(v, r, onClick, { help = true } = {}) {
-  return h('button', { type: 'button', class: v.rowClass, 'aria-label': [`${cap(r.name)}${r.limit ? `, ${r.limit}` : ''}${r.limitOver ? `, ${r.limitOver}` : ''}: `
+// подписью «лимит «…»» (P6: и у общего — полоса)
+export function catRow(v, r, onClick) {
+  return h('button', { type: 'button', class: v.rowClass, 'aria-label': [`${cap(r.name)}${r.limit ? `, ${r.limit}` : ''}${/^сверх/.test(r.of || '') ? `, ${r.of.replace(/^сверх/, 'сверх на')}` : ''}: `
     + `${r.sum} RSD`, `доля ${r.share}`, r.delta ? `${v.cmpHead} ${r.deltaSay}` : ''].filter(Boolean).join(', '),
     'data-focus': `cat:${r.key}`, on: { click: () => onClick(r) } },
   h('span', { class: 'cat-name' }, h('span', { class: 'dot', style: { background: r.color } }),
     h('span', { class: 'grow' }, h('span', { class: 'ellipsis' }, cap(r.name)))),
   h('span', { class: 'num' }, r.sum), h('span', { class: 'num muted small cat-share' }, r.share),
   v.cmpHead ? h('span', { class: `num small cat-delta ${r.deltaTone}` }, /^[↑↓] /.test(r.delta) ? [h('span', { 'aria-hidden': 'true' }, r.delta.slice(0, 2)), r.delta.slice(2)] : r.delta) : null,
-  subline(r, help));
+  subline(r));
 }
 
-// P5 (повтор ревью, согласованность: было три вида — полоса с «из N», «в лимите «…» · сверх», пусто): одна строка под
-// именем — «подстрока». Слева: полоса своего лимита или подпись «в лимите «…»» общего; справа, всегда на том же месте и
-// тем же словом: «из N» (свой лимит в пределах) или «сверх N» (чернила предупреждения). Лимита нет — подстроки нет
-function subline(r, help) {
-  if (!r.bar && !r.limit) return null;
-  const note = r.limit && !r.bar
-    ? h('span', { class: 'cat-of muted small' }, help ? h('button', { type: 'button', class: 'term', 'data-help': 'in-limits' }, 'в лимите') : 'в лимите',
-      r.limit.slice(8)) : null;
-  const end = r.bar ? r.of : r.limitOver;
-  return h('span', { class: 'cat-sub' }, note || limitBar(r.bar),
-    end ? h('span', { class: `cat-end small ${/^сверх/.test(end) ? 'over-word' : 'muted'}` }, end) : null);
+// P6 (повтор ревью, согласованность: было два вида — полоса и текст «в лимите «…»»): подстрока одна у каждой категории с
+// лимитом — полоса лимита; у общего лимита слева от неё подпись «лимит «…»»; справа, на том же месте и тем же словом:
+// «из N» или «сверх N» (чернила предупреждения). Лимита нет — подстроки нет
+function subline(r) {
+  if (!r.bar) return null;
+  const label = r.limitLabel ? h('span', { class: 'cat-of muted small' }, r.limitLabel) : null;
+  return h('span', { class: `cat-sub${label ? ' shared' : ''}` }, label, limitBar(r.bar),
+    r.of ? h('span', { class: `cat-end small ${/^сверх/.test(r.of) ? 'over-word' : 'muted'}` }, r.of) : null);
 }
 
 function list(entry, nav, v) {
@@ -196,7 +193,7 @@ function list(entry, nav, v) {
     h('div', { class: `${v.rowClass} cat-head muted small` }, h('span', {}, entry.cat && !group ? 'подкатегория' : 'категория'),
       // этап V: шапка колонки — подпись, не ссылка (справка «compare» — у вывода над полосой)
       h('span', {}, 'сумма'), v.cmpHead ? h('span', { class: 'cat-delta' }, v.cmpHead) : null),
-    ...shown.map((r, i) => catRow(v, r, open, { help: i === shown.findIndex((x) => !x.bar && x.limit) })), toggle);
+    ...shown.map((r) => catRow(v, r, open)), toggle);
 }
 
 function bars(entry, today) {

@@ -33,10 +33,10 @@ export function monthNav({ title, sub = '', kicker = '', word = 'месяц', ca
     on: { click: () => { tap(); home.run(); } } }, home.label) : null;
   // первая строка сетки: имя вкладки (или заголовок) по центру и «?» справа; остальное — на всю ширину под ней
   return h('header', { class: `month${help ? ' with-help' : ''}` },
-    h('div', { class: 'month-title' }, kicker ? h('p', { class: 'month-kicker month-top' }, kicker, kindBtn ? [' · ', kindBtn] : null) : null,
+    h('div', { class: 'month-title' }, kicker ? h('p', { class: 'month-kicker month-top' }, kicker, kindBtn ? ['\u00a0· ', kindBtn] : null) : null,
       period || !step ? name : unit(name),
       period ? unit(h('span', { class: 'month-label' }, period)) : null,
-      sub ? h('p', { class: 'muted small' }, sub) : null, goHome),
+      sub ? h('p', { class: 'muted small' }, sub.replace(/ · /g, '\u00a0· ')) : null, goHome),
     help ? helpButton(help) : null);
 }
 

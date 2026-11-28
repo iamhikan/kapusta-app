@@ -59,7 +59,9 @@ test('список: сумма, доля, лимит периода и изме�
   assert.deepEqual([food.name, food.sum, food.share, food.delta, food.deltaTone, food.deltaSay],
     ['продукты', sp('3 000'), '30 %', '↑ 500', '', 'больше на 500']);
   assert.equal(food.limit, sp('лимит 9 000'));
-  assert.deepEqual([rest.limit, rest.limitOver], ['в лимите «еда вне дома»', '']);   // общий лимит — короткой подписью
+  // P6: общий лимит — тоже полоса (всего лимита), подпись «лимит «…»» и «из N» справа; одна форма у всех строк с лимитом
+  assert.deepEqual([rest.limitLabel, rest.of, rest.bar.fill], ['лимит «еда вне дома»', sp('из 5 000'), 0.4]);
+  assert.deepEqual([food.limitLabel, food.of], ['', sp('из 9 000')]);
   assert.deepEqual([rest.delta, rest.deltaTone, rest.deltaSay], ['0', '', 'без изменений']);
   assert.deepEqual([travel.delta, travel.deltaTone, travel.deltaSay], [sp('↓ 4 800'), '', sp('меньше на 4 800')]);
   assert.equal(pets.limit, '');
@@ -67,7 +69,7 @@ test('список: сумма, доля, лимит периода и изме�
   assert.deepEqual(v.cmp, { text: sp('на 2 500 меньше, чем 1–11 октября'), lead: sp('на 2 500 меньше,'), than: 'чем 1–11 октября', sub: sp('было 12 500') });
   assert.equal(catsView({ ...BODY, total: 12500 }).cmp.text, 'столько же, сколько 1–11 октября');
   assert.equal(catsView({ ...BODY, total: 13000 }).cmp.lead, sp('на 500 больше,'));
-  assert.equal(v.cmpHead, 'к 1–11.10');
+  assert.equal(v.cmpHead, 'к 1–11 октября');
 });
 
 test('без сравнения — без колонки изменений', () => {
@@ -137,8 +139,10 @@ test('категория из общего лимита — «в лимите «
     cat('Expenses:Family:Transport', 'транспорт', 600, { limit: { name: 'транспорт', own: false, limit: 2000, spent: 650 } }),
     cat('Expenses:Family:Food', 'продукты', 500, { limit: { name: 'продукты', own: true, limit: 9000, spent: 500 } }),
   ] });
-  // R-27 (ревью 26.11): «транспорт» вместе с машиной — общий лимит, хоть имя и то же: его число — не число категории
-  assert.deepEqual(v.rows.map((r) => r.limit), ['в лимите «дом и хозяйство»', 'в лимите «транспорт»', sp('лимит 9 000')]);
+  // P6: общий лимит с тем же именем, что у категории («транспорт»), — как свой: полоса без подписи; с другим — с подписью
+  assert.deepEqual(v.rows.map((r) => r.limit), ['лимит «дом и хозяйство»', sp('лимит 2 000'), sp('лимит 9 000')]);
+  assert.deepEqual(v.rows.map((r) => r.limitLabel), ['лимит «дом и хозяйство»', '', '']);
+  assert.ok(v.rows.every((r) => r.bar), 'у каждой категории с лимитом — полоса');
 });
 
 test('«В лимитах» вместо «Шкала градусника» (решение 51): подпись столбцов по месяцам', () => {
@@ -149,19 +153,19 @@ test('«В лимитах» вместо «Шкала градусника» (р
 
 test('прошлый период в столбце и в карточке: месяц у обоих концов, у года — «к 2025» и год в карточке (долг 12.11)', () => {
   const cmp = (from, to, prev) => { const v = catsView({ ...BODY, from, to, prev: { ...prev, total: 12500 } }); return [v.cmpHead, v.cmp.than]; };
-  assert.deepEqual(cmp('2026-11-01', '2026-11-30', { from: '2026-10-01', to: '2026-10-11' }), ['к 1–11.10', 'чем 1–11 октября']);
+  assert.deepEqual(cmp('2026-11-01', '2026-11-30', { from: '2026-10-01', to: '2026-10-11' }), ['к 1–11 октября', 'чем 1–11 октября']);
   assert.deepEqual(cmp('2026-10-01', '2026-12-31', { from: '2026-07-01', to: '2026-08-12' }),
-    ['к 1.07–12.08', 'чем 1 июля — 12 августа']);
+    ['к 1 июля — 12 августа', 'чем 1 июля — 12 августа']);
   assert.deepEqual(cmp('2026-01-01', '2026-12-31', { from: '2025-01-01', to: '2025-11-12' }),
     ['к 2025', 'чем 1 января — 12 ноября 2025']);
   assert.deepEqual(cmp('2026-11-02', '2026-11-08', { from: '2026-10-26', to: '2026-11-01' }),
-    ['к 26.10–1.11', 'чем 26 октября — 1 ноября']);
+    ['к 26 октября — 1 ноября', 'чем 26 октября — 1 ноября']);
   assert.deepEqual(cmp('2026-01-01', '2026-01-31', { from: '2025-12-01', to: '2025-12-11' }),
-    ['к 1–11.12', 'чем 1–11 декабря 2025']);
-  assert.deepEqual(cmp('2026-11-12', '2026-11-12', { from: '2026-11-11', to: '2026-11-11' }), ['к 11.11', 'чем 11 ноября']);
+    ['к 1–11 декабря 2025', 'чем 1–11 декабря 2025']);
+  assert.deepEqual(cmp('2026-11-12', '2026-11-12', { from: '2026-11-11', to: '2026-11-11' }), ['к 11 ноября', 'чем 11 ноября']);
 });
 
-test('правка 2, R-27: полоска к лимиту и «из N» — только у лимита одной категории; общий — без полоски', () => {
+test('P6: полоса к лимиту и «из N» / «сверх N» — у каждой категории с лимитом, своим или общим; без лимита — ничего', () => {
   const v = catsView({ ...BODY, cats: [
     cat('Expenses:Family:Food', 'продукты', 3000, { limit: { name: 'продукты', own: true, limit: 9000, spent: 3000 } }),
     cat('Expenses:Family:Transport', 'транспорт', 6000, { limit: { name: 'транспорт', own: false, limit: 2000, spent: 6000 } }),
@@ -175,8 +179,10 @@ test('правка 2, R-27: полоска к лимиту и «из N» — т�
   const over = catsView({ ...BODY, cats: [cat('Expenses:Family:Beauty', 'красота', 5000, { limit: { name: 'красота', own: true, limit: 2000, spent: 5000 } })] });
   assert.equal(over.rows[0].of, sp('сверх 3 000'), 'свой лимит пробит — словом «сверх», не числом «из»');
   assert.deepEqual(over.rows[0].bar, { fill: 2000 / 5000, limitAt: 2000 / 5000, color: 'var(--over)' });
-  assert.deepEqual([transport.bar, transport.of], [null, '']);       // R-27: лимит «транспорт» — и машина, полоска не её
-  assert.deepEqual([rest.bar, rest.of], [null, '']);
+  // общий лимит с тем же именем («транспорт» с машиной) — как свой: полоса лимита, «сверх N», без подписи
+  assert.deepEqual([transport.bar.limitAt, transport.of, transport.limitLabel], [2000 / 6000, sp('сверх 4 000'), '']);
+  // общий с другим именем — та же форма и подпись «лимит «…»»; полоса — всего лимита (2 000 из 5 000)
+  assert.deepEqual([rest.bar.fill, rest.of, rest.limitLabel], [0.4, sp('из 5 000'), 'лимит «еда вне дома»']);
   assert.deepEqual([pets.bar, pets.limit], [null, '']);
   const sub = catsView({ ...BODY, cat: 'Expenses:Family:Food', name: 'продукты', limit: null });
   assert.ok(sub.rows.every((r) => r.bar === null));                  // в подкатегориях лимита нет
@@ -202,8 +208,8 @@ test('R-27: «здоровье» 12 351 в общем лимите «здоро�
     cat('Expenses:Family:Pharmacy', 'аптека', 18793, { limit: { name: 'здоровье', own: false, limit: 14103, spent: 31144 } }),
   ] });
   const [health, pharmacy] = v.rows;
-  assert.deepEqual([health.bar, health.of, health.limit, health.limitOver], [null, '', 'в лимите «здоровье»', sp('сверх 17 041')]);
-  assert.equal(pharmacy.limit, health.limit);
+  assert.deepEqual([health.of, health.limitLabel, health.bar.limitAt], [sp('сверх 17 041'), '', 14103 / 31144]);
+  assert.deepEqual([pharmacy.of, pharmacy.limitLabel], [sp('сверх 17 041'), 'лимит «здоровье»']);
 });
 
 // R-31 п. 3 (ревью 26.11, решение 98, ответ 8): в подкатегориях «Продуктов» строка самих продуктов (`exact`) — «прочие

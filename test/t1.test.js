@@ -53,6 +53,26 @@ const find = (list, cls) => list.find((x) => x.classes && x.classes.includes(cls
 const reset = () => { ui.all = false; ui.more = false; ui.pinHint = false; };
 const keys = (tree) => all(tree, 'limit').map((b) => b.getAttribute('data-focus'));
 
+// P6 (ревью, статус): закреплённый лимит не вытесняет лимит сверх нормы из свёрнутого списка — заголовок говорит «5 сверх»,
+// и все пять строк на виду; закреплённые идут первыми, список короче «пяти и закреплённых», когда сверх нормы много
+test('P6: 0, 1 и 2 закреплённых при пяти лимитах сверх нормы — все пять сверх видны, закреплённые первыми', () => {
+  reset();
+  const OVER = ['limit:красота', 'limit:транспорт', 'limit:питомцы', 'limit:здоровье', 'limit:дом и хозяйство'];
+  const shown = (pinned) => {
+    const pins = createPins(null);
+    pinned.forEach((k) => pins.toggle(k));
+    return keys(find(nodes(NOV, nav(pins)), 'limits-list'));
+  };
+  for (const pinned of [[], ['одежда'], ['одежда', 'спорт'], ['здоровье', 'одежда']]) {
+    const got = shown(pinned);
+    for (const k of OVER) assert.ok(got.includes(k), `${pinned.join('+') || 'без закреплённых'}: нет ${k}`);
+    pinned.forEach((k, i) => assert.ok(got.slice(0, pinned.length).includes(`limit:${k}`), `закреплённый ${k} — в начале`));
+  }
+  // within-limit добавляются только до пяти строк: пять сверх — других уже не нужно
+  assert.equal(shown([]).length, 5);
+  assert.equal(shown(['одежда', 'спорт']).length, 7);
+});
+
 // ——— 5. Слова зоны — простые; исчерпанная норма — без «тратим отложенное» ———
 
 test('T1: слово зоны — простыми словами по статусу fin; норма кончилась — «Норма кончилась: сверх 258.»', () => {
@@ -95,11 +115,11 @@ test('T1: по умолчанию — пять строк лимита одни�
   assert.equal(all(card, 'limit-mini').length, 0, 'второго вида строки нет');
   assert.equal(one(card, 'within-head'), null, '«Ещё можно потратить» нет');
   assert.doesNotMatch(text(card), /можно/i);
-  // закреплённый — первым, остальные — по доле; всего пять
+  // закреплённый — первым, остальные — по доле; P6: закреплённый не вытесняет лимит сверх нормы — пять сверх и один закреплённый
   const pins = createPins(null);
   pins.toggle('одежда');
   const pinned = find(nodes(NOV, nav(pins)), 'limits-list');
-  assert.deepEqual(keys(pinned), ['limit:одежда', 'limit:красота', 'limit:транспорт', 'limit:питомцы', 'limit:здоровье']);
+  assert.deepEqual(keys(pinned), ['limit:одежда', 'limit:красота', 'limit:транспорт', 'limit:питомцы', 'limit:здоровье', 'limit:дом и хозяйство']);
   // спокойный месяц: тоже по доле, покрытый резервом — первым (сверх лимита)
   assert.deepEqual(keys(find(nodes(CALM), 'limits-list')), ['limit:питомцы', 'limit:путешествия', 'limit:продукты', 'limit:резерв']);
 });
@@ -356,6 +376,6 @@ test('T1: «Бюджет» при кончившейся норме — над �
 
 test('T1: правило «По дням» — словами семьи, без «разницы»', () => {
   const v = daysView({ month: '2026-11', days: 30, scope: 'all', norm: 257975, points: [] }, 'sum');
-  assert.equal(v.rule.text, 'Клетка — траты дня, как в «Потрачено». Платёж 🔁 или 📌 больше обычного входит в день только тем, на сколько он больше.');
+  assert.equal(v.rule.text, 'Клетка — траты дня, те же, что идут в траты месяца. Платёж 🔁 или 📌 больше обычного входит в день только тем, на сколько он больше.');
   assert.doesNotMatch(`${v.rule.text} ${v.rule.say}`, /разниц/);
 });

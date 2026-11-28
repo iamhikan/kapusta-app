@@ -184,8 +184,9 @@ function budgetBody(entry, nav) {
     h('div', { class: 'section-head' }, h('h2', {}, v.limits.title),
       h('span', { class: 'muted small' }, v.limits.sub)),
     limitsSummary(v.limitsHead),
+    // P6 (ревью, согласованность): пояснение 🔁 📌 — над списком, как на «Здоровье» и в «Операциях»
+    glyphLegend([...v.groups.map((g) => g.glyph || ''), ...v.limits.rows.map((r) => (r.gauge && r.gauge.glyph) || '')]),
     limitsCard(v, order(v.limits.rows, nav.pins ? nav.pins.list : []), limit),
-    glyphLegend(v.groups.map((g) => g.glyph || '')),
     plan || v.groups.length ? h('section', { class: 'card list folds' }, plan, ...v.groups.map(group)) : null];
 }
 

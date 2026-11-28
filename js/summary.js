@@ -113,14 +113,19 @@ function pinHint(nav) {
 
 // «Лимиты» (T1, критика A3: минимализм 2, согласованность 2): заголовок, одна строка-вывод без чисел (S1), строки одним
 // видом (limitRow) и в одном порядке (order: закреплённые, сверх лимита, по доле израсходованного). По умолчанию — первые
-// пять лимитов (закреплённые — всегда), остальные и регулярные сверх нормы — под «Показать все». Норма месяца кончилась —
+// пять лимитов (закреплённые и сверх лимита — всегда), остальные и регулярные сверх нормы — под «Показать все». Норма месяца кончилась —
 // над первой строкой «осталось N» одна подпись: это не «можно потратить» (P1). Пояснение 🔁 📌 — одно, под списком
 export const SHOWN = 5;
 function limits(v, data, nav) {
   if (!v.limits.length) return [];
   const rows = order(v.limits, nav.pins ? nav.pins.list : []);
   const own = rows.filter((l) => !(l.ops && l.ops.regular));
-  const first = own.slice(0, Math.max(SHOWN, own.filter((l) => l.pinned).length));
+  // P6 (ревью, статус): закреплённые и все лимиты сверх нормы видны всегда — иначе заголовок «5 лимитов сверх» над четырьмя
+  // строками; до SHOWN строк дополняют лимиты в пределах нормы
+  const must = (l) => l.pinned || !!l.over;
+  const room = Math.max(0, SHOWN - own.filter(must).length);
+  let free = room;
+  const first = own.filter((l) => must(l) || free-- > 0);
   const shown = ui.all ? rows : first;
   const more = (l) => h('details', { class: 'row-more', open: ui.reserve, on: { toggle: (e) => { ui.reserve = !!e.target.open; } } },
     h('summary', { 'data-focus': 'reserve-more' }, h('span', { class: 'grow' }, 'Из чего резерв'), icon(ICONS.down, 16)),
