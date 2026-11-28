@@ -579,7 +579,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   gap: var(--space-2); padding: var(--row-y) var(--row-x); min-height: var(--row-min); text-align: left; }
 .cat-row.no-cmp { grid-template-columns: minmax(0, 1fr) auto; }   /* без сравнения — две колонки */
 /* R2: доля — под именем, колонки «доля» нет */
-.cat-row > .cat-share { grid-row: 2; grid-column: 1; padding-left: 18px; text-align: left; margin-top: -2px; }
+.cat-row > .cat-share, .cat-row > :not(:first-child).cat-share { grid-row: 2; grid-column: 1; padding-left: 18px; text-align: left; margin-top: -2px; }
 .card.list > .more { border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-l) var(--radius-l); }
 .cat-row.cat-head { min-height: 32px; padding-top: 6px; padding-bottom: 6px; }
 .cat-row > :not(:first-child) { text-align: right; }
