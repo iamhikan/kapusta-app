@@ -784,3 +784,39 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 /* S2 */
 .cat-row.cat-head > .cat-delta { white-space: nowrap; }
 .cat-row.cat-head > .cat-delta::before { content: none; }   /* на 320 px строка не начинается точкой */
+/* S1 ————————————————————————————————————————————————————————————————————————————————————————————————————————— */
+/* «Здоровье»: одно «Подробнее» в сводке — сверка, доход, темп и кривая; отделено линией, текст тихий */
+.month-more { border-top: 1px solid var(--line); margin-bottom: calc(-1 * var(--space-2)); }
+.month-more > p { text-wrap: pretty; }
+.month-more > p + p { margin-top: var(--space-2); }
+.month-more > p:last-of-type { margin-bottom: var(--space-2); }
+.month-more .curve-body { padding: 0 0 var(--space-3); }
+/* лимиты в пределах — коротким списком: подпись списка, строка 44 px — имя и сколько ещё можно, шеврон */
+/* линия над подписью — рамкой с отступом слева, как у строк (не градиентом: детектор читал текст поверх градиента) */
+.within-head { padding: var(--space-3) var(--row-x) var(--space-1); }
+.list > .within-head { margin-left: var(--row-x); padding-left: 0; background-image: none; border-top-color: var(--line); }
+.list > .within-head + .limit-mini { background-image: none; }
+.limit-mini { width: 100%; display: flex; align-items: center; gap: var(--space-3); min-height: 44px;
+  padding: var(--space-2) var(--row-x); text-align: left; }
+.limit-mini:active { background-color: var(--press); }
+.limit-mini-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.limit-mini-sum { white-space: nowrap; text-align: right; }
+.limit-mini-sum b { font-weight: 600; }
+.limit-mini > svg { color: var(--muted); flex-shrink: 0; opacity: 0.7; }
+/* подсказка о закреплении — под списком, по краю текста; «Понятно» — ссылкой */
+.pin-hint { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-3); padding: 0 var(--space-4);
+  margin-top: calc(-1 * var(--space-2)); }
+.pin-hint > p { flex: 1 1 200px; text-wrap: pretty; }
+.pin-hint > .link { font-weight: 600; }
+/* «Бюджет»: вывод первым, норма — строкой под ним */
+.budget-norm { font-size: var(--text-m); font-weight: 600; text-wrap: pretty; }
+/* ошибка: шаг и техническая строка — каждая своей строкой */
+.detail .step, .detail .tech { display: block; }
+.detail .tech { margin-top: var(--space-1); overflow-wrap: anywhere; }
+/* текст 200 % (окно 195 px): короткая строка лимита — имя во всю ширину, число строкой ниже справа, шеврон — сбоку */
+@media (max-width: 319px) {
+  .limit-mini { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); row-gap: 2px; }
+  .limit-mini-name { grid-column: 1; }
+  .limit-mini-sum { grid-column: 1; grid-row: 2; justify-self: end; white-space: normal; }
+  .limit-mini > svg { grid-column: 2; grid-row: 1 / 3; }
+}

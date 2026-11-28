@@ -47,7 +47,7 @@ test('кто ответил — тот и вид (М2): 4xx — отказ сл�
     [503, { error: 'ledger не грузится' }, { error: 'fault', detail: 'HTTP 503 · ledger не грузится' }],
     [500, { error: 'сбой' }, { error: 'fault', detail: 'HTTP 500 · сбой' }],
     [502, NOBODY, { error: 'down', detail: 'HTTP 502 · mac.tail0.ts.net' }],
-    ['down', null, { error: 'down', detail: 'сеть: TypeError: Failed to fetch · mac.tail0.ts.net' }],
+    ['down', null, { error: 'down', detail: 'запрос не дошёл до Мака (Failed to fetch) · mac.tail0.ts.net' }],
   ];
   for (const [status, body, want] of cases) {
     assert.deepEqual(await get('/api/me', { base, initData: 'x', fetch: fake(status, body) }), want, String(status));
@@ -79,7 +79,7 @@ test('«не отвечает» — с причиной мелким шрифт�
   const http = await get('/api/me', { base, initData: 'x', fetch: fake(502, NOBODY) });
   assert.equal(http.detail, 'HTTP 502 · mac.tail0.ts.net');
   const net = await get('/api/me', { base, initData: 'x', fetch: fake('down') });
-  assert.equal(net.detail, 'сеть: TypeError: Failed to fetch · mac.tail0.ts.net');
+  assert.equal(net.detail, 'запрос не дошёл до Мака (Failed to fetch) · mac.tail0.ts.net');
 });
 
 test('Мак молчит дольше тайм-аута (решение 31: 8 с) — «не отвечает», запрос отменён', async () => {
@@ -92,7 +92,7 @@ test('Мак молчит дольше тайм-аута (решение 31: 8 �
   });
   const r = await get('/api/health', { base: 'https://mac.tail0.ts.net', initData: 'x', fetch: hang, timeout: 20 });
   assert.equal(r.error, 'down');
-  assert.equal(r.detail, 'сеть: нет ответа за 0.02 с · mac.tail0.ts.net');
+  assert.equal(r.detail, 'Мак не ответил за 0.02 с · mac.tail0.ts.net');
   assert.equal(aborted, true);
 });
 
@@ -122,14 +122,14 @@ const slowBody = async () => ({ status: 200, ok: true, json: () => new Promise((
 test('тело, которое не пришло за срок, — тайм-аут (М8: срок снимался до чтения тела — «Меняем…» висела)',
   { timeout: 2000 }, async () => {
     const o = { base: 'https://mac.tail0.ts.net', initData: 'x', fetch: slowBody, timeout: 20 };
-    assert.deepEqual(await get('/api/tx', o), { error: 'down', detail: 'сеть: нет ответа за 0.02 с · mac.tail0.ts.net' });
-    assert.deepEqual(await post('/x', {}, o), { error: 'down', detail: 'сеть: нет ответа за 0.02 с · mac.tail0.ts.net' });
+    assert.deepEqual(await get('/api/tx', o), { error: 'down', detail: 'Мак не ответил за 0.02 с · mac.tail0.ts.net' });
+    assert.deepEqual(await post('/x', {}, o), { error: 'down', detail: 'Мак не ответил за 0.02 с · mac.tail0.ts.net' });
   });
 
 test('обрыв сети при чтении тела — «Мак молчит», как обрыв до ответа', async () => {
   const cut = async () => ({ status: 200, ok: true, json: async () => { throw new TypeError('network error'); } });
   const r = await get('/api/tx', { base: 'https://mac.tail0.ts.net', initData: 'x', fetch: cut });
-  assert.deepEqual(r, { error: 'down', detail: 'сеть: TypeError: network error · mac.tail0.ts.net' });
+  assert.deepEqual(r, { error: 'down', detail: 'ответ Мака оборвался (network error) · mac.tail0.ts.net' });
 });
 
 // ---- POST: смена категории из карточки (этап 6)
@@ -165,7 +165,7 @@ test('POST — кто ответил, тот и вид (как у GET, М2): 4xx
     [503, { error: 'ledger не грузится' }, { error: 'fault', detail: 'HTTP 503 · ledger не грузится' }],
     [500, { error: 'сбой' }, { error: 'fault', detail: 'HTTP 500 · сбой' }],
     [502, NOBODY, { error: 'down', detail: 'HTTP 502 · mac.tail0.ts.net' }],
-    ['down', null, { error: 'down', detail: 'сеть: TypeError: Failed to fetch · mac.tail0.ts.net' }],
+    ['down', null, { error: 'down', detail: 'запрос не дошёл до Мака (Failed to fetch) · mac.tail0.ts.net' }],
   ];
   for (const [status, body, want] of cases) {
     assert.deepEqual(await post('/x', {}, { base, initData: 'q', fetch: fake(status, body) }), want, String(status));

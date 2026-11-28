@@ -83,8 +83,12 @@ export async function viewOf(cs) {
   return s && VIEWS.has(s.view) ? s.view : null;
 }
 
-// вида нет — слова для семьи: техническая строка («HTTP 503 · …») — только тому, про кого известно, что он Алексей
-export const familyWords = (view) => view !== 'all';
+// вида нет — слова для семьи: техническая строка («HTTP 503 · …») — только тому, про кого известно, что он Алексей.
+// S1 (ревью ui2, P3: «скажите Алексею» видел и Алексей — при первом открытии вид ещё неизвестен): три ответа — true
+// (Ангелина), false (Алексей), UNKNOWN (никто не известен). UNKNOWN — истина: справка показывает его как семье (без
+// дохода и ПР), а ошибка — без «скажите Алексею» и без технической строки (js/screens.js)
+export const UNKNOWN = 'unknown';
+export const familyWords = (view) => (view === 'all' ? false : view === 'family' ? true : UNKNOWN);
 
 function when(now) {
   // «2026-11-11T23:40:12» -> «11.11 в 23:40»

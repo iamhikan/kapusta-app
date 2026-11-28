@@ -1,28 +1,26 @@
-// «Здоровье» (DOM) под шапкой месяца: сводка месяца, «Темп месяца», лимиты, «Весь бюджет», остатки. Вид — view() из
+// «Здоровье» (DOM) под шапкой месяца: сводка месяца (с «Подробнее»), лимиты, «Весь бюджет», остатки. Вид — view() из
 // health.js. Редизайн U1 (28.11.2026, ревью p48a: последовательность 2, минимализм 2, помощь 2): каждый раздел начинается
 // выводом словами, потом числа; перерасход — одной кодировкой («сверх N» и штриховка); термин со справкой — кнопка .term.
 // Раньше экран собирал app.js — теперь здесь, чтобы тесты видели то, что видит человек.
 import { h, icon, tap, ICONS } from './dom.js';
 import { BOX, curve } from './chart.js';
-import { limitRow, limitsSummary, meter, term, words } from './limitrow.js';
+import { limitMini, limitRow, limitsSummary, meter, term, words } from './limitrow.js';
 import { newOps } from './screens.js';
 import { arrange } from './pins.js';
 
 const pct = (x) => `${(x * 100).toFixed(1)}%`;
 const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-// раскрыто ли (решение 14: кривая свёрнута у обоих; «Показать все» и «Из чего резерв» — свёрнуты); живёт, пока открыта
-// страница, как прежние curveOpen и allLimits в app.js
-export const ui = { curve: false, all: false, reserve: false, sum: false };
+// раскрыто ли (решение 14: кривая свёрнута у обоих — с S1 она под «Подробнее» сводки; «Показать все» и «Из чего
+// резерв» — свёрнуты); живёт, пока открыта страница. pinHint — «Понятно» у подсказки о закреплении (без localStorage)
+export const ui = { more: false, all: false, reserve: false, pinHint: false };
 
-// сводка месяца: вывод одной фразой → потрачено крупно «из нормы N» → полоса с чертой плана на сегодня → не больше двух
-// фактов. Месяц без курса (решение 81) — вывод «Нормы нет.», потрачено и причина
-export function summary(v) {
+// сводка месяца: вывод одной фразой (одно число «насколько плохо») → что это значит, без чисел → потрачено крупно «из
+// нормы N» → полоса с чертой плана на сегодня → «Подробнее» (S1, ревью ui2 P1: сверка, доход, темп и кривая спорили с
+// выводом четырьмя числами). Месяц без курса (решение 81) — вывод «Нормы нет.», потрачено и причина. data — ответ
+// «Здоровья» для кривой (без него — без кривой)
+export function summary(v, data = null) {
   const at = !v.bar || v.bar.plan == null ? null : pct(v.bar.plan);
-  // этап V: подпись числа — не термин (справка о доходе и резерве — кнопкой «?» и в итоге над лимитами)
-  const fact = (f) => h('div', { class: 'fact' },
-    h('dt', { class: 'muted small' }, f.label),
-    h('dd', { class: 'stat' }, f.over ? h('span', { class: 'over-word' }, f.value) : f.value));
   return h('section', { class: 'card pad hero' },
     h('p', { class: 'verdict' }, ...words(v.verdict)),
     // R1: норма исчерпана — что это значит для оставшихся дней, второй фразой
@@ -32,7 +30,7 @@ export function summary(v) {
       h('span', { class: 'hero-label muted small' }, v.scale && v.scale.pct ? `${v.big.label} · ${v.scale.pct}` : v.big.label),
       h('div', { class: 'big' }, h('span', { class: 'big-num' }, v.big.value),
         // «из нормы 257 975 RSD» — переносом по словам, число и RSD — вместе (окно 195 px: было за краем)
-        h('span', { class: 'muted big-of' }, ...(v.big.norm ? ['из ', term('нормы', 'norm'), ` ${v.big.norm}\u00a0RSD`] : ['RSD'])))),
+        h('span', { class: 'muted big-of' }, ...(v.big.norm ? ['из ', term('нормы', 'norm'), ` ${v.big.norm} RSD`] : ['RSD'])))),
     // полоса месяца — как полоса лимита (этап V): до нормы — нейтральная заливка, за нормой — штриховка; зона — точкой
     v.bar ? h('div', { class: 'hero-bar', role: 'img', 'aria-label': v.scale.aria }, meter({ ...v.bar, thin: false }))
       : null,
@@ -40,8 +38,24 @@ export function summary(v) {
     v.scale && v.scale.plan && at ? h('div', { class: 'plan-cap muted small' },
       h('span', { style: { left: at, transform: `translateX(-${at})` } }, term('план на сегодня', 'plan-today'), ` ${v.scale.plan}`))
       : null,
-    v.facts.length ? h('dl', { class: 'facts' }, ...v.facts.map(fact)) : null,
-    v.why ? h('p', { class: 'muted small why-norm' }, v.why) : null);   // R-21: причина «нормы нет» и нормы ≤ 0
+    v.why ? h('p', { class: 'muted small why-norm' }, v.why) : null,   // R-21: причина «нормы нет» и нормы ≤ 0
+    more(v, data));
+}
+
+// S1: одно «Подробнее» в сводке — как перерасход лимитов сложился в итог, остаток резерва, доход (Алексею), темп месяца
+// фразой и кривая (решение 14: кривая свёрнута — теперь внутри этого раскрытия, без второй кнопки). Раскрытое
+// переживает перерисовку. Сказать нечего — null
+function more(v, data) {
+  const chartOn = v.curve.chart && data;
+  if (!v.details.length && !v.pace && !chartOn) return null;
+  const legend = (cls, word) => h('span', { class: 'legend-item' }, h('span', { class: `swatch ${cls}` }), word);
+  return h('details', { class: 'sum-more month-more', open: ui.more, on: { toggle: (e) => { ui.more = !!e.target.open; } } },
+    h('summary', { 'data-focus': 'month-more' }, h('span', {}, 'Подробнее'), icon(ICONS.down, 16)),
+    ...v.details.map((parts) => h('p', {}, ...words(parts))),
+    v.pace ? h('p', {}, v.pace) : null,
+    chartOn ? h('div', { class: 'curve-body' }, chart(curve(data)),
+      h('div', { class: 'legend muted small' }, legend('spent', 'траты'), legend('plan', 'план'),
+        data.closed ? null : legend('forecast', 'прогноз'))) : null);
 }
 
 function chart(c) {
@@ -62,38 +76,43 @@ function chart(c) {
     h('svg:circle', { cx: c.end.x, cy: c.end.y, r: 5, class: 'dot' }));
 }
 
-// строка-переход одного вида на всём экране: имя, подпись под ним, шеврон (редизайн U1: «Темп месяца» был карточкой с
-// заголовком 17 px, «Весь бюджет» — строкой 15 px без подписи)
-// подпись — всегда тихая: сравнение с нормой сказано словами (этап V: было оранжевым и зелёным)
-const navText = (title, sub) => h('span', { class: 'grow' }, h('span', { class: 'nav-title' }, title),
-  sub ? h('span', { class: 'nav-sub small muted' }, sub) : null);
-
-// «Темп месяца» (решение 14 — свёрнут): прогноз словами в подписи, кривая — по нажатию; кривой нет (снимок, решение
-// 32) — строка без раскрытия
-function pace(v, data, nav) {
-  const label = navText('Темп месяца', v.curve.note.text);
-  if (!v.curve.chart) return h('section', { class: 'card pace' }, h('div', { class: 'nav-row' }, label));
-  const head = h('button', { type: 'button', class: 'nav-row', 'aria-expanded': String(ui.curve), 'data-focus': 'pace',
-    on: { click: () => { tap(); ui.curve = !ui.curve; nav.render(); } } }, label, icon(ui.curve ? ICONS.up : ICONS.down, 18));
-  if (!ui.curve) return h('section', { class: 'card pace' }, head);
-  const legend = (cls, word) => h('span', { class: 'legend-item' }, h('span', { class: `swatch ${cls}` }), word);
-  return h('section', { class: 'card pace' }, head, h('div', { class: 'curve-body' }, chart(curve(data)),
-    h('div', { class: 'legend muted small' }, legend('spent', 'траты'), legend('plan', 'план'),
-      data.closed ? null : legend('forecast', 'прогноз'))));
-}
-
 // строка лимита -> операции этих трат за месяц (решение 3); перебор регулярной — «В норме» вместо «Лимит»
 const opsOf = (l, data, nav) => () => {
   tap();
   nav.push(newOps(data.month, { title: upper(l.name), params: l.ops, reserve: !!l.note, limitWord: l.limitWord || null }));
 };
 
-// «Лимиты»: заголовок, итог (вывод строкой, подробности свёрнуты), строки. У резерва под строкой — свёрнутое «Из чего
-// резерв». Заголовок — не термин (этап V): справка — кнопкой «?» в шапке
+// S1: подсказка, что лимит можно закрепить (этап F: закрепление есть на экране лимита, но его не находили). Видна, пока
+// человек ничего не закрепил и не нажал «Понятно»; «Понятно» помнит это устройство (localStorage, как «Понятно» у
+// значков R-4), без него — до закрытия страницы. Закреплять негде (нет CloudStorage — nav.pins нет) — подсказки нет
+const HINT = 'kapusta.pinhint';
+function hintSeen() {
+  if (ui.pinHint) return true;
+  try { return globalThis.localStorage ? globalThis.localStorage.getItem(HINT) === '1' : false; } catch { return false; }
+}
+function pinHint(nav) {
+  if (!nav.pins || nav.pins.list.length || hintSeen()) return null;
+  const ok = () => {
+    tap();
+    ui.pinHint = true;
+    try { if (globalThis.localStorage) globalThis.localStorage.setItem(HINT, '1'); } catch { /* приватный режим */ }
+    if (nav.focus) nav.focus('limits-more');   // кнопка уходит — фокус на «Показать все» под списком
+    nav.render();
+  };
+  return h('div', { class: 'pin-hint' },
+    h('p', { class: 'small muted' }, 'Нужный лимит можно поставить первым: откройте его и нажмите «Закрепить на „Здоровье“».'),
+    h('button', { type: 'button', class: 'link', 'data-focus': 'pin-hint', on: { click: ok } }, 'Понятно'));
+}
+
+// «Лимиты»: заголовок, одна строка-вывод без чисел (S1), строки. По умолчанию полосами — закреплённые, сверх лимита и
+// резерв (у него под строкой — свёрнутое «Из чего резерв»); остальные — коротким списком «Ещё можно потратить» (S1,
+// ревью ui2 P2: Ангелине «можно ли ещё на одежду» — без «Показать все»). Заголовок — не термин (этап V)
 function limits(v, data, nav) {
   if (!v.limits.length) return [];
   const pinned = arrange(v, nav.pins ? nav.pins.list : []);   // этап F: закреплённые — первыми, и в свёрнутом списке
+  const front = new Set(pinned.limits.filter((l) => l.pinned).map((l) => l.key));
   const shown = ui.all ? pinned.limits : pinned.top;
+  const within = ui.all ? [] : v.within.filter((l) => !front.has(l.key));
   const more = (l) => h('details', { class: 'row-more', open: ui.reserve, on: { toggle: (e) => { ui.reserve = !!e.target.open; } } },
     h('summary', { 'data-focus': 'reserve-more' }, h('span', { class: 'grow' }, 'Из чего резерв'), icon(ICONS.down, 16)),
     h('p', { class: 'small muted' }, l.detail));
@@ -105,9 +124,13 @@ function limits(v, data, nav) {
     : null;
   return [
     h('div', { class: 'section-head' }, h('h2', {}, 'Лимиты')),
-    limitsSummary(v.overview, { open: ui.sum, toggle: (open) => { ui.sum = open; } }),
+    limitsSummary(v.limitsHead),
     h('section', { class: 'card list limits-list' }, ...shown.flatMap((l) => [
-      limitRow(l, { plan: data.closed ? null : v.plan, open: opsOf(l, data, nav) }), l.detail ? more(l) : null]), toggle),
+      limitRow(l, { plan: data.closed ? null : v.plan, open: opsOf(l, data, nav) }), l.detail ? more(l) : null]),
+    within.length ? [h('div', { class: 'within-head small muted' }, v.withinLabel),
+      ...within.map((l) => limitMini(l, { closed: !!data.closed, open: opsOf(l, data, nav) }))] : null,
+    toggle),
+    pinHint(nav),
   ];
 }
 
@@ -128,8 +151,8 @@ function links(v, data, nav) {
 }
 
 // всё «Здоровье» под шапкой месяца; nav — { push(entry), render() } из app.js. R1 (ревью ui2, минимализм 2): сводка,
-// лимиты, потом короткие строки; список остатков — экран «Остатки» (js/balances.js). Месяц без нормы (решение 81) —
-// без лимитов и без строки «Весь бюджет», как было
+// лимиты, потом короткие строки; список остатков — экран «Остатки» (js/balances.js). S1: «Темп месяца» — под
+// «Подробнее» сводки. Месяц без нормы (решение 81) — без лимитов и без строки «Весь бюджет», как было
 export function homeBody(v, data, nav) {
-  return [summary(v), ...limits(v, data, nav), pace(v, data, nav), links(v, data, nav)];
+  return [summary(v, data), ...limits(v, data, nav), links(v, data, nav)];
 }

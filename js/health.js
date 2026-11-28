@@ -20,7 +20,6 @@ const OLD_WORD = { 'быстрее плана': 'тратим быстрее п�
 // своё «покрыто резервом» страница не считает. Итог месяца: в плане — «в лимите»
 const COLOR = { ok: 'var(--bar-used)', fast: 'var(--bar-used)', over: 'var(--over)', covered: 'var(--muted)' };
 const SAY = { ok: 'в плане', fast: 'выше плана', over: 'сверх лимита', covered: 'сверх лимита, покрыто резервом' };
-export const TOP = 6;   // лимитов сразу; остальные — по «Все N»
 // группы остатков (решение 48), порядок показа; прежний сервер без group — одна группа без заголовка
 const GROUPS = [['cash', 'Наличные'], ['cards', 'Карты и счета'], ['business', 'Бизнес'], ['debts', 'Долги']];
 
@@ -87,92 +86,113 @@ export const OVER_HINT = 'обычная сумма заложена заран�
 const overBy = (n) => `сверх ${fmt(n)}`;
 const over = (text, extra = {}) => ({ text, over: true, ...extra });
 
-// весь перерасход других лимитов, который должен был покрыть резерв, и сколько из него не покрыто
-function shortOf(r) {
-  const all = r.hit.reduce((sum, l) => sum + l.over, 0);
-  return { all, left: all - r.res.eaten };
-}
+// S1 (ревью ui2: «258 233 из 257 975, сверх 257»): fin округляет каждое число отдельно, и его разница (left, over) с
+// разницей показанных чисел расходится на 1. Разница на экране — всегда из показанных (округлённых) чисел
+export const diff = (a, b) => Math.round(a) - Math.round(b);
+// перерасход строки (лимит, регулярная) — показанное «потрачено» минус показанное «из»
+const overOf = (l) => Math.max(0, diff(l.spent, l.limit));
+
+// весь перерасход других лимитов, который должен был покрыть резерв
+const allOver = (r) => sumOver(r.hit);
 
 // подробности резерва (решение 51; R-10; повтор ревью п. 8) — свёрнуто под его строкой: слагаемые дают число строки
 // («62 886 из 62 886»), «весь перерасход других» — сколько он должен был покрыть и чей
 function reserveDetail(r) {
   if (!r) return '';
-  const head = `Свои траты резерва ${fmt(r.res.spent - r.res.eaten)} и перерасход других лимитов ${fmt(r.res.eaten)}`
+  const head = `Свои траты резерва ${fmt(diff(r.res.spent, r.res.eaten))} и перерасход других лимитов ${fmt(r.res.eaten)}`
     + ` — вместе ${fmt(r.res.spent)}.`;
-  return r.short ? `${head} Весь перерасход других — ${fmt(shortOf(r).all)}: ${quoted(r.hit)}.` : `${head} Покрыл ${quoted(r.hit)}.`;
+  return r.short ? `${head} Весь перерасход других — ${fmt(allOver(r))}: ${quoted(r.hit)}.` : `${head} Покрыл ${quoted(r.hit)}.`;
 }
 
 // регулярные выше обычного: «1 регулярная трата», «3 регулярные траты»
 const REGS = ['регулярная трата', 'регулярные траты', 'регулярных трат'];
-const sumOver = (rows) => rows.reduce((s, l) => s + l.over, 0);
+const sumOver = (rows) => rows.reduce((s, l) => s + overOf(l), 0);
 
 // R1 (ревью ui2, P1: «сверх 257» в сводке и «сверх 93 184» над лимитами без связи): перерасход лимитов и итог месяца
 // связаны арифметикой нормы — норма = все лимиты с резервом: лимиты сверх N, резерв покрыл R, в других лимитах осталось
-// U, регулярные выше обычного добавили G, итого месяц сверх K: N − R − U + G = K. Числа — сервера; каждое округлено, и
-// сумма U строк расходится с остатком до 1 на строку: U берём так, чтобы фраза сходилась (N − R + G − K), если он не
-// дальше этого допуска от суммы строк. Не сходится (прежний сервер, лимит вне нормы) или месяц в норме — null: тогда
-// фраза без арифметики
+// U, регулярные выше обычного добавили G, итого месяц сверх K: N − R − U + G = K. S1: K — разница показанных «потрачено»
+// и нормы, как в выводе; N и G — суммы показанных «сверх» строк. Остатки строк округлены каждый, и их сумма расходится с
+// U до 1 на строку: U берём так, чтобы фраза сходилась, если он не дальше этого допуска от суммы строк. Не сходится
+// (прежний сервер, лимит вне нормы) или месяц в норме — null: тогда фраза без арифметики
 function linkOf(h, rv, regs) {
-  if (!rv || !rv.short || h.left == null || h.left >= 0) return null;
+  if (!rv || !rv.short || h.norm == null) return null;
+  const k = diff(h.spent, h.norm);
+  if (k <= 0) return null;
   const others = h.limits.filter((l) => l !== rv.res);
   const n = sumOver(others);
   const g = sumOver(regs);
-  const u = n - rv.res.eaten + g + h.left;
-  const rows = others.filter((l) => l.spent < l.limit).reduce((s, l) => s + l.limit - l.spent, 0);
+  const r = Math.round(rv.res.eaten);
+  const u = n - r + g - k;
+  const rows = others.filter((l) => l.spent < l.limit).reduce((s, l) => s + diff(l.limit, l.spent), 0);
   if (u < 0 || Math.abs(u - rows) > others.length + regs.length) return null;
-  return { r: rv.res.eaten, u, g, k: -h.left };
+  return { n, r, u, g, k };
 }
 
-// редизайн U1, этап V: итог над лимитами — первая строка-вывод видна, остальное — под «Подробнее». R1: первая строка
-// говорит, сколько лимитов сверх и что с этим стало: резерв покрыл всё; или резерв кончился — и тогда, как перерасход
-// лимитов дошёл до итога месяца (linkOf), а если связи числами нет — что остальное берётся из других лимитов (было
-// «Не покрыто N — на столько меньше осталось другим лимитам»). Регулярные выше обычного — строкой под «Подробнее», если
-// их числа нет во фразе. Цвет — только у слова «сверх N». Термины — только в строке-выводе. Ничего сверх — []
-function overview(h, rv, regs) {
-  const hot = h.limits.filter((l) => l.state === 'over' || l.state === 'covered');
-  const reserve = (text) => ({ text, help: 'reserve' });
+const hotOf = (h) => h.limits.filter((l) => l.state === 'over' || l.state === 'covered');
+const upFirst = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// S1 (ревью ui2, P1 минимализм: над лимитами была сверка из пяти чисел): одна короткая строка без чисел — сколько
+// лимитов сверх и что с резервом; числа — в строках и под «Подробнее» в сводке. Ничего сверх — «Все лимиты в пределах»
+// (и регулярные выше обычного, если есть). Лимитов нет (месяц без нормы) — null. Цвет — у слова «сверх»; термины — «сверх»
+// и «резерв»; plain — без терминов (вывод «Бюджета»: там «резерв» — термином в строке нормы)
+export function limitsHeadOf(h, { plain = false } = {}) {
+  if (!h.limits.length) return null;
+  const rv = reserveHit(h.limits);
+  const hot = hotOf(h);
+  const regs = h.regulars || [];
+  const help = (id) => (plain ? {} : { help: id });
+  if (hot.length) {
+    const head = [`${count(hot.length, ['лимит', 'лимита', 'лимитов'])} `, over('сверх', { ...help('over'), calm: !!rv && !rv.short })];
+    if (!rv) return [...head, '.'];
+    return [...head, ', ', { text: 'резерв', ...help('reserve') }, rv.short ? ' кончился.' : ' покрыл всё.'];
+  }
+  return regs.length ? [`Все лимиты в пределах, но ${count(regs.length, REGS)} выше обычного.`] : ['Все лимиты в пределах.'];
+}
+
+// S1: под «Подробнее» в сводке — то, что раньше спорило с выводом: как перерасход лимитов сложился в итог месяца, остаток
+// резерва, доход (только Алексею, решение 11), регулярные закрытого месяца (решение 44). Строка — фраза из частей (words)
+function detailsOf(h, rv) {
+  const regs = h.regulars || [];
+  const hot = hotOf(h);
   const link = linkOf(h, rv, regs);
   const lines = [];
-  if (hot.length) {
-    const head = [`${count(hot.length, ['лимит', 'лимита', 'лимитов'])} из ${h.limits.length}: ${hot.length > 1 ? 'вместе ' : ''}`,
-      over(`сверх\u00a0${fmt(sumOver(hot))}`, { help: 'over', calm: !!rv && !rv.short })];
-    if (!rv) lines.push([...head, '.']);
-    else if (!rv.short) lines.push([...head, ', ', reserve('резерв'), ' покрыл всё.']);
-    else if (link) {
-      lines.push([...head, '. ', reserve('Резерв'), ` покрыл ${fmt(link.r)} и кончился, в других лимитах осталось ${fmt(link.u)}`
-        + (link.g ? `, регулярные траты выше обычного добавили ${fmt(link.g)}` : '') + '. Итого месяц ',
-      over(`сверх нормы на\u00a0${fmt(link.k)}`), '.']);
-    } else {
-      const rest = sumOver(rv.hit) - rv.res.eaten;
-      lines.push([...head, '. ', reserve('Резерв'), ` покрыл ${fmt(rv.res.eaten)} и кончился`
-        + (rest > 0 ? `: остальные ${fmt(rest)} берутся из других лимитов.` : '.')]);
-    }
+  if (link) {
+    lines.push([`Лимиты сверх на ${fmt(link.n)}. Резерв покрыл ${fmt(link.r)} и кончился, в других лимитах осталось ${fmt(link.u)}`
+      + (link.g ? `, регулярные траты выше обычного добавили ${fmt(link.g)}` : '') + '. Итого месяц ',
+    over(`сверх нормы на ${fmt(link.k)}`), '.']);
+  } else if (hot.length) {
+    const n = sumOver(h.limits.filter((l) => !(rv && l === rv.res)));
+    const rest = rv && rv.short ? allOver(rv) - Math.round(rv.res.eaten) : 0;
+    const res = !rv ? '' : rv.short ? ` Резерв покрыл ${fmt(rv.res.eaten)} и кончился${rest > 0 ? `: остальные ${fmt(rest)} берутся из других лимитов.` : '.'}`
+      : ` Резерв покрыл всё, в нём осталось ${fmt(Math.max(0, diff(rv.res.limit, rv.res.spent)))}.`;
+    lines.push([`Лимиты сверх на ${fmt(n)}.${res}`]);
   }
   if (regs.length && !(link && link.g)) {
-    // без лимитов сверх эта строка — вывод: «сверх» в ней — термин справки
-    lines.push([`${hot.length ? 'Ещё ' : ''}${count(regs.length, REGS)} выше обычного: ${regs.length > 1 ? 'вместе ' : ''}`,
-      over(`сверх\u00a0${fmt(sumOver(regs))}`, hot.length ? {} : { help: 'over' }), '.']);
+    lines.push([`${upFirst(count(regs.length, REGS))} выше обычного: ${regs.length > 1 ? 'вместе ' : ''}`,
+      over(`сверх ${fmt(sumOver(regs))}`), '.']);
   }
+  if (h.available) {
+    const left = h.available.left;
+    lines.push(left >= 0 ? [`Если ничего не откладывать, можно потратить ещё ${fmt(left)}.`]
+      : ['Траты больше дохода месяца: ', over(`сверх ${fmt(-left)}`), '.']);
+  }
+  if (h.closed && h.regular) lines.push([`Обязательные и регулярные платежи за месяц: ${fmt(h.regular)}.`]);
   return lines;
 }
 
-function curveNote(h) {
-  // решение 81: нормы нет — итог или прогноз без сравнения с нормой
-  if (h.norm == null) return { text: h.closed ? `итог ${fmt(h.spent)}` : `прогноз ${fmt(h.forecast)}`, tone: '' };
+// S1: темп месяца — фразой под «Подробнее» (было строкой-раскрытием «Темп месяца» под лимитами: третье число
+// «насколько плохо» рядом с выводом). Решение 81: нормы нет — только прогноз. Закрытый месяц — когда кончилась норма
+// (итог уже крупно в сводке); кривая отрезана в снимке (решение 32) — сказать нечего. Разница — из показанных чисел
+function paceOf(h) {
   if (h.closed) {
-    if (!h.curve.length) {   // кривая отрезана в снимке (решение 32) — по итогу
-      return h.spent > h.norm ? { text: `итог ${fmt(h.spent)} · сверх нормы на ${fmt(h.spent - h.norm)}`, tone: 'bad' }
-        : { text: `итог ${fmt(h.spent)} · в пределах нормы`, tone: 'good' };
-    }
+    if (h.norm == null || !h.curve.length) return '';
     const crossed = h.curve.find(([, total]) => total > h.norm);
-    if (!crossed) return { text: `итог ${fmt(h.spent)} · в пределах нормы`, tone: 'good' };
-    return { text: `итог ${fmt(h.spent)} · норма кончилась ${crossed[0]} ${OF_MONTH[Number(h.month.slice(5)) - 1]}`,
-      tone: 'bad' };
+    return crossed ? `Норма кончилась ${crossed[0]} ${OF_MONTH[Number(h.month.slice(5)) - 1]}.` : 'Весь месяц траты были в пределах нормы.';
   }
-  // редизайн U1: «сверх нормы» уже сказано выводом сводки — у темпа прогноз, куда месяц придёт
-  if (h.spent > h.norm && h.forecast == null) return { text: `сверх нормы на ${fmt(h.spent - h.norm)}`, tone: 'bad' };
-  if (h.forecast > h.norm) return { text: `прогноз ${fmt(h.forecast)} · выше нормы на ${fmt(h.forecast - h.norm)}`, tone: 'warn' };
-  return { text: `прогноз ${fmt(h.forecast)} · в пределах нормы`, tone: 'good' };
+  if (h.forecast == null) return '';
+  const head = `Прогноз на конец месяца ${fmt(h.forecast)}`;
+  if (h.norm == null) return `${head}.`;
+  return diff(h.forecast, h.norm) > 0 ? `${head}, выше нормы на ${fmt(diff(h.forecast, h.norm))}.` : `${head}, в пределах нормы.`;
 }
 
 function scaleOf(h) {
@@ -205,34 +225,37 @@ const zoneHelp = (z) => (z.status === 'over' && /дохода/.test(z.word) ? 'z
 function verdictOf(h, zone) {
   const head = (tail) => ({ text: upper(zone.word), help: zone.help, tone: zone.tone, tail });
   if (h.norm == null) return [head('.')];
-  if (h.left < 0) return [head(':'), ' норма исчерпана, ', over(overBy(-h.left)), '.'];
+  // S1: «сверх» и «осталось» — разница показанных «потрачено» и нормы (fin: left из точных сумм)
+  const room = diff(h.norm, h.spent);
+  if (h.left < 0) return [head(':'), ' норма исчерпана, ', over(overBy(room < 0 ? -room : -h.left)), '.'];
+  const left = fmt(Math.max(0, room));
   if (!h.closed && h.per_day != null) {
-    return [head(':'), ` осталось ${fmt(h.left)}, можно ~${fmt(h.per_day)} `, { text: 'в день', help: 'per-day' }, ' до конца месяца.'];
+    return [head(':'), ` осталось ${left}, можно ~${fmt(h.per_day)} `, { text: 'в день', help: 'per-day' }, ' до конца месяца.'];
   }
-  return [head(':'), ` осталось из нормы ${fmt(h.left)}.`];
+  return [head(':'), ` осталось из нормы ${left}.`];
 }
 
-// R1: что исчерпанная норма значит для оставшихся дней — второй фразой под выводом (только у идущего месяца). Дни — как
-// «можно в день» в fin (days_left: с сегодняшним). Слова — без дохода: их видит и Ангелина
-const DAYS = ['день', 'дня', 'дней'];
+// S1 (ревью ui2, принцип 1: «Бюджет» — самый тяжёлый по словам экран — начинался числом): вывод «Бюджета» — слово зоны
+// месяца (термин, точка цвета зоны) и та же строка, что над лимитами «Здоровья», без терминов внутри. «Здоровья» месяца
+// нет или у месяца нет нормы — null
+export function budgetVerdictOf(h) {
+  if (!h || h.norm == null || !h.zone) return null;
+  const word = OLD_WORD[h.zone.word] || h.zone.word;
+  const head = { text: upper(word), help: zoneHelp(h.zone), tone: ZONE[h.zone.status] };
+  const rest = limitsHeadOf(h, { plain: true });
+  if (!rest) return [{ ...head, tail: '.' }];
+  const [first, ...more] = rest;
+  return [{ ...head, tail: ':' }, ' ', typeof first === 'string' ? first.charAt(0).toLowerCase() + first.slice(1) : first, ...more];
+}
+
+// R1: что исчерпанная норма значит для оставшихся дней — второй фразой под выводом (только у идущего месяца). S1 (ревью
+// ui2, минимализм): одна фраза без чисел — число «насколько плохо» одно, в выводе; день месяца — в шапке. Слова — без
+// дохода: их видит и Ангелина
 function meansOf(h) {
   if (h.closed || h.left == null || h.left >= 0) return '';
-  const days = `До конца месяца ${count(h.days - h.day + 1, DAYS)}.`;
-  if (h.zone.status === 'savings') return `${days} Всё, что потратим, пойдёт из денег, которые собирались отложить.`;
-  if (zoneHelp(h.zone) === 'zone-income') return `${days} Отложить уже нечего: новые траты берём из запасов.`;
-  return `${days} Каждая новая трата идёт сверх нормы.`;
-}
-
-// редизайн U1: под полосой — не больше двух фактов с подписями; что сказал вывод, второй раз не пишем. Первый — у
-// итога месяца регулярные (решение 44); остаток нормы идущего месяца — в выводе (R1); второй — весь доход (только
-// Алексею, решение 11) или, если перерасход покрыл резерв, — сколько в резерве осталось (решение 63)
-function factsOf(h, rv) {
-  const first = h.closed ? { label: 'Регулярные', value: fmt(h.regular) } : null;
-  const second = h.available
-    ? (h.available.left >= 0 ? { label: 'Весь доход, осталось', value: fmt(h.available.left), help: 'income' }
-      : { label: 'Весь доход', value: overBy(-h.available.left), help: 'income', over: true })
-    : rv && !rv.short ? { label: 'Резерв, осталось', value: fmt(rv.res.limit - rv.res.spent), help: 'reserve' } : null;
-  return [first, second].filter(Boolean);
+  if (h.zone.status === 'savings') return 'Новые траты идут из денег, которые собирались отложить.';
+  if (zoneHelp(h.zone) === 'zone-income') return 'Отложить уже нечего: новые траты берём из запасов.';
+  return 'Каждая новая трата идёт сверх нормы.';
 }
 
 // группы вне итога остатков: [ключ, именительный, родительный]
@@ -257,15 +280,14 @@ function balRowOf(h, title) {
     sub: `наличные и карты по курсу НБС${out.length ? `, без ${out.join(' и ')}` : ''}` };
 }
 
-// R1 (ревью ui2: Ангелина спрашивает «можно ли ещё на X»): список по умолчанию — лимиты сверх (и покрытые резервом),
-// строка резерва и ближние к своему лимиту в пределах лимита — не меньше двух, всего до TOP; порядок — сервера (горячие
-// первыми). Регулярные выше обычного — в «Показать все»: их сумма — во фразе над лимитами
-function topOf(limits) {
+// S1 (ревью ui2, P2 узнавание: Ангелина спрашивает «можно ли ещё на X», а в списке по умолчанию — только то, что
+// сломано): по умолчанию полосами — лимиты сверх (и покрытые резервом) и строка резерва, порядок — сервера; остальные
+// лимиты — коротким списком «Ещё можно потратить»: имя и сколько осталось. Закреплённые встают первыми полосой (pins.js).
+// Регулярные выше обычного — в «Показать все»
+function splitOf(limits) {
   const own = limits.filter((l) => !(l.ops && l.ops.regular));
-  const hot = own.filter((l) => l.over);
-  const near = own.filter((l) => !l.over && !l.note).slice(0, Math.max(2, TOP - hot.length - (own.some((l) => l.note) ? 1 : 0)));
-  const keep = new Set([...hot, ...own.filter((l) => l.note), ...near]);
-  return limits.filter((l) => keep.has(l));
+  const loud = (l) => l.over || l.note;
+  return { top: own.filter(loud), within: own.filter((l) => !loud(l)) };
 }
 
 export function view(h) {
@@ -282,10 +304,12 @@ export function view(h) {
     const limitAt = share > 1 ? l.limit / l.spent : null;
     // решение 82: подпись — label, в «Операции» — key (имя budget.yaml)
     const row = { key: l.key, name: l.label, ops: { limit: l.key }, spent: fmt(l.spent), limit: fmt(l.limit),
-      over: l.over ? overBy(l.over) : '', fill: limitAt ?? Math.max(0, Math.min(1, share)), limitAt,
+      over: l.over && overOf(l) ? overBy(overOf(l)) : '', fill: limitAt ?? Math.max(0, Math.min(1, share)), limitAt,
       color: COLOR[l.state], state: h.closed && l.state === 'ok' ? 'в лимите' : SAY[l.state], covered: calm,
-      // R1: в пределах лимита идущего месяца — сколько ещё можно («можно ли ещё на X»); у резерва — что он покрыл
-      left: !h.closed && !l.eaten && l.spent <= l.limit ? `осталось ${fmt(l.limit - l.spent)}` : '' };
+      // R1: в пределах лимита идущего месяца — сколько ещё можно («можно ли ещё на X»); у резерва — что он покрыл.
+      // S1: room — то же число для короткого списка «Ещё можно потратить»; разница — из показанных чисел
+      left: !h.closed && !l.eaten && l.spent <= l.limit ? `осталось ${fmt(Math.max(0, diff(l.limit, l.spent)))}` : '',
+      room: fmt(Math.max(0, diff(l.limit, l.spent))) };
     if (calm) row.hint = 'покрыто резервом';
     // резерв: в шапке его операций — чей перерасход и сколько покрыто (решение 51); в строке — короткий вывод,
     // из чего он — свёрнуто под строкой (редизайн U1: было абзацем арифметики в строке)
@@ -303,7 +327,7 @@ export function view(h) {
     // R-9 (решение 98, ответ 6): значок — как метка в чате (коммуналка, kind mandatory, — 📌); подпись — что перебор
     // делает с «Потрачено». Основа суммы («обычно за месяц», конверт) — на экране регулярной
     glyph: r.kind === 'mandatory' ? '📌' : '🔁',
-    spent: fmt(r.spent), limit: fmt(r.limit), over: overBy(r.over), fill: r.limit / r.spent,
+    spent: fmt(r.spent), limit: fmt(r.limit), over: overBy(overOf(r)), fill: r.limit / r.spent,
     limitAt: r.limit / r.spent, color: COLOR.over, state: '', heat: r.limit ? r.spent / r.limit : Infinity,
     hint: OVER_HINT }));
   // порядок лимитов — сервера (горячие первыми); строка регулярной встаёт перед первым лимитом холоднее её
@@ -312,6 +336,7 @@ export function view(h) {
     limits.splice(at < 0 ? limits.length : at, 0, r);
   }
   const groups = balanceGroups(h.balances);
+  const split = splitOf(limits);
 
   return {
     title: `${MONTHS[m - 1]} ${y}`,
@@ -324,16 +349,20 @@ export function view(h) {
     // нормы нет — нет и полосы, доли нормы, плана на сегодня и фактов нормы (решение 81)
     bar: rated ? barOf(h) : null,
     scale: rated ? scaleOf(h) : null,
-    facts: rated ? factsOf(h, rv) : [],
     // R-21 (ревью 26.11): почему нормы нет или она ≤ 0 — на самом «Здоровье», не только в «Бюджете»
     why: !rated ? 'Месяц до начала учёта: курса евро на 1-е число нет.'
       : h.norm > 0 ? '' : 'Доход месяца не покрывает обязательные и регулярные траты. Подробно — «Весь бюджет».',
-    curve: { note: curveNote(h), chart: rated && h.curve.length > 0 },   // кривая — с чертой нормы и планом
+    // S1: под одним «Подробнее» в сводке — сверка чисел, доход, темп месяца (фраза) и кривая (с чертой нормы и планом)
+    details: rated ? detailsOf(h, rv) : [],
+    pace: paceOf(h),
+    curve: { chart: rated && h.curve.length > 0 },
     plan,
     limits,
-    // решение 63: строка резерва видна сразу — под горячими лимитами; R1 — и ближние к лимиту с «осталось N»
-    top: topOf(limits),
-    overview: overview(h, rv, h.regulars || []),
+    // решение 63: строка резерва видна сразу — под горячими лимитами; S1 — остальные коротким списком (within)
+    top: split.top,
+    within: split.within,
+    withinLabel: h.closed ? 'В пределах лимита' : 'Ещё можно потратить',
+    limitsHead: rated ? limitsHeadOf(h) : null,
     // R-9 (ревью 26.11): «Показать все 16» — это 13 лимитов и 3 строки сверх нормы; кнопка говорит, из чего число
     moreLabel: `Показать все: ${count(h.limits.length, ['лимит', 'лимита', 'лимитов'])}`
       + (regulars.length ? ` и ${count(regulars.length, ['трата', 'траты', 'трат'])} сверх нормы` : ''),

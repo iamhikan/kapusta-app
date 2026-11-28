@@ -26,7 +26,8 @@ test('arrange: закреплённые — первыми, в порядке с
   const v = view(H);
   const a = arrange(v, ['з', 'б']);
   assert.deepEqual(a.limits.map((l) => l.key), ['б', 'з', 'а', 'в', 'г', 'д', 'е', 'ж']);
-  assert.deepEqual(a.top.map((l) => l.key), ['б', 'з', 'а', 'в', 'г', 'д', 'е']);
+  // S1: полосами по умолчанию — сверх лимита и резерв (здесь их нет) и закреплённые; остальные — коротким списком
+  assert.deepEqual(a.top.map((l) => l.key), ['б', 'з']);
   assert.ok(a.limits[0].pinned && a.limits[1].pinned && !a.limits[2].pinned);
   assert.deepEqual(arrange(v, []).top.map((l) => l.key), v.top.map((l) => l.key), 'без закреплённых — как раньше');
   assert.deepEqual(arrange(v, ['нет такого']).limits.map((l) => l.key), v.limits.map((l) => l.key), 'закреплённого лимита в месяце нет — игнор');
@@ -49,8 +50,9 @@ test('«Здоровье»: закреплённый — в начале свё�
   assert.equal(first(r0), 'ж');
   assert.match(heard(r0), /закреплён/);
   assert.ok(one(r0, 'pin-mark'), 'у строки есть значок');
-  assert.doesNotMatch(heard(r1), /закреплён/);
-  assert.equal(rows(card).length, 7, 'шесть обычных и один закреплённый');
+  assert.equal(r1, undefined, 'S1: остальные — коротким списком');
+  assert.equal(all(card, 'limit-mini').length, 7, 'семь коротких строк без закреплённого');
+  assert.ok(all(card, 'limit-mini').every((b) => !/закреплён/.test(heard(b))));
 });
 
 test('экран лимита: кнопка «Закрепить на «Здоровье»» (aria-pressed) закрепляет, «Открепить» снимает; сохраняется в CloudStorage', async () => {

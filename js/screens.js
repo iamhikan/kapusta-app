@@ -31,11 +31,15 @@ export function monthHead(v, { snapped = false, step, names = [], home = null })
     home: snapped ? null : home });
 }
 
-// R-22 (ревью 26.11): мелкая техническая строка («HTTP 503 · …», «сеть: TypeError …») — для диагностики Алексея;
-// Ангелине (вид family) вместо неё — действие
+// R-22 (ревью 26.11): мелкая техническая строка («HTTP 503 · …», «запрос не дошёл до Мака …») — для диагностики
+// Алексея; Ангелине (вид family) вместо неё — действие. S1 (ревью ui2, P3): «скажите Алексею» — только Ангелине; Алексею —
+// его шаг и техническая строка; вид неизвестен (familyWords → 'unknown', первое открытие) — ничего: «Попробуйте ещё
+// раз через минуту» уже сказано текстом экрана
 export const ASK = 'Если не пройдёт, скажите Алексею.';
-const detailFor = (detail, family) => (detail && family ? ASK : detail);
-const isFamily = (nav) => !!(nav && nav.family && nav.family());
+export const MINE = 'Если не пройдёт, проверьте fin serve на Маке.';
+const detailFor = (detail, family) => (!detail ? detail : family === true ? ASK : family
+  ? null : [h('span', { class: 'step' }, MINE), h('span', { class: 'tech' }, detail)]);
+const isFamily = (nav) => (nav && nav.family ? nav.family() : false);
 
 // М2 на весь экран: вход, «Здоровье» без ответа. У отказа fin его слова — текст экрана (s.text), мелким шрифтом — только
 // причина ошибки или молчания (Ангелине — ASK). Заголовок — с ключом title: фокус не падает в BODY (R-18). step — действие

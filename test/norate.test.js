@@ -52,11 +52,10 @@ for (const [what, h] of [['итог месяца', NOV], ['месяц идёт',
     assert.equal(one(card, 'facts'), null, 'чисел нормы под чертой нет');
     assert.doesNotMatch(one(card, 'zone-word').getAttribute('class'), /undefined/);
     assert.ok(one(card, 'zone-dot').classes.includes('muted'), 'нормы нет — серая точка, как ⚪️ в чате');
-    // лимитов и итога над ними нет; «Темп месяца» — итог или прогноз без нормы, кривой с чертой нормы нет
-    assert.deepEqual([v.limits, v.top, v.overview, v.hidden, v.reserve], [[], [], [], null, '']);
+    // лимитов и строки над ними нет; темп (S1: фраза под «Подробнее») — прогноз без нормы, у итога — ничего: итог крупно
+    assert.deepEqual([v.limits, v.top, v.within, v.limitsHead, v.details, v.hidden, v.reserve], [[], [], [], null, [], null, '']);
     assert.equal(v.curve.chart, false);
-    assert.equal(v.curve.note.text, h.closed ? 'итог 1 500' : 'прогноз 2 250');
-    assert.equal(v.curve.note.tone, '');
+    assert.equal(v.pace, h.closed ? '' : 'Прогноз на конец месяца 2\u00a0250.');
     assert.deepEqual(strings(v).filter((s) => JUNK.test(s)), []);
   });
 }
@@ -78,6 +77,6 @@ test('R-21: «нормы нет» — с причиной под плашкой:
   for (const h of [NOV, OPEN]) {
     const v = view(await served(h));
     assert.equal(v.why, 'Месяц до начала учёта: курса евро на 1-е число нет.');
-    assert.match(seen(summary(v)), /Месяц до начала учёта: курса евро на 1-е число нет\.$/);
+    assert.match(seen(summary(v)), /Месяц до начала учёта: курса евро на 1-е число нет\.(Подробнее.*)?$/);
   }
 });

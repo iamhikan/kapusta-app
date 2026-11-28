@@ -54,15 +54,23 @@ export function limitBar(l, plan = null) {
   return meter({ fill: l.fill, limitAt: l.limitAt, plan: l.limitAt == null ? plan : null, color: l.color || 'var(--bar-green)' });
 }
 
-// итог над лимитами «Здоровья» (этап V): первая строка — вывод, остальные — под «Подробнее» (свёрнуто; open и toggle —
-// чтобы раскрытое пережило перерисовку экрана); нечего сказать — null
-export function limitsSummary(lines, { open = false, toggle = null } = {}) {
-  if (!lines || !lines.length) return null;
-  const [first, ...rest] = lines;
-  return h('div', { class: 'limits-sum' }, h('p', { class: 'limits-line' }, ...words(first)),
-    rest.length ? h('details', { class: 'sum-more', open, on: { toggle: (e) => { if (toggle) toggle(!!e.target.open); } } },
-      h('summary', { 'data-focus': 'sum-more' }, h('span', {}, 'Подробнее'), icon(ICONS.down, 16)),
-      ...rest.map((parts) => h('p', {}, ...words(parts)))) : null);
+// строка-вывод над лимитами «Здоровья» (S1, ревью ui2 P1: была сверка из пяти чисел и «Подробнее» под ней): одна
+// короткая фраза без чисел; подробности — под «Подробнее» в сводке. Нечего сказать — null
+export function limitsSummary(parts) {
+  if (!parts || !parts.length) return null;
+  return h('div', { class: 'limits-sum' }, h('p', { class: 'limits-line' }, ...words(parts)));
+}
+
+// короткая строка лимита в пределах (S1, ревью ui2 P2: «можно ли ещё на X?»): имя и сколько ещё можно потратить — под
+// подписью списка «Ещё можно потратить»; у закрытого месяца — «потрачено из лимита». Касание 44 px, тап — операции
+// лимита; диктор слышит строку целиком, как у полной строки (limitSay)
+export function limitMini(l, { closed = false, open }) {
+  return h('button', { type: 'button', class: 'limit-mini', 'data-focus': `limit:${l.name}`, on: { click: open } },
+    h('span', { class: 'sr' }, limitSay(l)),
+    h('span', { class: 'limit-mini-name', 'aria-hidden': 'true' }, l.name),
+    h('span', { class: 'limit-mini-sum', 'aria-hidden': 'true' }, closed ? [h('b', {}, l.spent), h('span', { class: 'muted small' }, ` из ${l.limit}`)]
+      : h('b', {}, l.room)),
+    icon(ICONS.right, 16));
 }
 
 // l — строка view().limits или скрытого лимита; plan — доля месяца для черты (null — без черты); open — по тапу

@@ -49,9 +49,9 @@ const CASES = [
     { title: 'Капуста ошиблась', text: 'Мак на связи, но Капуста не смогла ответить. Попробуйте ещё раз через минуту.',
       small: 'HTTP 500 · сбой', snap: false }],
   ['сеть: Мак молчит', 'down', null,
-    { title: 'Капуста не отвечает', small: 'сеть: TypeError: Failed to fetch · mac.tail0.ts.net', snap: true }],
+    { title: 'Капуста не отвечает', small: 'запрос не дошёл до Мака (Failed to fetch) · mac.tail0.ts.net', snap: true }],
   ['тайм-аут: Мак молчит', 'hang', null,
-    { title: 'Капуста не отвечает', small: 'сеть: нет ответа за 0.02 с · mac.tail0.ts.net', snap: true }],
+    { title: 'Капуста не отвечает', small: 'Мак не ответил за 0.02 с · mac.tail0.ts.net', snap: true }],
   ['502 от прокси без слов fin: fin serve лежит', 502, NOBODY,
     { title: 'Капуста не отвечает', small: 'HTTP 502 · mac.tail0.ts.net', snap: true }],
 ];
@@ -66,8 +66,10 @@ for (const [what, status, body, want] of CASES) {
     assert.ok(box, 'экран ошибки вместо списка');
     assert.equal(seen(one(box, '<h2')), want.title);
     if (want.text) assert.equal(seen(one(box, '<p')), want.text);
+    // S1: Алексею — его шаг и техническая строка (каждая своей строкой)
     const small = one(box, 'detail');
-    assert.equal(small ? seen(small) || null : null, want.small);
+    assert.equal(small ? seen(one(small, 'tech') || small) || null : null, want.small);
+    if (want.small) assert.equal(seen(one(small, 'step')), 'Если не пройдёт, проверьте fin serve на Маке.');
     // R-19 (решение 98): отказ fin повтор не исправит — «Повторить» только у ошибки fin и молчания Мака; у отказа в
     // текущем месяце без фильтров кнопки нет: над ошибкой стрелки месяца и «Фильтры» (test/refused.test.js)
     assert.equal(!!button(box, 'Повторить'), want.title !== 'Капуста не может это показать', '«Повторить» — не у отказа');
@@ -142,7 +144,7 @@ for (const [what, fail, title] of [['Капуста ошиблась (503)', [50
   });
 }
 
-// R-22 (ревью 26.11): техническая строка («HTTP 503 · ledger не грузится», «сеть: TypeError …») Ангелине ничего не даёт.
+// R-22 (ревью 26.11): техническая строка («HTTP 503 · ledger не грузится», «запрос не дошёл до Мака …») Ангелине ничего не даёт.
 // Ей — действие: «Если не пройдёт, скажите Алексею.» У Алексея строка остаётся: она для диагностики. Кто смотрит —
 // view последнего «Здоровья» (nav.family)
 for (const [what, status, body] of [['503 от fin', 503, { error: 'ledger не грузится' }], ['сеть', 'down', null]]) {
@@ -156,7 +158,7 @@ for (const [what, status, body] of [['503 от fin', 503, { error: 'ledger не 
     const mine = { ...navOf(status, body), family: () => false };
     const own = newOps('2026-11');
     await loadOps(own, mine);
-    assert.match(seen(one(one(opsScreen(own, mine), 'empty'), 'detail')), /HTTP 503|TypeError/);
+    assert.match(seen(one(one(opsScreen(own, mine), 'empty'), 'detail')), /HTTP 503|Failed to fetch/);
   });
 }
 
@@ -165,7 +167,7 @@ test('R-22: экран ошибки «Здоровья» (М2) у Ангелин
   const { screen } = await import('../js/api.js');
   const s = screen('fault', 'HTTP 503 · ledger не грузится');
   assert.equal(seen(one(problemScreen(s, { retry() {}, close() {}, family: true }), 'detail')), 'Если не пройдёт, скажите Алексею.');
-  assert.equal(seen(one(problemScreen(s, { retry() {}, close() {} }), 'detail')), 'HTTP 503 · ledger не грузится');
+  assert.equal(seen(one(problemScreen(s, { retry() {}, close() {} }), 'tech')), 'HTTP 503 · ledger не грузится');
 });
 
 test('R-22: карточка без Мака — «Операция приходит с Мака», не «Операции приходят»', async () => {
@@ -177,7 +179,8 @@ test('R-22: карточка без Мака — «Операция приход
 // S9C (остаток R-22, находка 2 повтора 26.11): при первом открытии ответа «Здоровья» ещё нет — вид зрителя страница
 // берёт из CloudStorage (ключ view, его кладёт каждый удачный ответ). Вида нет нигде — слова для семьи: техническая
 // строка — только тому, про кого известно, что он Алексей (view all). На экране ошибки «Здоровья» — вкладки
-test('S9C: первое открытие, ошибка «Здоровья» — вид из CloudStorage; вида нет — «скажите Алексею», у Алексея — техническая строка', async () => {
+// S1 (ревью ui2, P3): вида нет — «скажите Алексею» не пишем (это может быть сам Алексей) и технической строки нет
+test('S9C: первое открытие, ошибка «Здоровья» — вид из CloudStorage; вида нет — мелкой строки нет, у Алексея — техническая строка', async () => {
   const { problemScreen } = await import('../js/screens.js');
   const { screen } = await import('../js/api.js');
   const { familyWords, keepView, viewOf } = await import('../js/snapshot.js');
@@ -186,12 +189,12 @@ test('S9C: первое открытие, ошибка «Здоровья» — 
     getKeys(cb) { cb(null, Object.keys(items)); } };
   const detail = async (kind, why) => seen(one(problemScreen(screen(kind, why), { retry() {}, close() {},
     family: familyWords(await viewOf(cs)) }), 'detail'));
-  for (const [kind, why] of [['fault', 'HTTP 503 · ledger не грузится'], ['down', 'сеть: TypeError: Load failed · mac.ts.net']]) {
-    assert.equal(await detail(kind, why), 'Если не пройдёт, скажите Алексею.', `вида нет: ${kind}`);
+  for (const [kind, why] of [['fault', 'HTTP 503 · ledger не грузится'], ['down', 'запрос не дошёл до Мака (Load failed) · mac.ts.net']]) {
+    assert.equal(await detail(kind, why), '', `вида нет: ${kind}`);
     await keepView(cs, 'family');
     assert.equal(await detail(kind, why), 'Если не пройдёт, скажите Алексею.', `Ангелина: ${kind}`);
     await keepView(cs, 'all');
-    assert.equal(await detail(kind, why), why, `Алексей: ${kind}`);
+    assert.equal(await detail(kind, why), `Если не пройдёт, проверьте fin serve на Маке.${why}`, `Алексей: ${kind}`);
     delete items.view;
   }
   assert.equal(await viewOf(null), null, 'старый клиент без CloudStorage — вида нет');
