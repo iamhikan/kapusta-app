@@ -621,7 +621,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .help-group > h3 { font-size: var(--text-l); font-weight: 600; padding: 0 var(--space-4); }
 .help-item { display: flex; flex-direction: column; gap: var(--space-1); scroll-margin-top: 136px; background: var(--sheet-card);
   border-radius: var(--radius-m); padding: var(--space-3) var(--space-4); }
-.help-item h4 { font-size: var(--text-m); font-weight: 600; }
+.help-item h3, .help-item h4 { font-size: var(--text-m); font-weight: 600; }
 .help-item p { color: var(--muted); }
 .help-item > *, .help-group > h3, .help-empty { margin: 0; }
 .help-item p, .help-empty { text-wrap: pretty; }
@@ -825,3 +825,31 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .recat-note { padding: 0 var(--space-1); color: var(--fg); text-wrap: pretty; }
 /* поля дат «Своего периода»: `.toggle input` (22 px, для флажка) сжимало дату до значка — значение не было видно */
 .toggle input.date { width: auto; height: auto; min-height: 44px; flex: 0 1 auto; text-align: right; accent-color: auto; }
+/* T3: справка — ответ на тему первым и выделен, «Все вопросы» раскрытиями; кольцо фокуса — по форме и внутри листа */
+.help-body { padding: 0 var(--space-1) var(--space-3); gap: var(--space-4); }
+.help-pick { background: color-mix(in srgb, var(--accent-ink) 9%, var(--sheet-card)); box-shadow: inset 0 0 0 2px var(--accent-ink);
+  scroll-margin-top: 112px; }
+.help-pick h3 { font-size: var(--text-l); }
+.help-item p.help-do { color: var(--fg); margin-top: var(--space-1); }
+.help-do strong { font-weight: 600; }
+.help-all { display: flex; flex-direction: column; gap: var(--space-2); }
+.help-all > h3 { font-size: var(--text-l); font-weight: 600; padding: 0 var(--space-4); margin: 0; }
+.help-group { display: block; }
+.help-sum { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 48px; cursor: pointer;
+  list-style: none; padding: var(--space-2) var(--space-4); background: var(--sheet-card); border-radius: var(--radius-m);
+  font-size: var(--text-m); font-weight: 600; }
+.help-sum::-webkit-details-marker { display: none; }
+.help-sum > svg { flex-shrink: 0; color: var(--muted); }
+.help-group[open] > .help-sum > svg { transform: rotate(180deg); }
+.help-group > .help-item { margin-top: var(--space-2); }
+.help-sheet :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -3px; border-radius: var(--radius-m); }
+.help-sheet .search:focus-within { outline-offset: -2px; border-radius: var(--radius-m); }
+.help-sheet .help-close:focus-visible { outline-offset: -2px; }
+/* системные слова ошибки — под «Подробности»: раскрытие ссылкой с шевроном, строки — друг под другом */
+.detail-more > summary { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 44px; cursor: pointer; list-style: none;
+  color: var(--accent-ink); }
+.detail-more > summary::-webkit-details-marker { display: none; }
+.detail-more[open] > summary > svg { transform: rotate(180deg); }
+.detail-more > .step, .detail-more > .tech { display: block; overflow-wrap: anywhere; }
+/* ответ на тему: тёмная подложка снижала контраст серого текста (4,24 при норме 4,5) — текст цветом основного */
+.help-item.help-pick p { color: var(--fg); }

@@ -97,30 +97,32 @@ test('нет CloudStorage (старый клиент) или он падает �
 
 test('пометка снимка — время ответа сервера (холст 6.1)', () => {
   const v = snapView(NOW);
-  assert.equal(v.banner, 'Капуста не отвечает.');
+  assert.equal(v.banner, 'Свежие данные не загрузились: Мак не ответил.');
   assert.equal(v.when, 'Данные на 11.11 в 23:40.');
   assert.equal(v.fresh, 'снимок из Telegram от 11.11 в 23:40 · операций и категорий в снимке нет');
 });
 
 test('«Операции» и «Категории» без Мака — «Повторить» и ссылка на снимок, если он есть (холст 6.2)', () => {
   const ops = offline('ops', true);
-  assert.equal(ops.title, 'Капуста не отвечает');
-  assert.equal(ops.text, 'Операции приходят с Мака. Мак спит или Капуста перезапускается. Снимок есть только у «Здоровья».');
+  assert.equal(ops.title, 'Операции не загрузились');
+  assert.equal(ops.text, 'Мак не ответил. Нажмите «Повторить» или подождите минуту: Мак мог уснуть. Последние данные «Здоровья» можно открыть по ссылке ниже.');
   assert.equal(ops.link, 'Открыть снимок «Здоровья»');
-  assert.equal(offline('cats', true).text.startsWith('Категории приходят с Мака.'), true);
+  assert.equal(offline('cats', true).title, 'Категории не загрузились');
   const none = offline('ops', false);
-  assert.equal(none.text, 'Операции приходят с Мака. Мак спит или Капуста перезапускается.');
+  assert.equal(none.text, 'Мак не ответил. Нажмите «Повторить» или подождите минуту: Мак мог уснуть.');
   assert.equal(none.link, null);
 });
 
-test('без Мака — «… приходит / приходят с Мака» в согласии с именем экрана (было: «Бюджет приходят с Мака»)', () => {
-  const said = (kind) => offline(kind, false).text.split('.')[0];
-  assert.equal(said('budget'), 'Бюджет приходит с Мака');
-  assert.equal(said('ops'), 'Операции приходят с Мака');
-  assert.equal(said('cats'), 'Категории приходят с Мака');
-  assert.equal(said('price'), 'Цены приходят с Мака');
-  assert.equal(said('basket'), 'Покупки приходят с Мака');
-  assert.equal(said('days'), 'Траты по дням приходят с Мака');
+test('заголовок без Мака — «… не загрузился / не загрузились» в согласии с именем экрана', () => {
+  const said = (kind) => offline(kind, false).title;
+  assert.equal(said('budget'), 'Бюджет не загрузился');
+  assert.equal(said('ops'), 'Операции не загрузились');
+  assert.equal(said('cats'), 'Категории не загрузились');
+  assert.equal(said('price'), 'Цены не загрузились');
+  assert.equal(said('basket'), 'Покупки не загрузились');
+  assert.equal(said('days'), 'Траты по дням не загрузились');
+  assert.equal(said('card'), 'Операция не загрузилась');
+  assert.equal(said('unknown'), 'Данные не загрузились');
 });
 
 // E10: envelopes /api/health (все регулярные месяца, ~1 100 знаков) нужны только шапке «Операций» регулярной — в снимке

@@ -465,7 +465,7 @@ test('диктор: сообщение (сохранено, ошибка, Мак
 test('диктор: Капуста ошиблась (М2) — слышно заголовок и что делать, без кода ответа', () => {
   const { live, p } = setup();
   p.show(failBody('ops', { error: 'HTTP 503 · ledger не грузится', fail: 'fault' }, nav, () => {}));
-  assert.equal(live.textContent, 'Капуста ошиблась. Мак на связи, но Капуста не смогла ответить. Попробуйте ещё раз через минуту.');
+  assert.equal(live.textContent, 'Операции не загрузились. Капуста ответила ошибкой. Нажмите «Повторить». Если не пройдёт, подождите минуту.');
 });
 
 test('диктор: Мак молчит на «Операциях» — слышно заголовок и что делать', () => {
@@ -574,7 +574,7 @@ test('R-18, М2 на «Здоровье»: Капуста ошиблась (503)
   s.p.show(h('div', { 'aria-busy': 'true' }));          // скелет «Здоровья»
   s.p.show(problemScreen(screen('fault', 'HTTP 503 · ledger не грузится'), { retry() {}, close() {} }));
   assert.equal(focusKey(), 'title');
-  assert.equal(doc.activeElement.textContent, 'Капуста ошиблась');
+  assert.equal(doc.activeElement.textContent, 'Здоровье не загрузилось');
   byKey(s.root, 'problem').focus();                    // «Повторить»
   s.p.show(h('div', { 'aria-busy': 'true' }));
   s.p.show(month());
@@ -589,7 +589,7 @@ test('R-18: заголовки экрана ошибки, месяца «Здо�
     byKey(monthHead(view(NOW), { step() {} }), 'title'),
     byKey(root, 'title'),
   ];
-  assert.deepEqual(titles.map((t) => t && t.textContent), ['Капуста не отвечает', 'Ноябрь 2026', 'Ноябрь 2026']);
+  assert.deepEqual(titles.map((t) => t && t.textContent), ['Здоровье не загрузилось', 'Ноябрь 2026', 'Ноябрь 2026']);
   for (const t of titles) assert.equal(t.getAttribute('tabindex'), '-1');
 });
 

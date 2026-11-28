@@ -89,10 +89,37 @@ const TOPICS = [
 
 export const TOPIC_IDS = TOPICS.map((t) => t.id);
 
+// T3 (ревью ui2, раунд 4: помощь 3): ответ говорит слова, «Что делать» говорит шаг. Строка без тире и без слов про ПР, налоги и доход:
+// её читает и Ангелина
+const DO = {
+  'zone-fast': 'посмотрите лимиты с самой длинной заливкой: нажмите на строку, там видны самые большие траты.',
+  'zone-savings': 'откройте «Категории» и посмотрите самые большие траты месяца.',
+  'zone-income': 'откройте «Категории» и посмотрите самые большие траты месяца.',
+  'zone-over': 'откройте «Категории» и посмотрите самые большие траты месяца.',
+  'per-day': 'если сумма маленькая, нажмите на лимит с самой длинной заливкой и посмотрите его траты.',
+  limits: 'нажмите на лимит: откроются его траты за месяц.',
+  over: 'посмотрите самые большие траты лимита: нажмите на строку.',
+  reserve: 'нажмите на лимит со штриховкой: увидите, какие траты вышли за него.',
+  snapshot: 'нажмите «Повторить». Если не вышло, подождите минуту: Мак мог уснуть.',
+  forecast: 'если прогноз выше нормы, посмотрите самые большие лимиты и сократите траты в них.',
+  budget: 'нажмите на лимит, чтобы увидеть его траты.',
+  plan: 'если названа сумма, переведите её себе со счёта ПР.',
+  transfers: 'если в списке мало трат, выключите «Только переводы».',
+  fx: 'если потеря большая, перед следующим обменом сверьте курс с курсом НБС.',
+  receipt: 'если категория позиции не та, откройте трату и смените её у этой позиции.',
+  'in-limits': 'чтобы увидеть все расходы, выберите «Все траты».',
+  compare: 'нажмите на категорию со стрелкой вверх: увидите, на что ушло больше.',
+};
+
 export function topicsFor({ family }) {
   return TOPICS.filter((t) => !(family && t.only === 'all'))
-    .map((t) => ({ id: t.id, group: t.group, q: t.q, a: family && t.a_family ? t.a_family : t.a }));
+    .map((t) => ({ id: t.id, group: t.group, q: t.q, a: family && t.a_family ? t.a_family : t.a, do: DO[t.id] || null }));
 }
+
+// эмодзи в тексте — для глаз; диктор слышит слова (иначе «круговая стрелка», «кнопка-канцелярская»)
+const SAY = { '🔁': 'значок регулярной траты', '📌': 'значок обязательной траты' };
+export const say = (text) => String(text).split(/(🔁|📌)/).map((p) => (SAY[p]
+  ? [h('span', { 'aria-hidden': 'true' }, p), h('span', { class: 'sr' }, ` ${SAY[p]} `)] : p));
 
 const QUESTION = ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8', 'M12 17h.01'];
 
@@ -104,21 +131,44 @@ export const helpButton = (screen) => h('button', { type: 'button', class: 'help
 const norm = (s) => s.toLowerCase().replace(/ё/g, 'е');
 export const matches = (t, q) => !q.trim() || norm(`${t.q} ${t.a}`).includes(norm(q.trim()));
 
+// какие разделы «Все вопросы» человек раскрыл или закрыл сам: лист рисуется заново при каждой перерисовке экрана
+const toggled = new Map();
+const CHEVRON = 'M6 9l6 6 6-6';
+
+const card = (t, cls, key, extra = {}, level = 'h4') => h('section', { class: cls, ...extra },
+  h(level, { tabindex: '-1', 'data-focus': key }, say(t.q)), h('p', {}, say(t.a)),
+  t.do ? h('p', { class: 'help-do' }, h('strong', {}, 'Что делать:'), ` ${t.do}`) : null);
+
 export function helpSheet({ family, topic, q = '', close, query }) {
   const topics = topicsFor({ family });
-  const items = topics.map((t) => ({ t, el: h('section', { class: 'help-item', 'data-help-item': t.id },
-    h('h4', { tabindex: '-1', 'data-focus': `help-q:${t.id}` }, t.q), h('p', {}, t.a)) }));
-  const groups = GROUPS.map((g) => ({ g, items: items.filter((i) => i.t.group === g.id),
-    el: null })).filter((x) => x.items.length);
+  const screenOf = topic && topic.startsWith('screen:') ? topic.slice(7) : null;
+  const picked = topic && !screenOf ? topics.find((t) => t.id === topic) : null;
+  const pick = picked ? card(picked, 'help-item help-pick', 'help-pick', { 'data-help-pick': picked.id, 'aria-current': 'true' }, 'h3') : null;
+  const items = topics.map((t) => ({ t, el: card(t, 'help-item', `help-q:${t.id}`, { 'data-help-item': t.id }) }));
+  const groups = GROUPS.map((g) => ({ g, items: items.filter((i) => i.t.group === g.id), el: null })).filter((x) => x.items.length);
+  const initial = (id) => (toggled.has(id) ? toggled.get(id) : id === screenOf);
   for (const x of groups) {
-    x.el = h('section', { class: 'help-group', 'data-help-group': x.g.id },
-      h('h3', { tabindex: '-1', 'data-focus': `help-g:${x.g.id}` }, x.g.title), ...x.items.map((i) => i.el));
+    const el = h('details', { class: 'help-group', 'data-help-group': x.g.id, open: initial(x.g.id) },
+      h('summary', { class: 'help-sum', 'data-focus': `help-g:${x.g.id}` }, h('span', {}, x.g.title), icon(CHEVRON, 20)),
+      ...x.items.map((i) => i.el));
+    el.addEventListener('toggle', () => { if (el.open !== undefined) toggled.set(x.g.id, !!el.open); });
+    x.el = el;
   }
   const empty = h('p', { class: 'help-empty muted', role: 'status' }, '');
   const apply = (value) => {
+    const searching = value.trim() !== '';
     let n = 0;
-    for (const i of items) { i.el.hidden = !matches(i.t, value); if (!i.el.hidden) n += 1; }
-    for (const x of groups) x.el.hidden = x.items.every((i) => i.el.hidden);
+    for (const i of items) {
+      i.el.hidden = !matches(i.t, value) || (!searching && picked && i.t.id === picked.id);
+      if (!i.el.hidden) n += 1;
+    }
+    if (pick) pick.hidden = searching;
+    for (const x of groups) {
+      x.el.hidden = x.items.every((i) => i.el.hidden);
+      if (searching) x.el.setAttribute('open', '');
+      else if (initial(x.g.id)) x.el.setAttribute('open', '');
+      else x.el.removeAttribute('open');
+    }
     empty.hidden = n > 0;
     empty.textContent = n > 0 ? '' : `Ничего не нашли по «${value.trim()}». Спросите в чате с Капустой.`;
   };
@@ -132,16 +182,20 @@ export function helpSheet({ family, topic, q = '', close, query }) {
         h('div', { class: 'help-title-row' }, h('h2', { tabindex: '-1', 'data-focus': 'help-title' }, 'Справка'),
           h('button', { type: 'button', class: 'link help-close', 'data-focus': 'help-close', on: { click: () => close() } }, 'Закрыть')),
         h('label', { class: 'search' }, icon(['M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z', 'M20 20l-4-4'], 18), input)),
-      h('div', { class: 'help-body' }, ...groups.map((x) => x.el), empty)));
+      h('div', { class: 'help-body' }, pick,
+        h('section', { class: 'help-all' }, h('h3', { tabindex: '-1', 'data-focus': 'help-all' }, 'Все вопросы'),
+          ...groups.map((x) => x.el)), empty)));
 }
 
-// куда поставить фокус и прокрутку при открытии: заголовок темы (или раздела), без темы — заголовок листа
+// куда поставить фокус и прокрутку при открытии: ответ на тему (выделен), раздел «?» экрана или заголовок листа.
+// Новое открытие — разделы снова по умолчанию
 export function reveal(root, topic) {
+  toggled.clear();
   const screen = topic && topic.startsWith('screen:') ? topic.slice(7) : null;
-  const item = topic && !screen ? root.querySelector(`[data-help-item="${topic}"]`) : null;
+  const pick = topic && !screen ? root.querySelector(`[data-help-pick="${topic}"]`) : null;
   const group = screen ? root.querySelector(`[data-help-group="${screen}"]`) : null;
-  const box = item || group;
-  const target = box ? box.querySelector(item ? 'h4' : 'h3') : root.querySelector('.help-head h2');
+  const box = pick || group;
+  const target = box ? box.querySelector(pick ? 'h3' : 'summary') : root.querySelector('.help-head h2');
   if (!target) return;
   target.focus({ preventScroll: true });
   if (box && box.scrollIntoView) box.scrollIntoView({ block: 'start' });
@@ -149,6 +203,7 @@ export function reveal(root, topic) {
 
 // закрыли лист — фокус на ту же кнопку: n-ю среди кнопок с этим data-help
 export function restore(root, trigger) {
+  toggled.clear();
   if (!trigger) return;
   const el = [...root.querySelectorAll(`[data-help="${trigger.topic}"]`)][trigger.index || 0];
   if (el) el.focus({ preventScroll: true });

@@ -43,7 +43,7 @@ test('лист: диалог, заголовок группы на каждую 
   assert.equal(dialog.attrs.role, 'dialog');
   assert.equal(dialog.attrs['aria-modal'], 'true');
   assert.ok(dialog.attrs['aria-label']);
-  assert.ok(all(sheet, '<h3').length >= 3, 'группы по экранам');
+  assert.ok(all(sheet, '<details').length >= 3, 'разделы по экранам');
   assert.ok(all(sheet, '<input')[0].attrs['aria-label']);
   press(all(sheet, 'help-close')[0]);
   assert.equal(closed, 1);

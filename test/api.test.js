@@ -60,7 +60,7 @@ test('экраны ошибок — словами человека', () => {
   assert.equal(screen('stale').title, 'Откройте Капусту заново из чата');
   assert.equal(screen('stranger').title, 'Капуста вас не знает');
   assert.equal(screen('stranger').text, 'Этот аккаунт Telegram не в списке семьи. Доступ даёт Алексей.');
-  assert.equal(screen('down').title, 'Капуста не отвечает');
+  assert.equal(screen('down').title, 'Здоровье не загрузилось');
   assert.equal(screen('down').retry, true);
   assert.equal(screen('stale').retry, false);
 });
@@ -68,8 +68,8 @@ test('экраны ошибок — словами человека', () => {
 test('отказ fin — его словами, без «Повторить» (R-19); ошибка Капусты — своим видом и «Повторить»; причина мелко — код и слова fin (М2)', () => {
   assert.deepEqual(screen('refused', 'месяц ещё не начался'), { title: 'Капуста не может это показать', icon: 'warn',
     text: 'Месяц ещё не начался.', retry: false, link: null, tabs: true, detail: null });
-  assert.deepEqual(screen('fault', 'HTTP 503 · ledger не грузится'), { title: 'Капуста ошиблась', icon: 'warn',
-    text: 'Мак на связи, но Капуста не смогла ответить. Попробуйте ещё раз через минуту.', retry: true, link: null,
+  assert.deepEqual(screen('fault', 'HTTP 503 · ledger не грузится'), { title: 'Здоровье не загрузилось', icon: 'warn',
+    text: 'Капуста ответила ошибкой. Нажмите «Повторить». Если не пройдёт, подождите минуту.', retry: true, link: null,
     tabs: true, detail: 'HTTP 503 · ledger не грузится' });
   assert.equal(screen('down', 'HTTP 502 · mac.tail0.ts.net').detail, 'HTTP 502 · mac.tail0.ts.net');
 });

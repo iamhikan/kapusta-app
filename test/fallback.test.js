@@ -26,9 +26,9 @@ test('503 со словами fin и молчание Мака — снимок,
   assert.equal(onSnapshot(await errorOf(403, null)), false);
 });
 
-test('плашка над снимком говорит, что случилось: «Капуста не отвечает.» или «Капуста ошиблась.», и когда снимок', () => {
-  assert.deepEqual([snapView(H).banner, snapView(H).when], ['Капуста не отвечает.', 'Данные на 28.11 в 21:28.']);
-  assert.equal(snapView(H, 'down').banner, 'Капуста не отвечает.');
-  assert.equal(snapView(H, 'fault').banner, 'Капуста ошиблась.');
+test('плашка над снимком говорит, что случилось: «Мак не ответил» или «Капуста ответила ошибкой» (что не загрузилось — в плашке), и когда снимок', () => {
+  assert.deepEqual([snapView(H).banner, snapView(H).when], ['Свежие данные не загрузились: Мак не ответил.', 'Данные на 28.11 в 21:28.']);
+  assert.equal(snapView(H, 'down').banner, 'Свежие данные не загрузились: Мак не ответил.');
+  assert.equal(snapView(H, 'fault').banner, 'Свежие данные не загрузились: Капуста ответила ошибкой.');
   assert.equal(snapView(H, 'fault').when, 'Данные на 28.11 в 21:28.');
 });
