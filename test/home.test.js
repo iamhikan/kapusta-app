@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { all, heard, one, seen } from './fakedom.js';
 import { view } from '../js/health.js';
 import { limitRow, limitsSummary } from '../js/limitrow.js';
-import { homeBody, summary } from '../js/summary.js';
+import { homeBody, summary, ui } from '../js/summary.js';
 import { moreScreen } from '../js/more.js';
 
 const flat = (s) => String(s).replace(/\s+/g, ' ').trim();
@@ -83,7 +83,7 @@ test('сводка: первой строкой — вывод словами; �
   const card = summary(view(NOV));
   const verdict = one(card, 'verdict');
   assert.equal(card.kids.find((k) => k && k.tag), verdict, 'вывод — первым в карточке');
-  assert.equal(text(verdict), 'Тратим отложенное: норма исчерпана, сверх 257.');
+  assert.equal(text(verdict), 'Тратим отложенное: норма исчерпана, сверх 258.');   // S1: 258 233 − 257 975
   const zone = all(verdict, 'term').find((t) => t.getAttribute('data-help') === 'zone-savings');   // R1: тема — этого слова
   assert.equal(text(zone), 'Тратим отложенное:');
   // этап V: зона месяца — одним знаком: цветная точка перед словом; слово — цветом текста, не цветом статуса
@@ -92,7 +92,7 @@ test('сводка: первой строкой — вывод словами; �
   assert.equal(dot.getAttribute('aria-hidden'), 'true', 'точка — для глаз: зону говорит слово');
   assert.ok(verdict.kids.indexOf(dot) < verdict.kids.indexOf(one(verdict, 'zone-word')), 'точка — перед словом');
   assert.deepEqual(one(verdict, 'zone-word').classes, ['zone-word'], 'слово зоны — без цвета статуса');
-  assert.equal(text(one(verdict, 'over-word')), 'сверх 257');
+  assert.equal(text(one(verdict, 'over-word')), 'сверх 258');
   // двоеточие — внутри термина: кнопка — своя коробка (inline-block), и при крупном тексте (окно 195 px) знак после неё
   // уходил в начало строки или к правому краю
   assert.equal(all(verdict, 'glue').length, 0);
@@ -133,52 +133,41 @@ test('сводка: сверх нормы полоса — до потрачен
   assert.equal(one(calm, 'plan-mark').style.left, `${((73333 / 200000) * 100).toFixed(1)}%`);
 });
 
-test('сводка: не больше двух фактов с подписями; что уже сказано выводом, второй раз не пишем', () => {
-  const facts = (h) => all(summary(view(h)), 'fact').map((f) => [text(one(f, '<dt')), text(one(f, '<dd'))]);
-  assert.deepEqual(facts(NOV), [['Весь доход, осталось', '58 504']]);          // «сверх нормы» и «можно в день» — в выводе
-  assert.deepEqual(facts(ANGELINA), []);                                       // дохода нет, резерв кончился
-  // R1: остаток нормы — в выводе, фактом не повторяется
-  assert.deepEqual(facts(CALM), [['Весь доход, осталось', '170 000']]);
-  assert.deepEqual(facts((({ available, ...r }) => r)(CALM)), [['Резерв, осталось', '27 500']]);
-  assert.deepEqual(facts(OCT), [['Регулярные', '90 000'], ['Весь доход', 'сверх 240 000']]);
-  const over = all(summary(view(OCT)), 'fact')[1];
+// S1 (ревью ui2, P1 минимализм): фактов под полосой больше нет — доход, остаток резерва и регулярные закрытого месяца —
+// фразами под «Подробнее» сводки
+test('сводка: фактов с подписями нет; доход, резерв и регулярные — фразами под «Подробнее»', () => {
+  ui.more = false;
+  const more = (h) => all(one(summary(view(h), h), 'month-more'), '<p').map(text);
+  for (const h of [NOV, CALM, OCT, ANGELINA]) assert.equal(all(summary(view(h)), 'fact').length, 0);
+  assert.ok(more(NOV).includes('Если ничего не откладывать, можно потратить ещё 58 504.'));
+  assert.ok(!more(ANGELINA).some((p) => /откладывать/.test(p)), 'дохода Ангелине нет');
+  assert.ok(more((({ available, ...r }) => r)(CALM)).includes('Лимиты сверх на 2 000. Резерв покрыл всё, в нём осталось 27 500.'));
+  assert.ok(more(OCT).includes('Обязательные и регулярные платежи за месяц: 90 000.'));
+  const over = all(one(summary(view(OCT), OCT), 'month-more'), '<p').find((p) => /дохода/.test(text(p)));
+  assert.equal(text(over), 'Траты больше дохода месяца: сверх 240 000.');
   assert.ok(one(over, 'over-word'), 'сверх дохода — словом «сверх», не красным числом');
-  for (const h of [NOV, CALM, OCT]) assert.ok(all(summary(view(h)), 'fact').length <= 2);
-  // этап V: подпись числа — не термин (справка о доходе и резерве — в листе «?» и в итоге над лимитами)
-  assert.deepEqual(all(summary(view(CALM)), 'fact').flatMap(terms), []);
+  // термины под «Подробнее» не ставим: каждый термин — один раз на экране
+  assert.deepEqual(terms(one(summary(view(CALM), CALM), 'month-more')), []);
   assert.equal(one(summary(view(NOV)), 'stats'), null, 'трёх колонок разного веса нет');
   assert.ok(terms(summary(view(CALM))).includes('per-day'));
 });
 
 // ——— Лимиты: итог словами над списком, одна кодировка перерасхода, без легенды ———
 
-// этап V (минимализм): над списком — одна спокойная строка-вывод; что покрыл резерв и траты сверх своей нормы — под
-// «Подробнее» (было четыре предложения красным и синим)
-test('лимиты: над списком — одна строка-вывод (сколько сверх, что с резервом), подробности — свёрнуты', () => {
-  const box = (h) => limitsSummary(view(h).overview);
+// этап V (минимализм), S1: над списком — одна короткая строка-вывод без чисел; числа — в строках и под «Подробнее» сводки
+test('лимиты: над списком — одна строка-вывод (сколько сверх, что с резервом) без чисел и без раскрытия', () => {
+  const box = (h) => limitsSummary(view(h).limitsHead);
   const line = (h) => text(one(box(h), 'limits-line'));
-  // R1: строка-вывод связывает перерасход лимитов с итогом месяца (test/conclusion.test.js)
-  assert.match(line(NOV), /^5 лимитов из 13: вместе сверх 93 184\. Резерв покрыл 43 324 и кончился, .* Итого месяц сверх нормы на 257\.$/);
-  assert.equal(line(CALM), '1 лимит из 4: сверх 2 000, резерв покрыл всё.');
-  // подробности — когда есть что раскрыть: регулярные выше обычного, если их числа нет во фразе
-  const more = one(box({ ...NOV, left: -90000 }), '<details');
-  assert.equal(more.getAttribute('open'), null, 'подробности свёрнуты');
-  assert.equal(text(one(more, '<summary')), 'Подробнее');
-  assert.deepEqual(all(more, '<p').map(text), ['Ещё 3 регулярные траты выше обычного: вместе сверх 4 934.']);
-  assert.equal(one(box(CALM), '<details'), null, 'вывод сказал всё — раскрывать нечего');
+  assert.equal(line(NOV), '5 лимитов сверх, резерв кончился.');
+  assert.equal(line(CALM), '1 лимит сверх, резерв покрыл всё.');
   assert.equal(one(box(NOV), '<details'), null);
-  // цвет — только у слов «сверх N»
-  assert.deepEqual(all(box(NOV), 'over-word').map(text), ['сверх 93 184', 'сверх нормы на 257']);
+  // цвет — только у слова «сверх»
+  assert.deepEqual(all(box(NOV), 'over-word').map(text), ['сверх']);
   assert.ok(one(box(CALM), 'over-word').classes.includes('calm'), 'всё покрыто резервом — спокойным цветом');
   assert.ok(!one(box(NOV), 'over-word').classes.includes('calm'));
   assert.deepEqual(terms(box(NOV)), ['over', 'reserve'], 'термины — только в строке-выводе');
-  assert.equal(limitsSummary(view({ ...CALM, limits: [L('продукты', 5000, 25000, 'ok')] }).overview), null);
-  // раскрыли — помнит состояние при перерисовке и сообщает о нём
-  let got = null;
-  const open = limitsSummary(view({ ...NOV, left: -90000 }).overview, { open: true, toggle: (v) => { got = v; } });
-  assert.equal(one(open, '<details').getAttribute('open'), '');
-  one(open, '<details').handlers.toggle({ target: { open: false } });
-  assert.equal(got, false);
+  assert.equal(line({ ...CALM, limits: [L('продукты', 5000, 25000, 'ok')] }), 'Все лимиты в пределах.');
+  assert.equal(limitsSummary(null), null);
 });
 
 test('строка лимита сверх: «сверх N» — словом под полосой; полоса — до метки лимита без цвета тревоги, дальше штриховка', () => {
@@ -231,7 +220,9 @@ test('«Показать все» — работает: строки по умо
   const n = nav();
   const list = () => body(NOV, n).flat(Infinity).find((x) => x && x.classes && x.classes.includes('limits-list'));
   const count = () => all(list(), 'limit').length;
-  assert.equal(count(), 8, 'R1: 5 сверх лимита, резерв и 2 ближних к лимиту');
+  ui.all = false;
+  assert.equal(count(), 6, 'S1: полосами — 5 сверх лимита и резерв');
+  assert.equal(all(list(), 'limit-mini').length, 7, 'остальные 7 лимитов — коротко');
   const more = all(list(), 'more')[0];
   assert.equal(text(more), 'Показать все: 13 лимитов и 3 траты сверх нормы');
   more.handlers.click({});
@@ -241,41 +232,31 @@ test('«Показать все» — работает: строки по умо
   all(list(), 'more')[0].handlers.click({});
 });
 
-// ——— «Темп месяца» и «Весь бюджет» — строки одного вида ———
+// ——— Темп месяца — под «Подробнее» сводки (S1); «Весь бюджет» и «Остатки» — строки одного вида ———
 
-test('«Темп месяца» и «Весь бюджет» — строки одного вида: имя, подпись, шеврон', () => {
+test('темп месяца — фразой под «Подробнее» сводки, кривая — тут же; «Весь бюджет» — строка: имя, подпись, шеврон', () => {
+  ui.more = false;
   const n = nav();
   const rows = () => body(NOV, n).flat(Infinity).filter(Boolean).flatMap((x) => all(x, 'nav-row'));
-  const [pace, budget] = rows();
-  assert.equal(text(one(pace, 'nav-title')), 'Темп месяца');
-  assert.equal(text(one(pace, 'nav-sub')), 'прогноз 276 678 · выше нормы на 18 703');
-  // этап V: сравнение с нормой — словами, нейтрально (было оранжевым и зелёным)
-  for (const h of [NOV, CALM, OCT]) {
-    const sub = one(body(h).flat(Infinity).filter(Boolean).flatMap((x) => all(x, 'nav-row'))[0], 'nav-sub');
-    assert.ok(sub.classes.includes('muted') && !sub.classes.some((c) => ['good', 'warn', 'bad', 'fast'].includes(c)), sub.getAttribute('class'));
-  }
-  assert.equal(pace.getAttribute('aria-expanded'), 'false');
+  const [budget] = rows();
   assert.equal(text(one(budget, 'nav-title')), 'Весь бюджет на ноябрь');
   assert.equal(text(one(budget, 'nav-sub')), 'доход, норма, обязательные траты и лимиты');
-  assert.equal(text(one(rows().length && body(ANGELINA)
-    .flat(Infinity).filter(Boolean).flatMap((x) => all(x, 'nav-row'))[1], 'nav-sub')), 'норма, обязательные траты и лимиты');
+  assert.equal(text(one(body(ANGELINA).flat(Infinity).filter(Boolean).flatMap((x) => all(x, 'nav-row'))[0], 'nav-sub')),
+    'норма, обязательные траты и лимиты');
   for (const r of rows()) assert.equal(all(r, '<svg').length, 1, 'шеврон');
-  pace.handlers.click({});
-  assert.equal(n.renders, 1);
-  const open = rows()[0];
-  assert.equal(open.getAttribute('aria-expanded'), 'true');
-  const paceCard = body(NOV, n).flat(Infinity).find((x) => x && x.classes && x.classes.includes('pace'));
-  assert.ok(one(paceCard, 'chart'), 'кривая — под строкой');
+  const more = one(section(body(NOV, n), 'hero'), 'month-more');
+  assert.ok(all(more, '<p').some((p) => text(p) === 'Прогноз на конец месяца 276 678, выше нормы на 18 703.'));
+  // этап V: сравнение с нормой — словами, нейтрально (без цвета)
+  for (const p of all(more, '<p').filter((x) => /Прогноз/.test(text(x)))) assert.equal(all(p, 'over-word').length, 0);
+  assert.ok(one(more, 'chart'), 'кривая — под «Подробнее»');
   rows()[0].handlers.click({});
-  rows()[1].handlers.click({});
   assert.deepEqual(n.pushed.at(-1), { kind: 'budget', month: '2026-11' });
 });
 
-test('кривая отрезана в снимке — «Темп месяца» строкой без раскрытия', () => {
-  const nodes = body({ ...NOV, curve: [] });
-  const pace = nodes.flat(Infinity).find((x) => x && x.classes && x.classes.includes('pace'));
-  assert.equal(all(pace, '<button').length, 0);
-  assert.equal(text(one(pace, 'nav-title')), 'Темп месяца');
+test('кривая отрезана в снимке — под «Подробнее» фраза темпа без кривой', () => {
+  const more = one(section(body({ ...NOV, curve: [] }), 'hero'), 'month-more');
+  assert.equal(one(more, 'chart'), null);
+  assert.ok(all(more, '<p').some((p) => /^Прогноз на конец месяца/.test(text(p))));
 });
 
 // ——— Остатки: итог говорит, что он складывает ———

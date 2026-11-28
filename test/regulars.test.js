@@ -49,8 +49,8 @@ test('перебор регулярной — строкой в списке л�
 
 test('перебор регулярной не считается лимитом: «N лимитов из M» и резерв — только по лимитам', async () => {
   const v = view(await served({ ...HEALTH, available: undefined }));
-  assert.match(v.overview[0][0], /^2 лимита из 3: /);
-  assert.match(v.overview.at(-1)[0], /^Ещё 2 регулярные траты выше обычного/);
+  assert.match(v.limitsHead[0], /^2 лимита /);
+  assert.match(v.details.at(-1)[0], /^2 регулярные траты выше обычного/);
   assert.equal(v.reserve, '');
 });
 
