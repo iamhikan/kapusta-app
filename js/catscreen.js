@@ -3,10 +3,12 @@
 import { h, icon, tap, ICONS } from './dom.js';
 import { barsView, BARS, cap, catsView } from './cats.js';
 import { plural } from './ops.js';
-import { limitBar } from './limitrow.js';
+import { limitBar, words } from './limitrow.js';
 import { barsRange, canNext, KINDS, periodEnd, periodInText, periodOf, periodSub, periodTitle, shiftPeriod } from './period.js';
-import { DIALOG, failBody, newOps } from './screens.js';
+import { DIALOG, failBody, loadOps, newOps, opsScreen } from './screens.js';
 import { monthNav, periodHome, periodNames } from './monthnav.js';
+import { fmt, limitVerdict } from './health.js';
+import { pinControl } from './pins.js';
 
 const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -14,12 +16,71 @@ export function newCats(period, cat = null, title = '', scope = 'all') {
   return { kind: 'cats', period, cat, title, scope, data: null, bars: null, error: null, sheet: false, scroll: 0 };
 }
 
+// T1 (критика A3, P2: «Здоровье» → продукты и «Категории» → Продукты открывали разные экраны): у лимита — один экран.
+// Лимит одной категории — экран этой категории (подкатегории, «По товарам», самые дорогие, «Все операции»); общий лимит
+// нескольких категорий — его категории списком. Сверху — вывод «Осталось N» / «Сверх N», «из лимита M», полоса и
+// «Закрепить на «Здоровье»». Чей лимит какой, страница узнаёт из ответа /api/categories (limit: name, own): одновременно
+// категория словом лимита (`cat=продукты`; у общего лимита слова-категории нет — fin отвечает 400) и все категории
+// периода. Лимит без своих категорий в ответе (резерв, лимит без трат за месяц) — экран операций лимита, как был
+const LIMIT = 'limit:';      // категория экрана лимита, пока своя категория не известна (и у общего лимита): шапка — имя лимита
+const KNOWN = new Map();     // ключ лимита -> { mode: 'own', cat } | { mode: 'shared' } — за время жизни страницы
+
+export function newLimit(month, key, title) {
+  const k = KNOWN.get(key);
+  const e = newCats(periodOf('month', `${month}-01`), k && k.mode === 'own' ? k.cat : `${LIMIT}${key}`, title, 'scale');
+  e.limit = key;
+  return e;
+}
+
+const pending = (e) => !!e.limit && (!e.cat || e.cat.startsWith(LIMIT));
+const sharedOf = (e) => !!(e.cat && e.cat.startsWith(LIMIT) && e.data && e.data.shared);
+
+// общий лимит: его категории из ответа всех категорий периода; доля — внутри лимита
+function shared(d, rows, title) {
+  const total = rows.reduce((s, c) => s + c.rsd, 0);
+  const prev = d.prev && rows.every((c) => c.prev != null) ? { ...d.prev, total: rows.reduce((s, c) => s + c.prev, 0) } : null;
+  return { ...d, cat: null, shared: true, name: title, total, limit: rows[0].limit, top: [], prev,
+    cats: rows.map(({ limit, ...c }) => ({ ...c, share: total ? c.rsd / total : 0 })) };
+}
+
+async function resolve(entry, nav, base, mine) {
+  const key = entry.limit;
+  const known = KNOWN.get(key);
+  const [own, list] = await Promise.all([known ? null : nav.get(`/api/categories?${new URLSearchParams({ ...base, cat: key })}`),
+    nav.get(`/api/categories?${new URLSearchParams(base)}`)]);
+  if (mine !== entry.seq) return;
+  const o = own && own.data;
+  if (o && o.limit && o.limit.own && o.limit.name === key) {
+    KNOWN.set(key, { mode: 'own', cat: o.cat });
+    [entry.cat, entry.data] = [o.cat, o];
+    return nav.render();
+  }
+  if (list.error === 'stale' || list.error === 'stranger') return nav.problem(list.error);
+  if (list.error) {
+    [entry.error, entry.fail] = [list.detail || list.error, list.error];
+    return nav.render();
+  }
+  const rows = (list.data.cats || []).filter((c) => c.limit && c.limit.name === key);
+  if (rows.length) {
+    KNOWN.set(key, { mode: 'shared' });
+    entry.data = shared(list.data, rows, entry.title);
+    return nav.render();
+  }
+  // экран операций лимита внутри этой записи: «Назад» и листание — как у экрана лимита
+  entry.ops = newOps(entry.period.from.slice(0, 7), { title: entry.title, params: { limit: key } });
+  entry.data = { ops: true };
+  return loadOps(entry.ops, nav);
+}
+
 export async function loadCats(entry, nav) {
+  if (entry.ops) return loadOps(entry.ops, nav);
+  if (entry.limit && !entry.cat) entry.cat = `${LIMIT}${entry.limit}`;
   const mine = (entry.seq = (entry.seq || 0) + 1);
   entry.data = null;
   entry.error = null;
   nav.render();
   const p = entry.period;
+  if (pending(entry)) return resolve(entry, nav, { from: p.from, to: p.to, scope: entry.scope, compare: 'prev' }, mine);
   const q = new URLSearchParams({ from: p.from, to: p.to, scope: entry.scope, compare: 'prev' });
   if (entry.cat) q.set('cat', entry.cat);
   const range = barsRange(p);
@@ -38,6 +99,10 @@ export async function loadCats(entry, nav) {
 export function movePeriod(entry, nav, p) {
   tap();
   entry.period = p;
+  if (entry.ops) {   // экран операций лимита (общий лимит без трат): листаем его месяц
+    entry.ops.month = p.from.slice(0, 7);
+    return loadOps(entry.ops, nav);
+  }
   if (!entry.cat) nav.savePeriod(p);
   loadCats(entry, nav);
 }
@@ -113,9 +178,10 @@ export function catRow(v, r, onClick, { help = true } = {}) {
 }
 
 function list(entry, nav, v) {
+  const group = sharedOf(entry);   // общий лимит: строки — его категории, не подкатегории
   const open = (r) => {
     tap();
-    if (entry.cat) {
+    if (entry.cat && !group) {
       // подкатегория -> операции за период (решение 23: сумма строк = строка подкатегории)
       return nav.push(newOps(entry.period.from.slice(0, 7), { title: cap(r.name), period: entry.period,
         params: { cat: r.key, exact: r.exact, scale: entry.scope === 'scale' } }));
@@ -125,12 +191,12 @@ function list(entry, nav, v) {
   // R2: крупные восемь и «Ещё N»; несколько лишних (до десяти всего) прятать незачем. Доля — под именем, не колонкой
   const hide = v.rows.length > FEW && !entry.showAll;
   const shown = hide ? v.rows.slice(0, SHOWN) : v.rows;
-  const word = entry.cat ? ['подкатегория', 'подкатегории', 'подкатегорий'] : ['категория', 'категории', 'категорий'];
+  const word = entry.cat && !group ? ['подкатегория', 'подкатегории', 'подкатегорий'] : ['категория', 'категории', 'категорий'];
   const toggle = v.rows.length > FEW ? h('button', { type: 'button', class: 'more', 'aria-expanded': String(!hide), 'data-focus': 'cats-more',
     on: { click: () => { tap(); entry.showAll = !entry.showAll; nav.focus('cats-more'); nav.render(); } } },
   hide ? `Ещё ${plural(v.rows.length - SHOWN, word)}` : 'Свернуть', icon(hide ? ICONS.down : ICONS.up, 16)) : null;
   return h('section', { class: 'card list cats' },
-    h('div', { class: `${v.rowClass} cat-head muted small` }, h('span', {}, entry.cat ? 'подкатегория' : 'категория'),
+    h('div', { class: `${v.rowClass} cat-head muted small` }, h('span', {}, entry.cat && !group ? 'подкатегория' : 'категория'),
       // этап V: шапка колонки — подпись, не ссылка (справка «compare» — у вывода над полосой)
       h('span', {}, 'сумма'), v.cmpHead ? h('span', { class: 'cat-delta' }, v.cmpHead) : null),
     ...shown.map((r, i) => catRow(v, r, open, { help: i === shown.findIndex((x) => !x.bar && x.limit) })), toggle);
@@ -172,9 +238,55 @@ function extra(entry, nav) {
     return h('section', { class: 'card list' }, row('По товарам', 'что в корзине по чекам — и как менялась цена',
       { kind: 'basket', month: monthOf(entry, today) }));
   }
+  // категория в общем лимите (T1): его экран — строкой; лимит — за месяц, как на «Здоровье»
+  const l = entry.data && entry.data.limit;
+  if (entry.cat && l && !l.own && !entry.limit && entry.period.kind === 'month') {
+    return h('section', { class: 'card list' }, row(`Лимит «${l.name}»`, `${fmt(l.spent)} из ${fmt(l.limit)} · все его категории`,
+      newLimit(entry.period.from.slice(0, 7), l.name, upper(l.name))));
+  }
   if (entry.cat) return null;
   return h('section', { class: 'card list' }, row('По дням', 'траты каждого дня — по сумме и к плану на день',   // critique 12.11: без «тепловой карты»
     { kind: 'days', month: monthOf(entry, today), scope: entry.scope, mode: 'sum' }));
+}
+
+// лимит экрана (T1): ключ, числа и закрыт ли период. Лимит одной категории — из ответа (limit.own), общий — запись экрана.
+// У месяца числа — те же, что в строке «Здоровья» (его ответ в памяти), иначе — лимит периода из ответа
+function limitOf(entry, nav) {
+  const d = entry.data;
+  const l = d && d.limit;
+  const key = entry.limit || (l && l.own ? l.name : null);
+  if (!key || !l) return null;
+  const p = entry.period;
+  const hh = p.kind === 'month' && nav.health ? nav.health(p.from.slice(0, 7)) : null;
+  const known = hh && (hh.limits || []).find((x) => x.key === key);
+  const nums = known || { spent: l.spent, limit: l.limit, state: l.spent > l.limit ? 'over' : 'ok' };
+  const closed = hh ? !!hh.closed : p.to < (nav.today ? nav.today() : p.to);
+  return { key, spent: nums.spent, limit: nums.limit, state: nums.state, closed,
+    normGone: !!(hh && !hh.closed && hh.left != null && hh.left < 0) };
+}
+
+// полоса лимита: сверх — до потраченного, метка лимита и штриховка; в лимите — нейтральная заливка (как в строке лимита)
+function barOf(lim) {
+  const over = Math.round(lim.spent) > Math.round(lim.limit);
+  if (!(lim.limit > 0)) return { fill: 0, limitAt: lim.spent > 0 ? 0 : null, color: lim.spent > 0 ? 'var(--over)' : 'var(--bar-used)' };
+  if (over) return { fill: lim.limit / lim.spent, limitAt: lim.limit / lim.spent, color: lim.state === 'covered' ? 'var(--muted)' : 'var(--over)' };
+  return { fill: Math.max(0, Math.min(1, lim.spent / lim.limit)), limitAt: null, color: 'var(--bar-used)' };
+}
+
+// шапка экрана лимита (T1, P3): вывод словами первой строкой («Осталось 9 611.» / «Сверх 47 466.»), вторая фраза — если
+// норма месяца кончилась, потом «потрачено из лимита», полоса и «Все операции»
+function limitHead(entry, nav, lim) {
+  const said = limitVerdict(lim, { closed: lim.closed, normGone: lim.normGone });
+  const month = entry.period.from.slice(0, 7);
+  const params = sharedOf(entry) ? { limit: lim.key } : { cat: entry.cat, scale: entry.scope === 'scale' };
+  return h('section', { class: 'card pad stack limit-head' },
+    h('p', { class: 'verdict' }, ...words(said.verdict)),
+    said.means ? h('p', { class: 'means' }, said.means) : null,
+    h('div', { class: 'big' }, h('span', { class: 'big-num' }, fmt(lim.spent)),
+      h('span', { class: 'muted big-of' }, `из лимита ${fmt(lim.limit)}`)),
+    limitBar(barOf(lim)),
+    h('button', { type: 'button', class: 'link', 'data-focus': 'cat-ops', on: { click: () => { tap(); nav.push(newOps(month,
+      { title: upper(entry.title), period: entry.period, limitValue: entry.data.limit.limit, params })); } } }, `Все операции «${entry.title}»`));
 }
 
 // этап V: число — без красного; «сверх лимита N» — словом в чернилах предупреждения; полоса — как у строки лимита
@@ -191,7 +303,7 @@ function subHead(entry, nav, v) {
 }
 
 function top(nav, v) {
-  if (!v.top.length) return [];
+  if (!v.top || !v.top.length) return [];
   return [h('div', { class: 'section-head' }, h('h2', {}, 'Самые дорогие')),
     h('section', { class: 'card list' }, ...v.top.map((o) => h('button', { type: 'button', class: 'op', 'data-focus': `op:${o.ref}`,
       on: { click: () => { tap(); nav.push({ kind: 'card', ref: o.ref }); } } },
@@ -217,9 +329,14 @@ function sheet(entry, nav) {
 }
 
 export function catsScreen(entry, nav) {
+  if (entry.ops) {   // T1: лимит без своих категорий — экран его операций; листание клавишами видит месяц этого экрана
+    entry.period = periodOf('month', `${entry.ops.month}-01`);
+    return opsScreen(entry.ops, nav);
+  }
   const today = nav.today();
   const data = entry.data;
   const v = data ? catsView(data) : null;
+  const lim = data ? limitOf(entry, nav) : null;
   const sub = periodSub(entry.period, today, data && data.prev);
   let body;
   if (entry.error && !data) {
@@ -227,6 +344,11 @@ export function catsScreen(entry, nav) {
   } else if (!data) {
     body = h('div', { class: 'stack', 'aria-busy': 'true', 'aria-label': 'Загрузка' },
       h('section', { class: 'card', style: { height: '190px' } }), h('section', { class: 'card', style: { height: '320px' } }));
+  } else if (lim) {
+    // T1: экран лимита — вывод, полоса, «Закрепить», потом то же, что у категории; трат нет — так и сказано
+    body = [limitHead(entry, nav, lim), pinControl(lim.key, entry, nav), v.empty
+      ? h('p', { class: 'note-text muted small limit-empty' }, `За ${periodInText(entry.period)} трат «${entry.title.toLowerCase()}» нет.`)
+      : [extra(entry, nav), list(entry, nav, v), ...top(nav, v)]];
   } else if (v.empty) {
     // холст 6.3: пустой период — «трат нет» и переход к прошлому периоду
     const prev = shiftPeriod(entry.period, -1);

@@ -211,7 +211,9 @@ test('этап V: экран категории со своим лимитом �
   'Expenses:Family:Transport'), { ...NAV, today: () => '2026-11-26' });
   const head = all(screen, 'card')[0];
   assert.deepEqual(one(head, 'big-num').classes, ['big-num']);
-  assert.equal(seen(one(head, 'over-word')).replace(/\s+/g, ' '), 'сверх лимита 4 000');
+  // T1: экран лимита начинается выводом — «Сверх 4 000.» словом предупреждения
+  assert.equal(seen(one(head, 'over-word')).replace(/\s+/g, ' '), 'Сверх 4 000');
+  assert.ok(head.classes.includes('limit-head'));
   assert.equal(one(head, 'limit-mark').style.left, '33.3%');
   assert.equal(one(head, 'over').style.color, 'var(--over)');
   assert.equal(one(head, 'fill').style.background, 'var(--bar-used)');

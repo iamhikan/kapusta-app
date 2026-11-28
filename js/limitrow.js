@@ -61,19 +61,9 @@ export function limitsSummary(parts) {
   return h('div', { class: 'limits-sum' }, h('p', { class: 'limits-line' }, ...words(parts)));
 }
 
-// короткая строка лимита в пределах (S1, ревью ui2 P2: «можно ли ещё на X?»): имя и сколько ещё можно потратить — под
-// подписью списка «Ещё можно потратить»; у закрытого месяца — «потрачено из лимита». Касание 44 px, тап — операции
-// лимита; диктор слышит строку целиком, как у полной строки (limitSay)
-export function limitMini(l, { closed = false, open }) {
-  return h('button', { type: 'button', class: 'limit-mini', 'data-focus': `limit:${l.name}`, on: { click: open } },
-    h('span', { class: 'sr' }, limitSay(l)),
-    h('span', { class: 'limit-mini-name', 'aria-hidden': 'true' }, l.name),
-    h('span', { class: 'limit-mini-sum', 'aria-hidden': 'true' }, closed ? [h('b', {}, l.spent), h('span', { class: 'muted small' }, ` из ${l.limit}`)]
-      : h('b', {}, l.room)),
-    icon(ICONS.right, 16));
-}
-
-// l — строка view().limits или скрытого лимита; plan — доля месяца для черты (null — без черты); open — по тапу
+// одна строка лимита на всех экранах (T1, критика A3, P2: было три вида — полоса, короткая строка, строка «Бюджета»):
+// имя, «N из M», полоса, под ней «сверх N» или «осталось N». l — строка view().limits, скрытого лимита или gauge
+// «Бюджета»; plan — доля месяца для черты (null — без черты); open — по тапу
 export function limitRow(l, { plan = null, open }) {
   // под полосой: «сверх N» или «осталось N» (R1: в пределах лимита — сколько ещё можно) и подпись (покрыто резервом,
   // что делает с «Потрачено», вывод резерва)

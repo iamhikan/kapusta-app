@@ -60,8 +60,9 @@ const reset = () => { ui.all = false; ui.more = false; ui.pinHint = false; };
 test('S1: вывод — одна фраза с одним числом; второй фразы с числами нет; «Весь доход» и факты — не в сводке', () => {
   reset();
   const card = summary(view(NOV), NOV);
-  assert.equal(text(one(card, 'verdict')), 'Тратим отложенное: норма исчерпана, сверх 258.');
-  assert.equal(text(one(card, 'means')), 'Новые траты идут из денег, которые собирались отложить.');
+  // T1 (критика A3, язык): слово зоны — простыми словами; вторая фраза — без «отложить»
+  assert.equal(text(one(card, 'verdict')), 'Норма кончилась: сверх 258.');
+  assert.equal(text(one(card, 'means')), 'Каждая новая трата уменьшает то, что останется к концу месяца.');
   assert.doesNotMatch(text(one(card, 'means')), /\d/, 'во второй фразе чисел нет');
   assert.equal(one(card, 'facts'), null, 'фактов с подписями в сводке нет');
   // видно сразу (без «Подробнее»): одно «насколько плохо» — «сверх 258»; доход, темп и сверка — свёрнуты
@@ -70,7 +71,7 @@ test('S1: вывод — одна фраза с одним числом; вто�
   assert.equal(all({ kids: open, classes: [] }, 'over-word').length, 1);
   assert.doesNotMatch(visible, /доход|прогноз|93 184|18 703|58 504/i);
   const means = (h) => text(one(summary(view(h), h), 'means'));
-  assert.equal(means({ ...NOV, zone: { status: 'over', word: 'сверх дохода' } }), 'Отложить уже нечего: новые траты берём из запасов.');
+  assert.equal(means({ ...NOV, zone: { status: 'over', word: 'сверх дохода' } }), 'Новые траты идут из запасов.');
   assert.equal(means({ ...NOV, zone: { status: 'over', word: 'перерасход' } }), 'Каждая новая трата идёт сверх нормы.');
 });
 
@@ -83,7 +84,7 @@ test('S1: под одним «Подробнее» в сводке — свер�
   assert.deepEqual(all(more, '<p').map(text), [
     'Лимиты сверх на 93 184. Резерв покрыл 43 324 и кончился, в других лимитах осталось 54 536, регулярные траты выше '
       + 'обычного добавили 4 934. Итого месяц сверх нормы на 258.',
-    'Если ничего не откладывать, можно потратить ещё 58 504.',
+    'Если ничего не откладывать, доход месяца покроет ещё 58 504.',
     'Прогноз на конец месяца 276 678, выше нормы на 18 703.']);
   assert.ok(one(more, 'chart'), 'кривая — тут же, без второго раскрытия');
   // Ангелине — без дохода
@@ -158,42 +159,35 @@ test('S1: над лимитами — одна короткая строка б�
   assert.equal(text(head({ ...fine, regulars: [REG('банк', 4661, 2535)] })), 'Все лимиты в пределах, но 1 регулярная трата выше обычного.');
 });
 
-test('S1: по умолчанию — сверх лимита и резерв полосами, остальные коротко: «Ещё можно потратить» и сколько в каждом', () => {
+// T1 (критика A3: минимализм 2, согласованность 2): короткого списка «Ещё можно потратить» нет — одна строка лимита,
+// по умолчанию пять; «Показать все» — все строки; у закрытого месяца под полосой «осталось» нет
+test('S1→T1: по умолчанию — пять строк лимита; «Показать все» — все 16; тап — экран лимита; закрытый месяц — без «осталось»', () => {
   reset();
   const n = nav();
   const card = find(nodes(NOV, n), 'limits-list');
   assert.deepEqual(all(card, 'limit').map((b) => b.getAttribute('data-focus')),
-    ['limit:красота', 'limit:транспорт', 'limit:питомцы', 'limit:здоровье', 'limit:дом и хозяйство', 'limit:резерв']);
-  assert.equal(text(one(card, 'within-head')), 'Ещё можно потратить');
-  const mini = all(card, 'limit-mini');
-  assert.deepEqual(mini.map(shown), ['разовые и подарки 522', 'путешествия 1 825', 'продукты 9 611', 'спорт 5 165',
-    'еда вне дома 18 260', 'развлечения 3 876', 'одежда 15 278']);
-  assert.equal(flat(heard(mini.at(-1))), 'одежда: 0 из 15 278, в плане, осталось 15 278');
-  // строка — кнопка: операции лимита за месяц
-  mini.at(-1).handlers.click({});
-  assert.equal(n.pushed.at(-1).ctx.params.limit, 'одежда');
-  // «Показать все» — все полосами, короткого списка нет
+    ['limit:красота', 'limit:транспорт', 'limit:питомцы', 'limit:здоровье', 'limit:дом и хозяйство']);
+  assert.equal(one(card, 'limit-mini'), null);
+  all(card, 'limit')[0].handlers.click({});
+  assert.equal(n.pushed.at(-1).limit, 'красота');
   const more = all(card, 'more')[0];
   assert.equal(text(more), 'Показать все: 13 лимитов и 3 траты сверх нормы');
   more.handlers.click({});
-  const open = find(nodes(NOV, n), 'limits-list');
-  assert.equal(all(open, 'limit').length, 16);
-  assert.equal(all(open, 'limit-mini').length, 0);
-  reset();
-  // закрытый месяц: короткий список — «В пределах лимита», «потрачено из лимита»
+  assert.equal(all(find(nodes(NOV, n), 'limits-list'), 'limit').length, 16);
   const oct = { ...NOV, closed: true, day: 30 };
   const octCard = find(nodes(oct), 'limits-list');
-  assert.equal(text(one(octCard, 'within-head')), 'В пределах лимита');
-  assert.equal(shown(all(octCard, 'limit-mini').at(-1)), 'одежда 0 из 15 278');
+  assert.doesNotMatch(text(octCard), /осталось/);
+  assert.equal(one(octCard, 'within-head'), null, 'месяц закрыт — подписи про норму нет');
+  reset();
 });
 
-test('S1: закреплённый лимит — первой строкой полосой, в коротком списке его нет', () => {
+test('S1: закреплённый лимит — первой строкой, один раз', () => {
   reset();
   const pins = createPins(null);
   pins.toggle('одежда');
   const card = find(nodes(NOV, nav(pins)), 'limits-list');
   assert.equal(all(card, 'limit')[0].getAttribute('data-focus'), 'limit:одежда');
-  assert.ok(!all(card, 'limit-mini').some((b) => /одежда/.test(shown(b))));
+  assert.equal(all(card, 'limit').filter((b) => /одежда/.test(shown(b))).length, 1);
 });
 
 test('S1: подсказка о закреплении — пока ничего не закрепили; «Понятно» убирает её', () => {

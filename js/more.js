@@ -7,10 +7,12 @@ import { healthPath } from './api.js';
 import { budgetView } from './budget.js';
 import { daysView } from './days.js';
 import { failBody, newOps, TITLE } from './screens.js';
+import { newLimit } from './catscreen.js';
+import { order } from './pins.js';
 import { monthHome, monthNames, monthNav } from './monthnav.js';
 import { shiftMonth } from './health.js';
 import { dayLabel, monthTitle } from './ops.js';
-import { limitRow, term, words } from './limitrow.js';
+import { limitRow, limitsSummary, term, words } from './limitrow.js';
 import { balancesBody } from './balances.js';
 
 const PATHS = {
@@ -157,6 +159,7 @@ function budgetBody(entry, nav) {
   // вывод месяца (слово зоны и что с лимитами); его нет — вывод — сама норма
   const top = v.norm ? h('section', { class: 'card pad stack budget-head' },
     v.verdict ? h('p', { class: 'verdict' }, ...words(v.verdict)) : null,
+    v.means ? h('p', { class: 'means' }, v.means) : null,
     // тире — в конце строки, не в начале следующей (неразрывный пробел перед ним)
     h('p', { class: v.verdict ? 'budget-norm' : 'verdict' }, term('Норма', 'norm'), ' на переменные траты\u00a0— ',
       h('span', { class: 'nowrap' }, `${v.norm.sum} RSD`)),
@@ -164,9 +167,9 @@ function budgetBody(entry, nav) {
     income ? [h('div', { class: 'sep' }), income] : null)
     : income ? h('section', { class: 'card pad stack budget-head' }, income) : null;
   // R1 (узнавание): у лимита — план и сколько потрачено или осталось, полосой, как на «Здоровье»; трат не знаем — сумма
-  const openLimit = (r) => open(nav, newOps(entry.month, { title: r.name.charAt(0).toUpperCase() + r.name.slice(1),
-    params: { limit: r.key } }));
-  const limit = (r) => (r.gauge ? limitRow(r.gauge, { plan: v.limits.plan, open: () => openLimit(r) })
+  // T1 (критика A3, P2): лимит — тот же экран, что с «Здоровья» (js/catscreen.js, newLimit); строки — в том же порядке
+  const openLimit = (r) => open(nav, newLimit(entry.month, r.key, r.name.charAt(0).toUpperCase() + r.name.slice(1)));
+  const limit = (r) => (r.gauge ? limitRow({ ...r.gauge, pinned: !!r.pinned }, { plan: v.limits.plan, open: () => openLimit(r) })
     : h('button', { type: 'button', class: 'line op', 'data-focus': `limit:${r.name}`, on: { click: () => openLimit(r) } },
       h('span', { class: 'grow' }, h('span', {}, r.name), r.note ? h('span', { class: 'muted small' }, r.note) : null),
       h('span', { class: 'nowrap' }, r.sum), icon(ICONS.right, 16)));
@@ -174,12 +177,14 @@ function budgetBody(entry, nav) {
   const group = (g) => fold(`group:${g.name}`, [h('span', { class: 'grow' },
     h('span', {}, g.glyph ? h('span', { 'aria-hidden': 'true' }, `${g.glyph} `) : null, g.name)), h('span', { class: 'muted small' }, g.sum)],
   h('div', { class: 'list' }, ...g.rows.map((r) => (r.gauge ? gauged(r) : r.deal ? deal(r) : r.regular ? regular(r) : row(r.name, r.sum, r.note)))),
-  g.sub ? h('p', { class: 'fold-note muted small' }, g.sub) : null);
+  g.sub ? h('p', { class: 'fold-note muted small' }, g.sub) : null,
+  g.marks ? h('p', { class: 'fold-note muted small marks-note' }, g.marks) : null);
   const plan = v.plan ? fold('plan', [h('span', { class: 'grow' }, v.plan.title), pill(v.plan.verdict)], ...planBody(v.plan)) : null;
   return [budgetHead(entry, nav, v.title, v.sub), top,
     h('div', { class: 'section-head' }, h('h2', {}, v.limits.title),
       h('span', { class: 'muted small' }, v.limits.sub)),
-    h('section', { class: 'card list' }, ...v.limits.rows.map(limit)),
+    limitsSummary(v.limitsHead),
+    h('section', { class: 'card list' }, ...order(v.limits.rows, nav.pins ? nav.pins.list : []).map(limit)),
     plan || v.groups.length ? h('section', { class: 'card list folds' }, plan, ...v.groups.map(group)) : null];
 }
 
@@ -221,8 +226,9 @@ function hiddenBody(entry, nav) {
   const v = nav.healthView(entry.month);
   if (!v || !v.hidden) return [head('Скрытые лимиты', '', 'health'), h('div', { class: 'empty' }, h('h2', {}, 'Скрытых лимитов нет'))];
   return [head('Скрытые лимиты', `${v.title} · в градуснике — только у порога`, 'health'),
+    // T1: скрытый лимит — тот же экран лимита, что с «Здоровья» и из «Бюджета»
     h('section', { class: 'card list' }, ...v.hidden.rows.map((l) => limitRow(l, { open: () => open(nav,
-      newOps(entry.month, { title: l.name.charAt(0).toUpperCase() + l.name.slice(1), params: l.ops })) }))),
+      newLimit(entry.month, l.ops.limit, l.name.charAt(0).toUpperCase() + l.name.slice(1))) }))),
     h('p', { class: 'note-text muted small' }, 'Лимит дошёл до порога — он в общем списке «Здоровья» и в градуснике.')];
 }
 

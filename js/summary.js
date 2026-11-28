@@ -4,9 +4,10 @@
 // Раньше экран собирал app.js — теперь здесь, чтобы тесты видели то, что видит человек.
 import { h, icon, tap, ICONS } from './dom.js';
 import { BOX, curve } from './chart.js';
-import { limitMini, limitRow, limitsSummary, meter, term, words } from './limitrow.js';
+import { limitRow, limitsSummary, meter, term, words } from './limitrow.js';
 import { newOps } from './screens.js';
-import { arrange } from './pins.js';
+import { order } from './pins.js';
+import { newLimit } from './catscreen.js';
 
 const pct = (x) => `${(x * 100).toFixed(1)}%`;
 const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -76,11 +77,17 @@ function chart(c) {
     h('svg:circle', { cx: c.end.x, cy: c.end.y, r: 5, class: 'dot' }));
 }
 
-// строка лимита -> операции этих трат за месяц (решение 3); перебор регулярной — «В норме» вместо «Лимит»
-const opsOf = (l, data, nav) => () => {
+// строка -> её экран: лимит — экран лимита (T1, критика A3, P2: один экран и с «Здоровья», и из «Бюджета», и из
+// «Категорий», js/catscreen.js); регулярная — её операции («В норме» вместо «Лимит»); резерв — операции резерва с
+// подписью, чей перерасход он покрыл (решение 51)
+export function openLimit(l, month, nav) {
   tap();
-  nav.push(newOps(data.month, { title: upper(l.name), params: l.ops, reserve: !!l.note, limitWord: l.limitWord || null }));
-};
+  const title = upper(l.name);
+  if (l.ops && l.ops.regular) return nav.push(newOps(month, { title, params: l.ops, limitWord: l.limitWord || null }));
+  if (l.note) return nav.push(newOps(month, { title, params: l.ops, reserve: true }));
+  return nav.push(newLimit(month, l.ops.limit, title));
+}
+const opsOf = (l, data, nav) => () => openLimit(l, data.month, nav);
 
 // S1: подсказка, что лимит можно закрепить (этап F: закрепление есть на экране лимита, но его не находили). Видна, пока
 // человек ничего не закрепил и не нажал «Понятно»; «Понятно» помнит это устройство (localStorage, как «Понятно» у
@@ -104,32 +111,36 @@ function pinHint(nav) {
     h('button', { type: 'button', class: 'link', 'data-focus': 'pin-hint', on: { click: ok } }, 'Понятно'));
 }
 
-// «Лимиты»: заголовок, одна строка-вывод без чисел (S1), строки. По умолчанию полосами — закреплённые, сверх лимита и
-// резерв (у него под строкой — свёрнутое «Из чего резерв»); остальные — коротким списком «Ещё можно потратить» (S1,
-// ревью ui2 P2: Ангелине «можно ли ещё на одежду» — без «Показать все»). Заголовок — не термин (этап V)
+// «Лимиты» (T1, критика A3: минимализм 2, согласованность 2): заголовок, одна строка-вывод без чисел (S1), строки одним
+// видом (limitRow) и в одном порядке (order: закреплённые, сверх лимита, по доле израсходованного). По умолчанию — первые
+// пять лимитов (закреплённые — всегда), остальные и регулярные сверх нормы — под «Показать все». Норма месяца кончилась —
+// над первой строкой «осталось N» одна подпись: это не «можно потратить» (P1). Пояснение 🔁 📌 — одно, под списком
+export const SHOWN = 5;
 function limits(v, data, nav) {
   if (!v.limits.length) return [];
-  const pinned = arrange(v, nav.pins ? nav.pins.list : []);   // этап F: закреплённые — первыми, и в свёрнутом списке
-  const front = new Set(pinned.limits.filter((l) => l.pinned).map((l) => l.key));
-  const shown = ui.all ? pinned.limits : pinned.top;
-  const within = ui.all ? [] : v.within.filter((l) => !front.has(l.key));
+  const rows = order(v.limits, nav.pins ? nav.pins.list : []);
+  const own = rows.filter((l) => !(l.ops && l.ops.regular));
+  const first = own.slice(0, Math.max(SHOWN, own.filter((l) => l.pinned).length));
+  const shown = ui.all ? rows : first;
   const more = (l) => h('details', { class: 'row-more', open: ui.reserve, on: { toggle: (e) => { ui.reserve = !!e.target.open; } } },
     h('summary', { 'data-focus': 'reserve-more' }, h('span', { class: 'grow' }, 'Из чего резерв'), icon(ICONS.down, 16)),
     h('p', { class: 'small muted' }, l.detail));
   // раскрыть — последней строкой под уже открытыми лимитами, там же и свернуть (Алексей 11.11.2026)
-  const toggle = pinned.limits.length > pinned.top.length
+  const toggle = rows.length > first.length
     ? h('button', { class: 'more', type: 'button', 'aria-expanded': String(ui.all), 'data-focus': 'limits-more',
       on: { click: () => { tap(); ui.all = !ui.all; nav.render(); } } },
     h('span', { class: 'grow' }, ui.all ? 'Свернуть' : v.moreLabel), icon(ui.all ? ICONS.up : ICONS.down, 16))
     : null;
+  const caption = v.normGone ? shown.find((l) => l.left) : null;
+  const marks = v.marksNote && shown.some((l) => l.ops && l.ops.regular);
   return [
     h('div', { class: 'section-head' }, h('h2', {}, 'Лимиты')),
     limitsSummary(v.limitsHead),
     h('section', { class: 'card list limits-list' }, ...shown.flatMap((l) => [
+      l === caption ? h('div', { class: 'within-head small muted' }, v.leftLabel) : null,
       limitRow(l, { plan: data.closed ? null : v.plan, open: opsOf(l, data, nav) }), l.detail ? more(l) : null]),
-    within.length ? [h('div', { class: 'within-head small muted' }, v.withinLabel),
-      ...within.map((l) => limitMini(l, { closed: !!data.closed, open: opsOf(l, data, nav) }))] : null,
     toggle),
+    marks ? h('p', { class: 'note-text muted small marks-note' }, v.marksNote) : null,
     pinHint(nav),
   ];
 }

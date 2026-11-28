@@ -53,7 +53,7 @@ for (const [what, h] of [['итог месяца', NOV], ['месяц идёт',
     assert.doesNotMatch(one(card, 'zone-word').getAttribute('class'), /undefined/);
     assert.ok(one(card, 'zone-dot').classes.includes('muted'), 'нормы нет — серая точка, как ⚪️ в чате');
     // лимитов и строки над ними нет; темп (S1: фраза под «Подробнее») — прогноз без нормы, у итога — ничего: итог крупно
-    assert.deepEqual([v.limits, v.top, v.within, v.limitsHead, v.details, v.hidden, v.reserve], [[], [], [], null, [], null, '']);
+    assert.deepEqual([v.limits, v.limitsHead, v.details, v.hidden, v.reserve], [[], null, [], null, '']);
     assert.equal(v.curve.chart, false);
     assert.equal(v.pace, h.closed ? '' : 'Прогноз на конец месяца 2\u00a0250.');
     assert.deepEqual(strings(v).filter((s) => JUNK.test(s)), []);

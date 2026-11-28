@@ -9,6 +9,7 @@ import { get } from '../js/api.js';
 import { view } from '../js/health.js';
 import { limitRow } from '../js/limitrow.js';
 import { loadOps, newOps } from '../js/screens.js';
+import { loadCats } from '../js/catscreen.js';
 import { moreScreen } from '../js/more.js';
 
 const BASE = 'https://mac.tail0.ts.net';
@@ -47,8 +48,9 @@ test('решение 82: подпись строки лимита — label из
   const v = view(await served(HEALTH));
   const name = (row) => seen(one(one(row, 'limit-name'), 'ellipsis'));
   const names = v.limits.map((l) => name(limitRow(l, { open() {} })));
-  assert.deepEqual(names, ['подарки', 'еда вне дома', 'продукты', 'обмен валюты', 'банк и страховки']);
-  assert.match(heard(limitRow(v.limits[4], { open() {} })), /^банк и страховки: /);
+  // T1: порядок — по доле израсходованного
+  assert.deepEqual(names, ['подарки', 'еда вне дома', 'продукты', 'банк и страховки', 'обмен валюты']);
+  assert.match(heard(limitRow(v.limits.find((l) => l.ops.limit === 'банк'), { open() {} })), /^банк и страховки: /);
   assert.deepEqual(v.hidden.rows.map((r) => name(limitRow(r, { open() {} }))), ['обмен валюты']);
 });
 
@@ -117,13 +119,14 @@ test('решение 82: строка лимита на «Здоровье» о�
   assert.equal(limitOf(nav.asked[0]), 'курсовые разницы');
 });
 
-test('решение 82: «Скрытые лимиты» и «Бюджет» открывают «Операции» с limit=<key>; подпись строки — слово человека', async () => {
+// T1: оба открывают экран лимита (js/catscreen.js); лимита нет среди категорий — экран его операций, limit=<key>
+test('решение 82: «Скрытые лимиты» и «Бюджет» открывают экран лимита с limit=<key>; подпись строки — слово человека', async () => {
   const health = await served(HEALTH);
   const nav = navOf(health);
   const hidden = moreScreen({ kind: 'hidden', month: '2026-11' }, nav);
   assert.match(heard(hidden), /обмен валюты: 120 из/);
   click(hidden, 'limit:обмен валюты');
-  await loadOps(nav.pushed.at(-1), nav);
+  await loadCats(nav.pushed.at(-1), nav);
   assert.equal(limitOf(nav.asked.at(-1)), 'курсовые разницы');
 
   // /api/budget label не шлёт (решение 82 — только /api/health): строка — словом человека, в запрос — имя budget.yaml
@@ -133,7 +136,7 @@ test('решение 82: «Скрытые лимиты» и «Бюджет» о�
   assert.match(seen(screen), /обмен валюты/);
   assert.doesNotMatch(seen(screen), /курсовые разницы/);
   click(screen, all(screen, '<button').map((b) => b.getAttribute('data-focus')).find((k) => k && k.startsWith('limit:')));
-  await loadOps(nav.pushed.at(-1), nav);
+  await loadCats(nav.pushed.at(-1), nav);
   assert.equal(limitOf(nav.asked.at(-1)), 'курсовые разницы');
-  assert.equal(nav.pushed.at(-1).ctx.title, 'Обмен валюты');
+  assert.equal(nav.pushed.at(-1).ops.ctx.title, 'Обмен валюты');
 });
