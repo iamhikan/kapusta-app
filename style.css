@@ -133,7 +133,8 @@ button { -webkit-tap-highlight-color: transparent; }
 .warn { color: var(--warn); }
 .bad { color: var(--bad); }
 .nowrap { white-space: nowrap; }
-.grow { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+/* имя и подпись под ним — вплотную: строки разделяет высота строки, без своего зазора */
+.grow { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; }
 .stack { display: flex; flex-direction: column; gap: var(--space-3); }
 .stack-s { display: flex; flex-direction: column; gap: var(--space-2); }
 .stack-0 { display: flex; flex-direction: column; }
@@ -144,7 +145,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .num.muted { font-weight: 400; }
 .unit { font-size: var(--text-s); font-weight: 400; color: var(--muted); }   /* «RSD» у суммы — тише числа */
 .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.note-text { padding: 0 var(--space-1); margin-top: calc(-1 * var(--space-2)); color: var(--muted); text-wrap: pretty; }
+.note-text { padding: 0 var(--space-4); margin-top: calc(-1 * var(--space-2)); color: var(--muted); text-wrap: pretty; }
 .why { text-wrap: pretty; }
 .fresh { text-align: center; padding-top: var(--space-2); }
 /* слова только для диктора: состояние полоски лимита и т. п. */
@@ -191,11 +192,12 @@ button { -webkit-tap-highlight-color: transparent; }
 .choice.on::after { content: ''; flex: none; width: 6px; height: 12px; margin: 0 4px 4px 0; border: solid var(--accent-ink);
   border-width: 0 2px 2px 0; transform: rotate(45deg); }
 
-/* 4.3 Заголовок раздела — обычным регистром, 17 px; подпись справа — тихая. Над ним — больше воздуха, чем под ним */
+/* 4.3 Заголовок раздела — обычным регистром, 17 px; подпись справа — тихая. Над ним — больше воздуха, чем под ним.
+   Текст на фоне экрана (заголовки, итоги, сноски, день в «Операциях») — с полем 16 px: по краю текста в карточках */
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3);
-  padding: 0 var(--space-1); margin-top: var(--space-2); margin-bottom: calc(-1 * var(--space-2)); }
-.section-head h2 { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; padding: var(--space-1) 0; }
-.section-head > span { padding: var(--space-1) 0; text-align: right; color: var(--muted); font-size: var(--text-s); }
+  padding: 0 var(--space-4); margin-top: var(--space-3); margin-bottom: calc(-1 * var(--space-2)); }
+.section-head h2 { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; }
+.section-head > span { text-align: right; color: var(--muted); font-size: var(--text-s); }
 section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.01em; }
 .group-label { padding: 0 var(--space-4); }
 .flow-label { display: block; padding: var(--space-3) var(--space-4) 0; }
@@ -262,9 +264,11 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   text-transform: inherit; text-align: inherit; line-height: inherit;
   text-decoration: underline dotted; text-decoration-thickness: 1.5px;
   text-decoration-color: color-mix(in srgb, var(--muted) 75%, transparent); text-underline-offset: 3px;
-  padding: 12px 4px; margin: -12px -4px; border-radius: 6px; }
+  position: relative; border-radius: 4px; }
+/* касание — невидимая добавка ::after (как у чипов): поля самой кнопки строку не сдвигают и не меняют ритм отступов */
+.term::after { content: ''; position: absolute; inset: -12px -4px; border-radius: 6px; }
 .term:hover, .term:focus-visible { text-decoration-color: var(--accent); }
-.term:active { background: var(--press); }
+.term:active::after { background: var(--press); }
 
 /* 4.9 Чипы (фильтры: можно несколько) и сегменты (выбор одного из двух — пяти) */
 .chips { display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; padding-block: 5px; margin-block: -5px; }
@@ -319,14 +323,15 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   text-decoration: none; }
 /* неактивная («Выберите категорию», «Меняем…») — серая; текст — 65 % цвета текста (5,1:1) */
 .button:disabled { background: var(--track); color: color-mix(in srgb, var(--fg) 65%, var(--bg)); cursor: default; }
-.link { font-size: var(--text-m); color: var(--accent-ink); padding: var(--space-2) 0; }
+.link { font-size: var(--text-m); color: var(--accent-ink); padding: var(--space-2) 0; min-height: 44px; display: inline-flex;
+  align-items: center; justify-content: center; }
 .back-link { display: inline-flex; align-items: center; gap: 2px; align-self: flex-start; }
-.more { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px;
+.more { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: var(--space-2);
   color: var(--accent-ink); font-size: var(--text-m); }
 /* «Показать все: 13 лимитов и 3 траты сверх нормы» — слева, шеврон справа */
 .limits-list > .more { justify-content: space-between; padding: var(--space-2) var(--row-x); text-align: left; }
 /* раскрытие (details): «Подробнее», «Из чего резерв», «Из чего суммы» — ссылкой с шевроном */
-.row-more > summary, .plan-more > summary, .sum-more > summary { min-height: 44px; display: flex; align-items: center; gap: 6px;
+.row-more > summary, .plan-more > summary, .sum-more > summary { min-height: 44px; display: flex; align-items: center; gap: var(--space-2);
   color: var(--accent-ink); cursor: pointer; list-style: none; }
 .row-more > summary { padding: 0 var(--row-x); }
 .row-more > summary::-webkit-details-marker, .plan-more > summary::-webkit-details-marker,
@@ -404,6 +409,9 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   flex-direction: column; gap: var(--space-4); max-height: 85vh; overflow-y: auto; overscroll-behavior: contain; }
 .sheet::before { content: ''; flex-shrink: 0; align-self: center; width: 36px; height: 5px; border-radius: 3px;
   margin: -10px 0 -6px; background: color-mix(in srgb, var(--muted) 45%, transparent); }
+/* лист прокручивается целиком: его части не сжимаются (список «Часто» обрезался по краю карточки) */
+.sheet > * { flex-shrink: 0; }
+.sheet > div.muted.small { padding: 0 var(--space-4); margin-bottom: calc(-1 * var(--space-2)); }   /* «Часто» — над карточкой */
 .sheet .card, .sheet .search, .sheet .toggle, .sheet .chip-btn:not(.on) { background: var(--sheet-card); }
 .sheet .chip-btn:not(.on) { border-color: var(--sheet-line); }
 .sheet .list > * + * { background-image: linear-gradient(var(--sheet-line), var(--sheet-line)); }
@@ -414,7 +422,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   .sheet-back:not([data-shown]) > .sheet { animation: sheet-up var(--dur) var(--ease-out); }
 }
 @keyframes scrim-in { from { background-color: transparent; } }
-@keyframes sheet-up { from { transform: translateY(24%); opacity: 0.6; } }
+@keyframes sheet-up { from { transform: translateY(100%); } }
 
 /* 4.18 Графики: данные трат — чернилами текста, сетка и подписи — тихие; норма — пунктиром */
 .chart { display: block; overflow: visible; }
@@ -458,25 +466,24 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 
 /* 5.1 «Здоровье»: вывод → потрачено «из нормы N» → полоса → не больше двух фактов */
 .hero { display: flex; flex-direction: column; gap: var(--space-3); }
-.hero-num { display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--space-1); }
+.hero-num { display: flex; flex-direction: column; }
 /* факты — в ряд до 320 px (две колонки по 120 px), при крупном тексте (окно 195 px) — по одному */
 .facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-2) var(--space-3);
   padding-top: var(--space-3); border-top: 1px solid var(--line); }
-.fact { display: flex; flex-direction: column; gap: 2px; }
+.fact { display: flex; flex-direction: column; }
 .fact > dt, .fact > dd { margin: 0; }
 /* итог над лимитами: строка-вывод и «Подробнее» */
-.limits-sum { display: flex; flex-direction: column; padding: 0 var(--space-1); margin-top: calc(-1 * var(--space-1)); }
+.limits-sum { display: flex; flex-direction: column; padding: 0 var(--space-4); }
 .limits-sum p { text-wrap: pretty; }
 .sum-more > p { color: var(--muted); font-size: var(--text-s); }
 .sum-more > p + p { margin-top: var(--space-1); }
-.sum-more > summary { min-height: 40px; }
 /* строка лимита: имя и «N из M», полоса, под ней «сверх N» и подпись */
 .limit { min-height: 60px; }
 .limit-body { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 /* имя не съедается: «сверх» не входит рядом — уходит строкой ниже */
 .limit-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
 /* значок метки 🔁 📌 — после имени; узко — многоточие у имени, значок виден */
-.limit-title { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.limit-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .limit-glyph { flex: none; }
 /* имя лимита — до двух строк, потом многоточие */
 .limit-name .ellipsis { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -485,9 +492,9 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .limit-sum b { font-size: var(--text-m); }
 .pace .nav-row { min-height: 60px; }
 /* остатки: итог словами, группы, строки с плиткой и суммами в две строки */
-.bal-sum { display: flex; flex-direction: column; gap: 2px; padding: 0 var(--space-1); margin-top: calc(-1 * var(--space-1)); }
+.bal-sum { display: flex; flex-direction: column; padding: 0 var(--space-4); }
 .bal-sum-line b { font-weight: 600; }
-.bal-group { display: flex; flex-direction: column; gap: 6px; }
+.bal-group { display: flex; flex-direction: column; gap: var(--space-2); }
 .line.bal { gap: var(--space-3); padding: var(--row-y) var(--row-x); min-height: 56px; }
 .bal-amounts { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; text-align: right; white-space: nowrap; }
 .bal-amounts .num { font-weight: 600; }
@@ -508,12 +515,12 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .search-row { display: flex; align-items: center; gap: var(--space-2); }
 .search-row .search { flex: 1; min-width: 0; }
 .search-row .help-btn { margin-right: -8px; }
-.marks-hint { text-wrap: pretty; padding: 0 var(--space-1); color: var(--muted); }
+.marks-hint { text-wrap: pretty; padding: 0 var(--space-4); color: var(--muted); }
 .day { display: flex; flex-direction: column; gap: var(--space-2); }
 .day + .day { margin-top: var(--space-2); }
 /* день — заголовок раздела списка: дата цветом текста, итог — тихо справа; не входит рядом — строкой ниже */
 .day-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px var(--space-3);
-  padding: 0 var(--space-1); font-size: var(--text-m); font-weight: 600; color: var(--fg); text-transform: none; }
+  padding: 0 var(--space-4); font-size: var(--text-m); font-weight: 600; color: var(--fg); text-transform: none; }
 .day-head > span + span { margin-left: auto; text-align: right; }
 .day-head .day-total { font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
 .day-head > .day-extra { flex-basis: 100%; text-align: right; font-size: var(--text-s); font-weight: 400; color: var(--muted); margin-left: 0; }
@@ -522,7 +529,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .day.loss > .day-head > span + span { color: var(--warn); }
 .op.nested { padding-left: calc(var(--row-x) * 2); background-color: color-mix(in srgb, var(--muted) 6%, transparent); }
 .op.gray .op-where, .op.gray .op-amount > :first-child { color: var(--muted); }
-.op-where { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.op-where { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; min-width: 0; }   /* «чек» не входит — под именем */
 /* имя — до двух строк, потом многоточие */
 .op .op-where .ellipsis { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .op-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -543,14 +550,17 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .op-sub.flow { display: flex; flex-wrap: wrap; column-gap: 0.3em; }
 .op-sub.flow > span { min-width: 0; white-space: normal; }
 .op-note { font-weight: 600; }
-.op-amount { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-weight: 600; }
+/* сумма не шире половины строки: «из платежа 1 361,88» — переносом, имени остаётся место (320 px: было «Un…») */
+.op-amount { flex-shrink: 0; max-width: 50%; display: flex; flex-direction: column; align-items: flex-end; text-align: right;
+  font-weight: 600; }
+.op-amount > .small { text-wrap: balance; }
 .op-amount .small { font-weight: 400; }
 .op .unit { font-size: var(--text-xs); }
 /* «Операции» счёта: плитка, имя, остаток; пришло и ушло */
 .acct-top { display: flex; align-items: center; gap: var(--space-3); }
 .acct-name { font-size: var(--text-l); font-weight: 600; }
 .acct-flow { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--line); }
-.acct-flow > div { display: flex; flex-direction: column; gap: 2px; }
+.acct-flow > div { display: flex; flex-direction: column; }
 .acct-flow .num { font-size: var(--text-l); font-weight: 600; }
 /* карточка операции и лист категории */
 .price-row { margin: 2px 0; }
@@ -561,7 +571,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .cats-total { font-size: var(--text-num); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; white-space: nowrap; }
 .cats-hero .cmp { flex: 1 1 13em; text-align: right; }
 .cats-hero .cmp-text { font-size: var(--text-m); font-weight: 600; }
-.cmp { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cmp { display: flex; flex-direction: column; min-width: 0; }
 .strip { display: flex; gap: 2px; height: 12px; border-radius: 6px; overflow: hidden; }
 .strip-part { display: block; height: 100%; min-width: 3px; }
 .strip-legend { gap: 6px var(--space-3); }
@@ -606,7 +616,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .help-close { min-height: 44px; font-weight: 600; }
 .help-body { display: flex; flex-direction: column; gap: var(--space-5); }
 .help-group { display: flex; flex-direction: column; gap: var(--space-2); scroll-margin-top: 112px; }
-.help-group > h3 { font-size: var(--text-l); font-weight: 600; padding: 0 var(--space-1); }
+.help-group > h3 { font-size: var(--text-l); font-weight: 600; padding: 0 var(--space-4); }
 .help-item { display: flex; flex-direction: column; gap: var(--space-1); scroll-margin-top: 136px; background: var(--sheet-card);
   border-radius: var(--radius-m); padding: var(--space-3) var(--space-4); }
 .help-item h4 { font-size: var(--text-m); font-weight: 600; }
@@ -646,6 +656,8 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   /* точка — для глаз: диктор слышит строку её aria-label */
   .cat-row > .cat-delta::before { content: '·'; content: '·' / ''; margin-right: 4px; color: var(--muted); font-weight: 400; }
   .cat-row > .cat-bar { grid-column: 1 / -1; }
+  /* «Операции»: сумма — не шире 42 % (имя «Univerexport» было «Un…») */
+  .op-amount { max-width: 42%; }
 }
 
 /* текст 200 % и окна уже 320 px (WCAG 1.4.4): ничего не шире окна — подписи и имена переносом, числа строкой ниже,
