@@ -62,6 +62,14 @@ export function painter(root, doc, live) {
     const key = next || memo;
     next = null;
     if (key) place(key, typing, seen || reveal);
+    // P5 (повтор ревью, управление): лист только что открылся, а фокус не внутри него (кнопку-открывашку не сфокусировали:
+    // тап на iPhone, диктор) — фон inert, и фокус остался бы в BODY. Лист всегда берёт фокус сам: окно диалога
+    // (tabindex -1, кольца у него нет); закрыли — фокус вернётся на кнопку: фокус внутри листа «в игре»
+    const fresh = !open && root.querySelector('.sheet-back');
+    if (fresh && !fresh.contains(doc.activeElement)) {
+      const dialog = [...fresh.querySelectorAll(`[${KEY}]`)].find((el) => keyOf(el) === 'sheet');
+      if (dialog) { dialog.focus({ preventScroll: true }); memo = 'sheet'; }
+    }
     reveal = false;
     say();
   }

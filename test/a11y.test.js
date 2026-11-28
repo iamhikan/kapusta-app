@@ -310,6 +310,38 @@ test('лист «Фильтры» закрыли «Назад» или Escape �
   assert.equal(focusKey(), 'filters');
 });
 
+// P5 (повтор ревью, управление): тап на iPhone кнопку не фокусирует — лист всё равно берёт фокус сам (фон inert, иначе
+// фокус остался бы в BODY), а при закрытии (Escape, «Показать», «Отмена», «Назад») возвращает его на кнопку-открывашку
+test('P5: лист «Фильтры» открыт тапом без фокуса на кнопке — фокус в листе; «Показать» и «Назад» возвращают на «Фильтры»', () => {
+  const { root, entry, n, p } = opsSetup();
+  assert.equal(focusKey(), 'BODY');
+  byKey(root, 'filters').click();
+  assert.equal(doc.activeElement.getAttribute('aria-modal'), 'true');
+  assert.ok(root.children.at(-1).contains(doc.activeElement));
+  n.render();   // живой счёт перерисовал лист — фокус остался в нём
+  assert.equal(focusKey(), 'sheet');
+  byKey(root, 'sheet:show').click();
+  assert.equal(focusKey(), 'filters');
+  byKey(root, 'filters').click();
+  assert.equal(focusKey(), 'sheet');
+  p.focus(returnTo([entry]));   // Escape и BackButton — так
+  entry.sheet = false;
+  n.render();
+  assert.equal(focusKey(), 'filters');
+});
+
+test('P5: лист «Период» открыт тапом без фокуса — фокус в листе; «Отмена» возвращает на кнопку периода', () => {
+  const s = setup();
+  const entry = newCats({ kind: 'month', from: '2026-11-01', to: '2026-11-30' });
+  const n = { ...nav, render: () => s.p.show(catsScreen(entry, n), btn('tab:cats')), focus: (k) => s.p.focus(k) };
+  n.render();
+  byKey(s.root, 'period:kind').click();
+  assert.equal(doc.activeElement.getAttribute('aria-modal'), 'true');
+  assert.ok(s.root.children.at(-1).contains(doc.activeElement));
+  byKey(s.root, 'sheet:cancel').click();
+  assert.equal(focusKey(), 'period:kind');
+});
+
 const CARD = { ref: 'sms:1', date: '2026-11-10', where: 'Lidl', what: 'чек', kind: 'spend', cats: ['алкоголь'], src: 'Freedom',
   amount: { number: 400, currency: 'RSD' }, rsd: 400, flag: false, by: 'Алексей', at: '2026-11-10 18:40', refs: ['sms:1'],
   similar: [], postings: [{ name: 'Freedom', number: -400, currency: 'RSD' }, { name: 'алкоголь', number: 400, currency: 'RSD' }],
