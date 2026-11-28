@@ -127,8 +127,8 @@ test('строка лимита: диктор слышит имя, потрач�
   assert.ok(all.some((c) => c.includes('calm')));
   assert.equal(heard(pets).replace(/\s+/g, ' '), 'питомцы: 6 000 из 4 000, сверх на 2 000, покрыто резервом');
   assert.match(pets.textContent, /покрыто резервом/);
-  assert.equal(said[1], 'путешествия: 14 000 из 16 000, выше плана');
-  assert.equal(said[2], 'еда вне дома: 5 000 из 25 000, в плане');
+  assert.equal(said[1], 'путешествия: 14 000 из 16 000, выше плана, осталось 2 000');
+  assert.equal(said[2], 'еда вне дома: 5 000 из 25 000, в плане, осталось 20 000');
   assertHeard(list, 3);
 });
 

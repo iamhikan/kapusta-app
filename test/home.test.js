@@ -84,7 +84,7 @@ test('сводка: первой строкой — вывод словами; �
   const verdict = one(card, 'verdict');
   assert.equal(card.kids.find((k) => k && k.tag), verdict, 'вывод — первым в карточке');
   assert.equal(text(verdict), 'Тратим отложенное: норма исчерпана, сверх 257.');
-  const zone = all(verdict, 'term').find((t) => t.getAttribute('data-help') === 'zone');
+  const zone = all(verdict, 'term').find((t) => t.getAttribute('data-help') === 'zone-savings');   // R1: тема — этого слова
   assert.equal(text(zone), 'Тратим отложенное:');
   // этап V: зона месяца — одним знаком: цветная точка перед словом; слово — цветом текста, не цветом статуса
   const dot = one(verdict, 'zone-dot');
@@ -96,10 +96,10 @@ test('сводка: первой строкой — вывод словами; �
   // двоеточие — внутри термина: кнопка — своя коробка (inline-block), и при крупном тексте (окно 195 px) знак после неё
   // уходил в начало строки или к правому краю
   assert.equal(all(verdict, 'glue').length, 0);
-  assert.equal(text(summary(view(CALM)).kids[0]), 'В норме: можно ~6 000 в день до конца месяца.');
+  assert.equal(text(summary(view(CALM)).kids[0]), 'В норме: осталось 120 000, можно ~6 000 в день до конца месяца.');
   assert.equal(text(one(summary(view(OCT)), 'verdict')), 'Сверх дохода: норма исчерпана, сверх 300 000.');
   const fast = view({ ...CALM, zone: { status: 'fast', word: 'тратим быстрее плана' } });
-  assert.equal(text(one(summary(fast), 'verdict')), 'Тратим быстрее плана: можно ~6 000 в день до конца месяца.');
+  assert.equal(text(one(summary(fast), 'verdict')), 'Тратим быстрее плана: осталось 120 000, можно ~6 000 в день до конца месяца.');
   assert.ok(one(one(summary(fast), 'verdict'), 'zone-dot').classes.includes('fast'));
   assert.ok(one(one(summary(view(CALM)), 'verdict'), 'zone-dot').classes.includes('good'));
 });
@@ -137,8 +137,9 @@ test('сводка: не больше двух фактов с подписям�
   const facts = (h) => all(summary(view(h)), 'fact').map((f) => [text(one(f, '<dt')), text(one(f, '<dd'))]);
   assert.deepEqual(facts(NOV), [['Весь доход, осталось', '58 504']]);          // «сверх нормы» и «можно в день» — в выводе
   assert.deepEqual(facts(ANGELINA), []);                                       // дохода нет, резерв кончился
-  assert.deepEqual(facts(CALM), [['Осталось из нормы', '120 000'], ['Весь доход, осталось', '170 000']]);
-  assert.deepEqual(facts((({ available, ...r }) => r)(CALM)), [['Осталось из нормы', '120 000'], ['Резерв, осталось', '27 500']]);
+  // R1: остаток нормы — в выводе, фактом не повторяется
+  assert.deepEqual(facts(CALM), [['Весь доход, осталось', '170 000']]);
+  assert.deepEqual(facts((({ available, ...r }) => r)(CALM)), [['Резерв, осталось', '27 500']]);
   assert.deepEqual(facts(OCT), [['Регулярные', '90 000'], ['Весь доход', 'сверх 240 000']]);
   const over = all(summary(view(OCT)), 'fact')[1];
   assert.ok(one(over, 'over-word'), 'сверх дохода — словом «сверх», не красным числом');
@@ -156,24 +157,25 @@ test('сводка: не больше двух фактов с подписям�
 test('лимиты: над списком — одна строка-вывод (сколько сверх, что с резервом), подробности — свёрнуты', () => {
   const box = (h) => limitsSummary(view(h).overview);
   const line = (h) => text(one(box(h), 'limits-line'));
-  assert.equal(line(NOV), '5 лимитов из 13 — вместе сверх 93 184; резерв кончился.');
-  assert.equal(line(CALM), '1 лимит из 4 — сверх 2 000, резерв покрыл всё.');
-  const more = one(box(NOV), '<details');
+  // R1: строка-вывод связывает перерасход лимитов с итогом месяца (test/conclusion.test.js)
+  assert.match(line(NOV), /^5 лимитов из 13: вместе сверх 93 184\. Резерв покрыл 43 324 и кончился, .* Итого месяц сверх нормы на 257\.$/);
+  assert.equal(line(CALM), '1 лимит из 4: сверх 2 000, резерв покрыл всё.');
+  // подробности — когда есть что раскрыть: регулярные выше обычного, если их числа нет во фразе
+  const more = one(box({ ...NOV, left: -90000 }), '<details');
   assert.equal(more.getAttribute('open'), null, 'подробности свёрнуты');
   assert.equal(text(one(more, '<summary')), 'Подробнее');
-  assert.deepEqual(all(more, '<p').map(text), [
-    'Резерв покрыл 43 324 и кончился. Не покрыто 49 860 — на столько меньше осталось другим лимитам.',
-    'Ещё 3 траты выше своей нормы — вместе сверх 4 934.']);
+  assert.deepEqual(all(more, '<p').map(text), ['Ещё 3 регулярные траты выше обычного: вместе сверх 4 934.']);
   assert.equal(one(box(CALM), '<details'), null, 'вывод сказал всё — раскрывать нечего');
-  // цвет — только у слова «сверх N»: «Не покрыто N» — обычным текстом (не красное число)
-  assert.deepEqual(all(box(NOV), 'over-word').map(text), ['сверх 93 184', 'сверх 4 934']);
+  assert.equal(one(box(NOV), '<details'), null);
+  // цвет — только у слов «сверх N»
+  assert.deepEqual(all(box(NOV), 'over-word').map(text), ['сверх 93 184', 'сверх нормы на 257']);
   assert.ok(one(box(CALM), 'over-word').classes.includes('calm'), 'всё покрыто резервом — спокойным цветом');
   assert.ok(!one(box(NOV), 'over-word').classes.includes('calm'));
   assert.deepEqual(terms(box(NOV)), ['over', 'reserve'], 'термины — только в строке-выводе');
   assert.equal(limitsSummary(view({ ...CALM, limits: [L('продукты', 5000, 25000, 'ok')] }).overview), null);
   // раскрыли — помнит состояние при перерисовке и сообщает о нём
   let got = null;
-  const open = limitsSummary(view(NOV).overview, { open: true, toggle: (v) => { got = v; } });
+  const open = limitsSummary(view({ ...NOV, left: -90000 }).overview, { open: true, toggle: (v) => { got = v; } });
   assert.equal(one(open, '<details').getAttribute('open'), '');
   one(open, '<details').handlers.toggle({ target: { open: false } });
   assert.equal(got, false);
@@ -193,7 +195,7 @@ test('строка лимита сверх: «сверх N» — словом п
   assert.ok(body2.indexOf(one(row, 'limit-note')) > body2.indexOf(one(row, 'bar')), 'слово — под полосой, у штриховки');
   // в лимите — без строки «сверх»; покрыто резервом — спокойным цветом и подписью
   const travel = limitRow(view(CALM).limits[1], { plan: view(CALM).plan, open() {} });
-  assert.equal(shown(travel), 'путешествия 14 000 из 16 000');
+  assert.equal(shown(travel), 'путешествия 14 000 из 16 000 осталось 2 000');   // R1: сколько ещё можно
   const pets = limitRow(view(CALM).limits[0], { plan: view(CALM).plan, open() {} });
   assert.equal(shown(pets), 'питомцы 6 000 из 4 000 сверх 2 000 · покрыто резервом');
   assert.ok(one(pets, 'over-word').classes.includes('calm'));
@@ -229,7 +231,7 @@ test('«Показать все» — работает: строки по умо
   const n = nav();
   const list = () => body(NOV, n).flat(Infinity).find((x) => x && x.classes && x.classes.includes('limits-list'));
   const count = () => all(list(), 'limit').length;
-  assert.equal(count(), 7, '6 самых горячих и резерв');
+  assert.equal(count(), 8, 'R1: 5 сверх лимита, резерв и 2 ближних к лимиту');
   const more = all(list(), 'more')[0];
   assert.equal(text(more), 'Показать все: 13 лимитов и 3 траты сверх нормы');
   more.handlers.click({});
@@ -278,31 +280,29 @@ test('кривая отрезана в снимке — «Темп месяца�
 
 // ——— Остатки: итог говорит, что он складывает ———
 
+// R1: остатки — своим экраном «Остатки» (на «Здоровье» — одна строка, test/balances.test.js); итог и группы — как были
 test('остатки: итог — что в нём сложено и что нет; группы и плитки — как были', () => {
-  const nodes = body(NOV);
-  const sum = nodes.flat(Infinity).find((x) => x && x.classes && x.classes.includes('bal-sum'));
-  assert.equal(text(one(sum, 'bal-sum-line')), 'Наличные и карты сейчас ≈ 1 822 128 RSD');
-  assert.equal(text(one(sum, 'bal-sum-note')), 'в динарах по курсу НБС; бизнес и долги — отдельно, в итог не входят');
-  const heads = nodes.flat(Infinity).filter((x) => x && x.classes && x.classes.includes('section-head'));
-  assert.equal(text(heads.at(-1)), 'Остатки');
-  assert.deepEqual(terms(heads.at(-1)), [], 'заголовок — не ссылка (этап V)');
-  const groups = nodes.flat(Infinity).filter((x) => x && x.classes && x.classes.includes('bal-group'));
+  const bal = (h) => moreScreen({ kind: 'balances', month: h.month, data: h }, { health: () => h, push() {} });
+  const screen = bal(NOV);
+  assert.equal(text(one(screen, 'bal-sum-line')), 'Наличные и карты сейчас ≈ 1 822 128 RSD');
+  assert.equal(text(one(screen, 'bal-sum-note')), 'в динарах по курсу НБС; бизнес и долги показаны отдельно и в итог не входят');
+  assert.equal(text(one(screen, '<h1')), 'Остатки');
+  assert.deepEqual(terms(one(screen, 'month')), [], 'заголовок — не ссылка (этап V)');
+  const groups = all(screen, 'bal-group');
   assert.deepEqual(groups.map((g) => text(one(g, 'group-label'))), ['Наличные', 'Карты и счета', 'Бизнес', 'Долги']);
   assert.equal(all(groups[0], 'tile').length, 2);
   // только наличные и карты — без «отдельно»
-  const cash = body({ ...NOV, balances: NOV.balances.slice(0, 4) }).flat(Infinity).find((x) => x && x.classes && x.classes.includes('bal-sum'));
-  assert.equal(text(one(cash, 'bal-sum-note')), 'в динарах по курсу НБС');
+  assert.equal(text(one(bal({ ...NOV, balances: NOV.balances.slice(0, 4) }), 'bal-sum-note')), 'в динарах по курсу НБС');
   // закрытый месяц — дата в заголовке, «сейчас» нет
-  const oct = body({ ...OCT, balances: NOV.balances, balances_total: 1822128 }).flat(Infinity)
-    .find((x) => x && x.classes && x.classes.includes('bal-sum'));
-  assert.equal(text(one(oct, 'bal-sum-line')), 'Наличные и карты ≈ 1 822 128 RSD');
+  assert.equal(text(one(bal({ ...OCT, balances: NOV.balances, balances_total: 1822128 }), 'bal-sum-line')),
+    'Наличные и карты ≈ 1 822 128 RSD');
 });
 
 // этап V (минимализм): термин — первое слово в тексте фразы; заголовки и подписи чисел — не ссылки
 test('термины «Здоровья» — кнопки справки с ключом фокуса: зона, норма, план на сегодня, сверх, резерв', () => {
   const tree = body(NOV).flat(Infinity).filter(Boolean);
   const got = new Set(tree.flatMap(terms));
-  for (const t of ['zone', 'norm', 'plan-today', 'over', 'reserve']) assert.ok(got.has(t), t);
+  for (const t of ['zone-savings', 'norm', 'plan-today', 'over', 'reserve']) assert.ok(got.has(t), t);
   for (const t of ['limits', 'balances', 'income']) assert.ok(!got.has(t), `${t} — заголовок или подпись, не термин`);
   assert.equal(tree.flatMap(terms).length, got.size, 'каждый термин — один раз на экране');
   for (const b of tree.flatMap((x) => all(x, 'term'))) {

@@ -8,18 +8,23 @@ import { budgetView } from './budget.js';
 import { daysView } from './days.js';
 import { failBody, newOps, TITLE } from './screens.js';
 import { limitRow, term, words } from './limitrow.js';
+import { balancesBody } from './balances.js';
 
 const PATHS = {
   price: (e) => pricePath(e.q),
   basket: (e) => `/api/basket?month=${e.month}&cat=food`,   // из «Продуктов» — только продукты (решение 57)
   budget: (e) => `/api/budget?month=${e.month}`,
   days: (e) => `/api/days?${new URLSearchParams({ month: e.month, scope: e.scope || 'all' })}`,
+  balances: (e) => healthPath(e.month),   // R1: «Остатки» — «Здоровье» месяца (js/balances.js)
 };
 
 export const isMore = (kind) => kind in PATHS || kind === 'hidden';
 
 export async function loadMore(entry, nav) {
   if (entry.kind === 'hidden') return nav.render();
+  // R1: «Остатки» — из «Здоровья» в памяти (и снимка, когда Мак молчит) без запроса; нет — грузим и кладём в память
+  const known = entry.kind === 'balances' && nav.health ? nav.health(entry.month) : null;
+  if (known) { entry.data = known; entry.error = null; return nav.render(); }
   const mine = (entry.seq = (entry.seq || 0) + 1);
   entry.data = null;
   entry.error = null;
@@ -29,8 +34,9 @@ export async function loadMore(entry, nav) {
   if (r.error === 'stale' || r.error === 'stranger') return nav.problem(r.error);
   if (r.error) [entry.error, entry.fail] = [r.detail || r.error, r.error];
   else entry.data = r.data;
-  // «Бюджет» месяца — в память страницы: сумма регулярной в норме для шапки её операций (E10)
-  if (entry.kind === 'budget' && r.data && nav.keep) nav.keep('budget', r.data);
+  // «Бюджет» месяца — в память страницы: сумма регулярной в норме для шапки её операций (E10); «Здоровье» для
+  // «Остатков» — шапке «Операций» счёта
+  if ((entry.kind === 'budget' || entry.kind === 'balances') && r.data && nav.keep) nav.keep(entry.kind === 'budget' ? 'budget' : 'health', r.data);
   // позиции нет (или чек к секрету — зритель Ангелина): 404 цены; другой отказ — словами fin (М2: было — регэксп по «HTTP 404»)
   entry.missing = entry.kind === 'price' && r.error === 'refused' && r.status === 404;
   nav.render();
@@ -218,7 +224,8 @@ export function planCard(p) {
     p.salary ? h('span', { class: 'muted small' }, p.salary) : null);
 }
 
-const BODIES = { price: priceBody, basket: basketBody, budget: budgetBody, days: daysBody, hidden: hiddenBody };
+const BODIES = { price: priceBody, basket: basketBody, budget: budgetBody, days: daysBody, hidden: hiddenBody,
+  balances: balancesBody };
 export function moreScreen(entry, nav) {
   let body;
   if (entry.missing) {

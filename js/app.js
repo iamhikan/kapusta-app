@@ -105,6 +105,8 @@ const nav = {
   },
   // ответы «Здоровья» и «Бюджета» месяца в памяти страницы — градусник в шапке операций лимита и регулярной (E10)
   health: (m) => cache.get(m) || (snap && snap.month === m ? snap : null),
+  // R1: «Здоровье» месяца — из снимка (Мак молчит): «Остатки» пишут, когда снимок сделан
+  snapped: (m) => !cache.has(m) && !!(snap && snap.month === m),
   budget: (m) => budgets.get(m) || null,
   keep(kind, data) {
     if (kind === 'health') cache.set(data.month, data);
@@ -332,7 +334,9 @@ async function load(next) {
   snap = null;
   // после каждого удачного ответа — снимок в CloudStorage (ключ на месяц, до 4096 знаков, решение 32)
   save(cloud, r.data).then((ok) => { if (ok) hasSnap = true; });
-  if (stack[stack.length - 1].kind === 'health') render();
+  // R1: «Остатки» этого месяца, открытые со снимка, — свежими числами
+  for (const e of stack) if (e.kind === 'balances' && e.month === month) e.data = r.data;
+  if (['health', 'balances'].includes(stack[stack.length - 1].kind)) render();
   sendQueue();
 }
 

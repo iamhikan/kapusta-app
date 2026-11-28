@@ -4,7 +4,6 @@
 // Раньше экран собирал app.js — теперь здесь, чтобы тесты видели то, что видит человек.
 import { h, icon, tap, ICONS } from './dom.js';
 import { BOX, curve } from './chart.js';
-import { tile } from './tiles.js';
 import { limitRow, limitsSummary, meter, term, words } from './limitrow.js';
 import { newOps } from './screens.js';
 import { arrange } from './pins.js';
@@ -26,6 +25,8 @@ export function summary(v) {
     h('dd', { class: 'stat' }, f.over ? h('span', { class: 'over-word' }, f.value) : f.value));
   return h('section', { class: 'card pad hero' },
     h('p', { class: 'verdict' }, ...words(v.verdict)),
+    // R1: норма исчерпана — что это значит для оставшихся дней, второй фразой
+    v.means ? h('p', { class: 'means' }, v.means) : null,
     h('div', { class: 'hero-num' },
       // решение 49: доля нормы — у «Потрачено»; норма — только в «из нормы N»
       h('span', { class: 'hero-label muted small' }, v.scale && v.scale.pct ? `${v.big.label} · ${v.scale.pct}` : v.big.label),
@@ -110,40 +111,25 @@ function limits(v, data, nav) {
   ];
 }
 
-// «Весь бюджет» — продолжение «Все лимиты» (этап 7); скрытые лимиты — своей строкой (решение 40)
+// короткие строки под лимитами (R1): «Весь бюджет» — продолжение «Все лимиты» (этап 7), «Остатки» — итог и экран
+// со всеми счетами, скрытые лимиты — своей строкой (решение 40)
 function links(v, data, nav) {
-  const row = (title, sub, entry) => h('button', { type: 'button', class: 'line op nav-row', 'data-focus': entry.kind,
-    on: { click: () => { tap(); nav.push(entry); } } }, navText(title, sub), icon(ICONS.right, 16));
-  return h('section', { class: 'card list' }, row(v.budgetLabel, v.budgetSub, { kind: 'budget', month: data.month }),
+  // итог остатков — в строке имени справа, подпись под ними — во всю ширину (390 px: в три строки рядом с числом)
+  const label = (title, value) => (value ? h('span', { class: 'nav-line' }, h('span', { class: 'nav-title' }, title),
+    h('span', { class: 'bal-total num' }, value)) : h('span', { class: 'nav-title' }, title));
+  const row = (title, sub, entry, value = '') => h('button', { type: 'button', class: 'line op nav-row', 'data-focus': entry.kind,
+    on: { click: () => { tap(); nav.push(entry); } } }, h('span', { class: 'grow' }, label(title, value),
+    sub ? h('span', { class: 'nav-sub small muted' }, sub) : null), icon(ICONS.right, 16));
+  const b = v.balRow;
+  return h('section', { class: 'card list rows' },
+    v.limits.length ? row(v.budgetLabel, v.budgetSub, { kind: 'budget', month: data.month }) : null,
+    row(b.title, b.sub, { kind: 'balances', month: data.month }, b.value),
     v.hidden ? row(v.hidden.label, v.hidden.sub, { kind: 'hidden', month: data.month }) : null);
 }
 
-// остатки (решения 38, 47, 48): итог — что он складывает; группы по типу, плитка, суммы в две строки; строка открывает
-// «Операции» этого счёта за месяц «Здоровья»
-function balances(v, data, nav) {
-  const opsOfAccount = (b) => {
-    tap();
-    const entry = newOps(data.month);
-    entry.f.account = b.ops.account;
-    nav.push(entry);
-  };
-  const row = (b) => h('button', { type: 'button', class: 'line op bal', 'data-focus': `bal:${b.ops.account}`,
-    on: { click: () => opsOfAccount(b) } },
-  tile(b.tile), h('span', { class: 'grow' }, b.name),
-  h('span', { class: 'bal-amounts' }, ...b.lines.map((l, i) => h('span', { class: i ? 'muted small' : 'num' }, l))),
-  icon(ICONS.right, 16));
-  const s = v.balSum;
-  return [h('div', { class: 'section-head' }, h('h2', {}, v.balTitle)),
-    s ? h('div', { class: 'bal-sum' }, h('p', { class: 'bal-sum-line' }, `${s.label} `, h('b', { class: 'nowrap' }, s.value)),
-      h('p', { class: 'bal-sum-note muted small' }, s.note)) : null,
-    ...v.groups.map((g) => h('div', { class: 'bal-group' }, g.title ? h('p', { class: 'group-label muted small' }, g.title) : null,
-      h('section', { class: 'card list' }, ...g.rows.map(row)))),
-    v.empty ? h('p', { class: 'note-text muted small' }, v.empty) : null];
-}
-
-// всё «Здоровье» под шапкой месяца; nav — { push(entry), render() } из app.js
+// всё «Здоровье» под шапкой месяца; nav — { push(entry), render() } из app.js. R1 (ревью ui2, минимализм 2): сводка,
+// лимиты, потом короткие строки; список остатков — экран «Остатки» (js/balances.js). Месяц без нормы (решение 81) —
+// без лимитов и без строки «Весь бюджет», как было
 export function homeBody(v, data, nav) {
-  // месяц без нормы (решение 81) — без лимитов и без строки «Весь бюджет», как было
-  return [summary(v), pace(v, data, nav), ...limits(v, data, nav), v.limits.length ? links(v, data, nav) : null,
-    ...balances(v, data, nav)];
+  return [summary(v), ...limits(v, data, nav), pace(v, data, nav), links(v, data, nav)];
 }

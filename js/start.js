@@ -1,6 +1,7 @@
 // Первый экран по адресу кнопки «Открыть в Капусте» под ответом бота (решение 74): параметры screen, month, cat после
 // ?api=. fin spent и fin compare — «Категории» месяца (с cat — её подкатегории), fin last — «Операции», fin limits и
-// fin plan — «Бюджет» над «Здоровьем». Нет параметров или они неверные — «Здоровье», как было.
+// fin plan — «Бюджет» над «Здоровьем», balances — «Остатки» над ним (R1). Нет параметров или они неверные —
+// «Здоровье», как было.
 import { newOps } from './screens.js';
 import { newCats } from './catscreen.js';
 import { periodOf } from './period.js';
@@ -18,6 +19,8 @@ export function startAt(search, today) {
   const month = q.get('month') || '';
   if (!MONTH.test(month) || month > now) return HEALTH;
   if (screen === 'budget') return { stack: [{ kind: 'health', focus: 'budget' }, { kind: 'budget', month }], month };
+  // R1: остатки — своим экраном над «Здоровьем» того месяца; «Назад» — на строку «Остатки»
+  if (screen === 'balances') return { stack: [{ kind: 'health', focus: 'balances' }, { kind: 'balances', month }], month };
   if (screen !== 'cats') return HEALTH;
   const period = periodOf('month', `${month}-01`);
   const root = newCats(period);

@@ -30,9 +30,10 @@ export function words(parts) {
   });
 }
 
-// фраза диктора: имя, «N из M», сверх на сколько (или состояние полоски), подпись под полосой
+// фраза диктора: имя, «N из M», сверх на сколько (или состояние полоски), сколько осталось (R1), подпись под полосой
 export function limitSay(l) {
-  return [`${l.name}: ${l.spent} из ${l.limit}`, l.over ? l.over.replace(/^сверх/, 'сверх на') : l.state, l.hint, l.pinned ? 'закреплён' : '']
+  return [`${l.name}: ${l.spent} из ${l.limit}`, l.over ? l.over.replace(/^сверх/, 'сверх на') : l.state, l.over ? '' : l.left,
+    l.hint, l.pinned ? 'закреплён' : '']
     .filter(Boolean).join(', ');
 }
 
@@ -66,10 +67,12 @@ export function limitsSummary(lines, { open = false, toggle = null } = {}) {
 
 // l — строка view().limits или скрытого лимита; plan — доля месяца для черты (null — без черты); open — по тапу
 export function limitRow(l, { plan = null, open }) {
-  // под полосой: «сверх N» и подпись (покрыто резервом, что делает с «Потрачено», вывод резерва)
-  const note = l.over || l.hint ? h('span', { class: 'limit-note small', 'aria-hidden': 'true' },
-    l.over ? h('span', { class: `over-word${l.covered ? ' calm' : ''}` }, l.over) : null,
-    l.hint ? h('span', { class: 'muted' }, l.over ? ` · ${l.hint}` : l.hint) : null) : null;
+  // под полосой: «сверх N» или «осталось N» (R1: в пределах лимита — сколько ещё можно) и подпись (покрыто резервом,
+  // что делает с «Потрачено», вывод резерва)
+  const first = l.over ? h('span', { class: `over-word${l.covered ? ' calm' : ''}` }, l.over)
+    : l.left ? h('span', { class: 'limit-left' }, l.left) : null;
+  const note = first || l.hint ? h('span', { class: 'limit-note small', 'aria-hidden': 'true' }, first,
+    l.hint ? h('span', { class: 'muted' }, first ? ` · ${l.hint}` : l.hint) : null) : null;
   // focus — свой ключ строки (регулярная в «Бюджете», R-11: «regular:подписки»), иначе — лимит
   return h('button', { type: 'button', class: 'limit', 'data-focus': l.focus || `limit:${l.name}`, on: { click: open } },
     h('span', { class: 'limit-body' },

@@ -705,3 +705,20 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   .strip-legend .legend-item { white-space: normal; }
   .acct-flow { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* R1 ——————————————————————————————————————————————————————————————————————————————————————————————————————— */
+/* «Здоровье»: что исчерпанная норма значит для оставшихся дней — второй фразой под выводом, тише вывода */
+.means { color: var(--muted); text-wrap: pretty; margin-top: calc(-1 * var(--space-2)); }
+/* строка лимита в пределах лимита: «осталось N» под полосой — тихо, как подпись */
+.limit-left { color: var(--muted); }
+/* короткие строки под лимитами: итог остатков — справа, числом */
+.nav-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-3); }
+.rows .bal-total { margin-left: auto; font-weight: 600; text-align: right; }
+.rows .nav-row { min-height: 60px; }
+
+/* «Остатки»: шапка с «?» — имя по центру, кнопка справки справа (её место слева пустое, имя не сдвигается) */
+.month.solo.with-help { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; padding: 0; }
+.month.solo.with-help > .month-title { grid-column: 2; }
+@media (max-width: 319px) {
+  .nav-line .bal-total { white-space: normal; }
+}
