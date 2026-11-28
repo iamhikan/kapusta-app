@@ -364,7 +364,7 @@ test('выбор категории: «Выберите категорию» н�
   assert.equal(entry.picker.group, null);
 });
 
-test('«Категории»: «В лимитах / Все траты» и чип периода — фокус остаётся на нажатом, пока грузится новый период', () => {
+test('«Категории»: «В лимитах / Все траты» и кнопка вида периода — фокус остаётся на нажатом; лист «Период» возвращает фокус на кнопку', () => {
   const s = setup();
   const entry = newCats({ kind: 'month', from: '2026-11-01', to: '2026-11-30' });
   const n = { ...nav, render: () => s.p.show(catsScreen(entry, n), btn('tab:cats')), focus: (k) => s.p.focus(k) };
@@ -373,16 +373,15 @@ test('«Категории»: «В лимитах / Все траты» и чи�
   byKey(s.root, 'scope:scale').click();
   assert.equal(entry.scope, 'scale');
   assert.equal(focusKey(), 'scope:scale');
-  byKey(s.root, 'period:week').focus();
-  byKey(s.root, 'period:week').click();
-  assert.equal(focusKey(), 'period:week');
-  byKey(s.root, 'period:custom').focus();
-  byKey(s.root, 'period:custom').click();
+  byKey(s.root, 'period:kind').focus();
+  byKey(s.root, 'period:kind').click();
   assert.equal(doc.activeElement.getAttribute('aria-modal'), 'true');
+  byKey(s.root, 'period:custom').click();
+  assert.equal(doc.activeElement.getAttribute('aria-modal'), 'true', 'свой период — тот же лист, фокус внутри');
   s.p.focus(returnTo([entry]));
   entry.sheet = false;
   n.render();
-  assert.equal(focusKey(), 'period:custom');
+  assert.equal(focusKey(), 'period:kind');
 });
 
 // все кнопки и поля экранов — с ключом: иначе после перерисовки фокус не найдёт, куда вернуться

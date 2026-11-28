@@ -22,7 +22,7 @@ export function returnTo(stack) {
   const top = stack[stack.length - 1];
   const step = backStep(stack);
   if (step === 'help') return null;   // фокус возвращает restore (js/help.js): кнопок с одним ключом может быть несколько
-  if (step === 'sheet') return top.kind === 'cats' ? 'period:custom' : 'filters';
+  if (step === 'sheet') return top.kind === 'cats' ? 'period:kind' : 'filters';
   if (step === 'group') return `catg:${top.picker.group}`;
   if (step === 'picker') return top.picker.from || 'recat';
   if (step === 'pop') return stack[stack.length - 2].focus || null;

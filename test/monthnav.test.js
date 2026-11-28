@@ -54,8 +54,8 @@ test('«Категории»: шапка — тот же компонент; в�
   const e = newCats(periodOf('month', '2026-11-10'));
   const t = catsScreen(e, nav);
   const head = one(t, 'month');
-  assert.equal(seen(one(head, 'month-kicker')), 'Категории');
-  assert.deepEqual(labels(head).slice(0, 2), ['Прошлый период, Октябрь 2026', 'Следующий период']);   // S2: имена соседей
+  assert.match(seen(one(head, 'month-kicker')), /^Категории · Месяц/, 'T2: вид периода — кнопкой в строке вкладки');
+  assert.deepEqual(labels(head).slice(1, 3), ['Прошлый период, Октябрь 2026', 'Следующий период']);   // S2: имена соседей
 });
 
 test('«Бюджет»: у шапки есть стрелки месяца, вперёд у текущего месяца неактивна', () => {
@@ -123,14 +123,15 @@ test('S2: на каждом экране с шапкой есть «?» со с�
   assert.deepEqual(helpOf(moreScreen({ kind: 'budget', month: '2026-11', data: null, error: null }, nav)), ['screen:budget']);
 });
 
-test('S2 «Категории»: над содержимым не больше двух рядов управления (период и шапка); «В лимитах / Все траты» — внутри карточки итога', () => {
+test('T2 «Категории»: до первой карточки — одна шапка (период — кнопка в ней); «В лимитах / Все траты» — в карточке списка', () => {
   const e = newCats(periodOf('month', '2026-11-10'), null, null, 'scale');
   e.data = { from: '2026-11-01', to: '2026-11-26', total: 1000, cats: [{ key: 'a', name: 'еда', rsd: 1000, share: 1, exact: false }], prev: null };
   const t = catsScreen(e, nav);
   const top = t.kids.filter((k) => k && k.tag);
   const idx = top.findIndex((k) => k.classes.includes('card'));
-  assert.ok(idx >= 0 && idx <= 2, `до первой карточки ${idx} рядов`);
-  assert.ok(one(top[idx], 'segmented'), 'переключатель — в первой карточке');
+  assert.ok(idx >= 0 && idx <= 1, `до первой карточки ${idx} рядов`);
+  assert.equal(one(top[idx], 'segmented'), null, 'в карточке итога переключателя нет');
+  assert.ok(one(one(t, 'list'), 'segmented'), 'переключатель — в карточке списка');
 });
 
 test('S2 «Здоровье»: шапка принимает «К текущему месяцу» и имена соседних месяцев', () => {

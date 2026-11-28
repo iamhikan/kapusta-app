@@ -193,7 +193,9 @@ test('касание: чипы и стрелки месяца в «Операц�
   assert.ok(hit('.seg').h >= 44, `шкала / все траты ${hit('.seg').h}`);
   const arrow = hit('.small-arrow');
   assert.ok(arrow.h >= 44 && arrow.w >= 44, `стрелка ${arrow.w}×${arrow.h}`);
-  for (const sel of ['.chip-btn', '.seg', '.small-arrow']) {
+  assert.ok(px(decls('.seg')['min-height']) >= 44, 'T2: сегмент — настоящая высота 44 px, не добавка ::after');
+  assert.ok(px(decls('.kind-btn')['min-height']) >= 44, 'кнопка вида периода — 44 px');
+  for (const sel of ['.chip-btn', '.small-arrow']) {
     assert.equal(decls(sel).position, 'relative', sel);
     assert.equal(hit(sel).after.position, 'absolute', sel);
   }
@@ -307,9 +309,9 @@ test('крупная сумма в шапке карточки не рвётся
 
 test('строка «Категорий» без сравнения — три колонки (решение 76): пустая колонка «к …» не занимает 76 px', () => {
   const tracks = (cls) => styleOf(cls)['grid-template-columns'].split(/\s+(?![^(]*\))/);
-  assert.equal(tracks('cat-row').length, 3, 'R2: имя, сумма, «к …»; доля — под именем');
-  assert.equal(tracks('cat-row no-cmp').length, 2);
-  assert.deepEqual(tracks('cat-row no-cmp'), tracks('cat-row').slice(0, 2), 'имя и сумма — как со сравнением');
+  assert.equal(tracks('cat-row').length, 4, 'T2: имя, доля, сумма, «к …» — доля в строке имени');
+  assert.equal(tracks('cat-row no-cmp').length, 3);
+  assert.deepEqual(tracks('cat-row no-cmp'), tracks('cat-row').slice(0, 3), 'имя, доля и сумма — как со сравнением');
 });
 
 test('правка 2: итог «Категорий» со сравнением — по краям; полоса долей есть', () => {
@@ -477,32 +479,32 @@ test('находка 10: заголовок раздела и подпись с�
   assert.equal(decls('.section-head > span')['text-align'], 'right');
 });
 
-// ширина имени в строке «Категорий» при окне w: поля экрана и строки — по 16 px, сумма «153 342» — до 64 px, доля 44 px,
-// «к …» 76 px. Имя — первая ячейка строки; в первой строке рядом с ним — колонки, которые оно не занимает
+// ширина имени в строке «Категорий» при окне w: поля экрана и строки — по 16 px, доля «21,5 %» — до 40 px, сумма «153 342» —
+// до 64 px, «к …» 76 px. Имя — первая ячейка строки; в первой строке рядом с ним — колонки, которые оно не занимает
 const tracksOf = (cls, w) => styleOf(cls, w)['grid-template-columns'].split(/\s+(?![^(]*\))/);
 function nameWidth(w, cls = 'cat-row') {
   const tracks = tracksOf(cls, w);
   const line = (n) => (n < 0 ? tracks.length + 2 + n : n);
   const [a, b = a + 1] = (decls('.cat-row > :first-child', w)['grid-column'] || '1').split('/').map((x) => line(Number(x)));
-  const rest = tracks.filter((_, i) => i < a - 1 || i >= b - 1);
+  const rest = tracks.map((t, i) => [t, i]).filter(([, i]) => i < a - 1 || i >= b - 1);
   const gap = px(styleOf(cls, w).gap.split(/\s+/).pop());
-  return w - 4 * 16 - rest.reduce((s, t) => s + (/^\d+px$/.test(t) ? px(t) : 64), 0) - rest.length * gap;
+  return w - 4 * 16 - rest.reduce((n, [t, i]) => n + (/^\d+px$/.test(t) ? px(t) : i === 1 ? 40 : 64), 0) - rest.length * gap;
 }
 
-test('находка 1: «Категории» уже 390 px — доля и «к …» строкой под именем, имя не уже 120 px (320 px: было 48 — «жи…»)', () => {
+test('T2: «Категории» — доля в строке имени (имя · доля · сумма); уже 390 px «к …» — под именем, имя не уже 120 px', () => {
   for (const w of [320, 375]) {
     assert.ok(nameWidth(w) >= 120, `${w} px: имя ${nameWidth(w)} px`);
     assert.ok(nameWidth(w, 'cat-row no-cmp') >= 120, `${w} px без сравнения: имя ${nameWidth(w, 'cat-row no-cmp')} px`);
-    for (const cell of ['.cat-row > .cat-share', '.cat-row > .cat-delta']) {
-      assert.equal(decls(cell, w)['grid-row'], '2', `${w} px: ${cell} — строкой под именем`);
-      assert.equal(decls(cell, w)['text-align'], 'left', `${w} px: ${cell} — от края имени`);
-    }
+    assert.equal(decls('.cat-row > .cat-share', w)['grid-row'], '1', `${w} px: доля — в строке имени`);
+    assert.equal(decls('.cat-row > .cat-delta', w)['grid-row'], '2', `${w} px: «к …» — строкой под именем`);
+    assert.equal(decls('.cat-row > .cat-delta', w)['text-align'], 'left', `${w} px: «к …» — от края имени`);
   }
-  // 390 px и шире: три колонки (имя, сумма, «к …»), доля — второй строкой под именем (R2); имени хватает на «образование»
+  // 390 px и шире: четыре колонки (имя, доля, сумма, «к …»); имени хватает на «образование»
   assert.deepEqual(tracksOf('cat-row', 390), tracksOf('cat-row'));
   assert.ok(nameWidth(390) - 20 >= 93, `390 px: имя ${nameWidth(390)} px`);
-  assert.equal(decls('.cat-row > .cat-share', 390)['grid-row'], '2');
+  assert.equal(decls('.cat-row > .cat-share', 390)['grid-row'], '1');
   assert.equal(decls('.cat-row > .cat-delta', 390)['grid-row'], undefined, '«к …» — в первой строке справа');
+  assert.equal(decls('.cat-row > .cat-delta::before', 320).content, undefined, 'строка не начинается точкой «·»');
 });
 
 test('находка 11: «· откуда» не сжимается до «·» — не входит рядом с категорией и значком, уходит строкой ниже, без точки', () => {
@@ -567,20 +569,15 @@ test('находка 4, строки при 195 px: имя — целиком в
   for (const sel of ['.line.bal', '.op:not(.line)', '.line', '.ellipsis', '.plan-cap > span']) assert.deepEqual(decls(sel, 320), decls(sel), `320 px: ${sel}`);
 });
 
-test('находка 4, «Категории» при 195 px: имя — первой строкой во всю ширину, сумма — второй, доля и «к …» — третьей', () => {
+test('находка 4, «Категории» при 195 px: имя — первой строкой во всю ширину, доля и «к …» — второй, сумма — третьей', () => {
   assert.equal(decls('.cat-row > :first-child', NARROW)['grid-column'], '1 / -1');
   assert.equal(nameWidth(NARROW) - 20, card(NARROW) - 20, 'имени — вся строка без точки');
-  assert.equal(decls('.cat-row > :nth-child(2)', NARROW)['grid-row'], '2');
-  for (const cell of ['.cat-row > .cat-share', '.cat-row > .cat-delta']) assert.equal(decls(cell, NARROW)['grid-row'], '3', cell);
+  assert.equal(decls('.cat-row > :nth-child(2)', NARROW)['grid-row'], '3');
+  for (const cell of ['.cat-row > .cat-share', '.cat-row > .cat-delta']) assert.equal(decls(cell, NARROW)['grid-row'], '2', cell);
   assert.equal(decls('.cats-hero', NARROW)['flex-wrap'], 'wrap', '«−340 367 к 1–26 октября» — под итогом');
   // две колонки: доля и «· к 1–26.10» (68 px) — в одной строке; третья пустая колонка с зазором её резала
   assert.equal(tracksOf('cat-row', NARROW).length, 2);
   assert.equal(tracksOf('cat-row no-cmp', NARROW).length, 2);
-  // чипы периода — пять в ряд по 25 px налезали друг на друга («еделМесКварта.»): по два в ряд, с зазором под касание
-  const periods = decls('.chips.periods', NARROW);
-  assert.equal(periods['grid-template-columns'], 'repeat(2, minmax(0, 1fr))');
-  assert.ok(px(periods['row-gap']) >= 2 * hit('.chip-btn').y, `зазор рядов ${periods['row-gap']}`);
-  assert.deepEqual(decls('.chips.periods', 320), decls('.chips.periods'));
 });
 
 test('находка 4, шапки и «Операции» при 195 px: месяц, имя траты, «чек» и подпись — целиком; стрелки месяца — касание 44 px', () => {
@@ -633,36 +630,6 @@ test('находка 7, 320 px: имя лимита — до двух строк
     ['normal', '-webkit-box', '2', 'vertical']);
   assert.equal(decls('.limit-name .ellipsis', NARROW)['-webkit-line-clamp'], 'none');
   assert.deepEqual(decls('.limit-name .ellipsis', 320), d);
-});
-
-test('находка 7, 320 px: чипы периода — подпись не касается краёв чипа («Квартал»: 0,8 px), касание не уже 44 px', () => {
-  // ширина подписей 13 px на стенде (системный шрифт): Неделя, Месяц, Квартал, Год, Свой
-  const LABELS = [47, 41, 51, 22, 32];
-  const st = decls('.chips.periods');
-  assert.equal(st['grid-template-columns'], 'repeat(5, minmax(min-content, 1fr))', 'колонка не уже своей подписи');
-  const chip = decls('.chips.periods .chip-btn');
-  const pad = px(chip.padding.split(/\s+/)[1]);
-  const border = px((decls('.chip-btn').border || '').split(/\s+/)[0]);
-  assert.ok(pad >= 5, `поле подписи ${pad} px`);
-  // колонки 1fr: шире подписи — поровну; колонка, которой доли мало, — по своей подписи, остальным — остаток
-  function widths(row) {
-    const mins = LABELS.map((t) => t + 2 * pad + 2 * border);
-    const free = row - (LABELS.length - 1) * px(st.gap);
-    const fixed = new Set();
-    let fr = 0;
-    for (let changed = true; changed;) {
-      changed = false;
-      fr = (free - [...fixed].reduce((s, i) => s + mins[i], 0)) / (LABELS.length - fixed.size);
-      mins.forEach((m, i) => { if (!fixed.has(i) && m > fr) { fixed.add(i); changed = true; } });
-    }
-    return mins.map((m, i) => (fixed.has(i) ? m : fr));
-  }
-  for (const w of [320, 375, 390]) {
-    const cols = widths(w - 2 * 16);
-    assert.ok(cols.reduce((s, c) => s + c, 0) + 4 * px(st.gap) <= w - 2 * 16 + 0.5, `${w} px: ряд шире экрана`);
-    assert.ok(Math.min(...cols) >= 44, `${w} px: чип ${Math.min(...cols).toFixed(1)} px`);
-  }
-  assert.ok(Math.max(...widths(390 - 32)) - Math.min(...widths(390 - 32)) < 0.01, '390 px — чипы одной ширины, как было');
 });
 
 test('находка 7: абзацы — без одного слова в последней строке (детектор `straggler`: «минуту.», «октября», «117,61)»)', () => {

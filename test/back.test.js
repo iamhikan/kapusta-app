@@ -49,7 +49,7 @@ test('Escape закрывает лист, группу и выбор катег�
 
 test('после «Назад» и Escape фокус — на кнопку, которая открыла закрытое', () => {
   assert.equal(returnTo([{ kind: 'ops', sheet: true }]), 'filters');
-  assert.equal(returnTo([{ kind: 'cats', sheet: true }]), 'period:custom');
+  assert.equal(returnTo([{ kind: 'cats', sheet: true }]), 'period:kind');
   const card = { kind: 'card' };
   assert.equal(returnTo([{ kind: 'ops' }, { ...card, picker: { group: 'Expenses:Family:Food', from: 'recat' } }]),
     'catg:Expenses:Family:Food');

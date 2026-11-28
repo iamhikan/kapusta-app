@@ -7,6 +7,7 @@ import { limitBar } from './limitrow.js';
 import { barsRange, canNext, KINDS, periodEnd, periodInText, periodOf, periodSub, periodTitle, shiftPeriod } from './period.js';
 import { DIALOG, failBody, newOps } from './screens.js';
 import { monthNav, periodHome, periodNames } from './monthnav.js';
+import { kindButton, periodSheet } from './periodbar.js';
 
 const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -48,22 +49,7 @@ function periodHead(entry, nav, sub) {
   return monthNav({ title: entry.cat ? upper(entry.title) : periodTitle(entry.period), kicker: entry.cat ? '' : 'Категории',
     period: entry.cat ? periodTitle(entry.period) : '', sub, word: 'период', canNext: canNext(entry.period, nav.today()),
     names: periodNames(entry.period), home: periodHome(entry.period, nav.today(), (p) => { nav.focus('title'); movePeriod(entry, nav, p); }),
-    help: 'cats', step: (dir) => movePeriod(entry, nav, shiftPeriod(entry.period, dir)) });
-}
-
-function chips(entry, nav) {
-  const today = nav.today();
-  const anchor = entry.period.from <= today && today <= entry.period.to ? today : periodEnd(entry.period, today);
-  return h('div', { class: 'chips periods' }, ...KINDS.map(([kind, label]) => h('button', { type: 'button',
-    class: `chip-btn${entry.period.kind === kind ? ' on' : ''}`, 'aria-pressed': String(entry.period.kind === kind),
-    'data-focus': `period:${kind}`, on: { click: () => {
-      if (kind === 'custom') {
-        tap(); entry.sheet = true; entry.draft = { from: entry.period.from, to: periodEnd(entry.period, today) };
-        nav.focus('sheet');
-        return nav.render();
-      }
-      movePeriod(entry, nav, periodOf(kind, anchor));
-    } } }, label)));
+    help: 'cats', kindBtn: entry.cat ? null : kindButton(entry, nav), step: (dir) => movePeriod(entry, nav, shiftPeriod(entry.period, dir)) });
 }
 
 function scopeSwitch(entry, nav) {
@@ -130,6 +116,7 @@ function list(entry, nav, v) {
     on: { click: () => { tap(); entry.showAll = !entry.showAll; nav.focus('cats-more'); nav.render(); } } },
   hide ? `Ещё ${plural(v.rows.length - SHOWN, word)}` : 'Свернуть', icon(hide ? ICONS.down : ICONS.up, 16)) : null;
   return h('section', { class: 'card list cats' },
+    entry.cat ? null : h('div', { class: 'cat-scope' }, scopeSwitch(entry, nav)),
     h('div', { class: `${v.rowClass} cat-head muted small` }, h('span', {}, entry.cat ? 'подкатегория' : 'категория'),
       // этап V: шапка колонки — подпись, не ссылка (справка «compare» — у вывода над полосой)
       h('span', {}, 'сумма'), v.cmpHead ? h('span', { class: 'cat-delta' }, v.cmpHead) : null),
@@ -199,23 +186,6 @@ function top(nav, v) {
     h('span', { class: 'op-amount' }, o.amount))))];
 }
 
-function sheet(entry, nav) {
-  const d = entry.draft;
-  const close = () => { entry.sheet = false; nav.focus('period:custom'); nav.render(); };
-  const field = (key, label) => h('label', { class: 'toggle' }, h('span', {}, label),
-    h('input', { type: 'date', value: d[key], max: nav.today(), class: 'date', 'data-focus': `sheet:${key}`, on: { change: (e) => { d[key] = e.target.value; } } }));
-  return h('div', { class: 'sheet-back', on: { click: (e) => { if (e.target === e.currentTarget) close(); } } },
-    h('div', { class: 'sheet', ...DIALOG, 'aria-label': 'Свой период' }, h('h2', {}, 'Свой период'),
-      field('from', 'С'), field('to', 'По'),
-      h('button', { type: 'button', class: 'button', 'data-focus': 'sheet:show', on: { click: () => {
-        if (!d.from || !d.to) return;
-        const [from, to] = d.from <= d.to ? [d.from, d.to] : [d.to, d.from];
-        entry.sheet = false;
-        nav.focus('period:custom');
-        movePeriod(entry, nav, periodOf('custom', from, to));
-      } } }, 'Показать')));
-}
-
 export function catsScreen(entry, nav) {
   const today = nav.today();
   const data = entry.data;
@@ -237,10 +207,11 @@ export function catsScreen(entry, nav) {
     body = [subHead(entry, nav, v), extra(entry, nav), list(entry, nav, v), ...top(nav, v)];
   } else {
     // S2: переключатель — в карточке итога, не третьим рядом управления над ней
-    body = [h('section', { class: 'card pad stack' }, scopeSwitch(entry, nav), stripChart(v)), list(entry, nav, v), bars(entry, today), extra(entry, nav)];
+    body = [h('section', { class: 'card pad stack' }, stripChart(v)), list(entry, nav, v), bars(entry, today), extra(entry, nav)];
   }
   // пока данных нет (загрузка, ошибка, пустой период) переключатель стоит отдельным рядом: его фокус не теряется
   const inCard = !entry.cat && data && !v.empty;
   return h('div', { class: 'screen with-tabs' },
-    entry.cat ? null : chips(entry, nav), periodHead(entry, nav, sub), entry.cat || inCard ? null : scopeSwitch(entry, nav), body, entry.sheet ? sheet(entry, nav) : null);
+    periodHead(entry, nav, sub), entry.cat || inCard ? null : scopeSwitch(entry, nav), body,
+    entry.sheet ? periodSheet(entry, nav, (p) => movePeriod(entry, nav, p)) : null);
 }

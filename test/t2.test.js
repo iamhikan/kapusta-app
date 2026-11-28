@@ -126,3 +126,71 @@ test('T2 значки: только 🔁 — в легенде одна «рег
   none.f.q = '';
   assert.equal(one(opsScreen(none, navOf()), 'marks-hint'), null);
 });
+
+// ——— 2. «Категории»: период — в шапке, «Свой период» с «Отмена» и датами ———
+import { catsScreen, newCats } from '../js/catscreen.js';
+import { periodOf } from '../js/period.js';
+
+const NOV = { kind: 'month', from: '2026-11-01', to: '2026-11-30' };
+const DATA = { from: '2026-11-01', to: '2026-11-30', end: '2026-11-26', scope: 'all', cat: null, total: 10000,
+  prev: { from: '2026-10-01', to: '2026-10-26', total: 9000 },
+  cats: [{ key: 'Expenses:Family:Rent', name: 'жильё', rsd: 10000, share: 1, limit: null, prev: 9000 }] };
+const catsNav = () => {
+  const nav = { focused: [], asked: [], today: () => '2026-11-26', focus: (k) => nav.focused.push(k), render() {}, push() {}, savePeriod() {},
+    get: async (p) => { nav.asked.push(p); return { data: DATA }; } };
+  return nav;
+};
+const catsEntry = (extra = {}) => Object.assign(newCats({ ...NOV }), { data: DATA }, extra);
+
+test('T2 категории: ряда чипов периода нет — вид периода кнопкой «Месяц» в шапке, один ряд управления до данных', () => {
+  const t = catsScreen(catsEntry(), catsNav());
+  assert.equal(one(t, 'periods'), null);
+  const kind = btn(t, 'period:kind');
+  assert.match(seen(kind), /Месяц/);
+  assert.equal(kind.attrs['aria-haspopup'], 'dialog');
+  assert.ok(one(t, 'month').kids.length && all(one(t, 'month'), '<button').includes(kind), 'кнопка — в шапке');
+  // переключатель «В лимитах / Все траты» — не над данными в карточке итога, а в шапке таблицы
+  const hero = all(t, 'card').find((c) => one(c, 'stack') || one(c, 'cats-hero'));
+  assert.equal(one(hero, 'segmented'), null);
+  assert.ok(one(one(t, 'list'), 'segmented'), 'переключатель — в карточке списка');
+});
+
+test('T2 категории: лист «Период» — пять видов, текущий отмечен; «Неделя» ставит неделю и закрывает лист', async () => {
+  const e = catsEntry();
+  const nav = catsNav();
+  press(btn(catsScreen(e, nav), 'period:kind'));
+  assert.equal(e.sheet, 'kind');
+  const t = catsScreen(e, nav);
+  const rows = all(one(t, 'sheet'), '<button').filter((b) => /^period:/.test(b.attrs['data-focus'] || ''));
+  assert.deepEqual(rows.map((b) => seen(b)), ['Неделя', 'Месяц', 'Квартал', 'Год', 'Свой период']);
+  assert.deepEqual(rows.map((b) => b.attrs['aria-pressed']), ['false', 'true', 'false', 'false', 'false']);
+  press(rows[0]);
+  await settle();
+  assert.equal(e.sheet, false);
+  assert.equal(e.period.kind, 'week');
+  assert.ok(nav.focused.includes('period:kind'), 'фокус возвращается на кнопку вида');
+});
+
+test('T2 категории: «Свой период» — «Отмена» закрывает лист, поля показывают текущие даты', () => {
+  const e = catsEntry();
+  const nav = catsNav();
+  press(btn(catsScreen(e, nav), 'period:kind'));
+  press(btn(catsScreen(e, nav), 'period:custom'));
+  assert.equal(e.sheet, 'custom');
+  const t = catsScreen(e, nav);
+  const dates = all(t, '<input').filter((i) => i.attrs.type === 'date');
+  assert.deepEqual(dates.map((d) => d.value), ['2026-11-01', '2026-11-26']);
+  assert.match(nb(seen(one(t, 'sheet-dates'))), /1 ноября — 26 ноября/);
+  const cancel = btn(t, 'sheet:cancel');
+  assert.equal(seen(cancel), 'Отмена');
+  press(cancel);
+  assert.equal(e.sheet, false);
+  assert.equal(e.period.kind, 'month', 'период не менялся');
+});
+
+test('T2 категории: у подкатегорий вида периода нет (период — от родителя), ряд чипов тоже', () => {
+  const e = catsEntry({ cat: 'Expenses:Family:Food', title: 'продукты', data: { ...DATA, cat: 'Expenses:Family:Food', name: 'продукты', limit: null, top: [] } });
+  const t = catsScreen(e, catsNav());
+  assert.equal(btn(t, 'period:kind'), undefined);
+  assert.equal(one(t, 'periods'), null);
+});

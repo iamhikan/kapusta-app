@@ -20,7 +20,7 @@ export const stepKey = (dir) => (dir < 0 ? { 'data-focus': 'month:prev' } : { 'd
 // в карточке). S2 (критика ui2, управление): стрелки и название периода — один блок по центру под заголовком, не по
 // краям шапки: левая стрелка у края стояла под «Назад» Telegram, и её нажимали вместо него
 export function monthNav({ title, sub = '', kicker = '', word = 'месяц', canNext = true, locked = false, help = null, step = null,
-  plain = false, period = '', names = [], home = null }) {
+  plain = false, period = '', names = [], home = null, kindBtn = null }) {
   // имя следующего месяца у неактивной стрелки не называем: его ещё нет
   const arrow = (dir, enabled, d) => h('button', { class: 'arrow', type: 'button',
     'aria-label': `${dir < 0 ? 'Прошлый' : 'Следующий'} ${word}${names[dir < 0 ? 0 : 1] && enabled ? `, ${names[dir < 0 ? 0 : 1]}` : ''}`,
@@ -33,7 +33,7 @@ export function monthNav({ title, sub = '', kicker = '', word = 'месяц', ca
     on: { click: () => { tap(); home.run(); } } }, home.label) : null;
   // первая строка сетки: имя вкладки (или заголовок) по центру и «?» справа; остальное — на всю ширину под ней
   return h('header', { class: `month${help ? ' with-help' : ''}` },
-    h('div', { class: 'month-title' }, kicker ? h('p', { class: 'month-kicker month-top' }, kicker) : null,
+    h('div', { class: 'month-title' }, kicker ? h('p', { class: 'month-kicker month-top' }, kicker, kindBtn ? [' · ', kindBtn] : null) : null,
       period || !step ? name : unit(name),
       period ? unit(h('span', { class: 'month-label' }, period)) : null,
       sub ? h('p', { class: 'muted small' }, sub) : null, goHome),
