@@ -572,7 +572,8 @@ test('находка 4 (W3), «Категории» при 195 px: имя — п
   assert.equal(decls('.cat-row > :first-child', NARROW)['grid-column'], '1 / -1');
   assert.equal(nameWidth(NARROW) - 20, card(NARROW) - 20, 'имени — вся строка без точки');
   assert.equal(decls('.cat-row.cat-head', NARROW).display, 'none');
-  for (const cell of ['.cat-row > :nth-child(2)', '.cat-row > .cat-share', '.cat-row > .cat-delta']) assert.equal(decls(cell, NARROW)['grid-row'], '2', cell);
+  for (const cell of ['.cat-row > :nth-child(2)', '.cat-row > .cat-share']) assert.equal(decls(cell, NARROW)['grid-row'], '2', cell);
+  assert.equal(decls('.cat-row > .cat-delta', NARROW)['grid-row'], '3', '«к …» — своей строкой под суммой');
   assert.equal(decls('.cats-hero', NARROW)['flex-direction'], 'column', '«−340 367 к 1–26 октября» — под итогом');
   // две колонки: доля и «· к 1–26.10» (68 px) — в одной строке; третья пустая колонка с зазором её резала
   assert.equal(tracksOf('cat-row', NARROW).length, 3);

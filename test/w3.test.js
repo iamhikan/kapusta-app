@@ -25,7 +25,7 @@ test('W3-1: при 195 px у «Категорий» шапки столбцов 
   assert.match(narrow, /\.cat-row\.cat-head \{ display: none; \}/);
   assert.match(narrow, /\.cat-row > :nth-child\(2\) \{[^}]*grid-row: 2;/, 'сумма — вторая строка, до доли');
   assert.match(narrow, /\.cat-row > \.cat-share \{[^}]*grid-row: 2;[^}]*grid-column: 2;/);
-  assert.match(narrow, /\.cat-row > \.cat-delta \{[^}]*grid-row: 2;[^}]*grid-column: 3;/);
+  assert.match(narrow, /\.cat-row > \.cat-delta \{[^}]*grid-row: 3;[^}]*grid-column: 1 \/ -1;/);
   assert.match(narrow, /\.cat-row, \.cat-row\.no-cmp \{ grid-template-columns: auto auto minmax\(0, 1fr\);/);
   assert.match(css, /\.cat-share \{[^}]*white-space: nowrap;/);
 });
