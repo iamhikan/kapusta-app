@@ -74,7 +74,7 @@ const NONE = { sub: 'нормы нет', title: 'Бюджета нет', text: '
 export function budgetView(b, health = null) {
   const word = FOR_MONTH[Number(b.month.slice(5)) - 1];
   if (b.norm == null && !b.income && !b.groups.length && !b.limits.rows.length && !b.plan) {
-    return { title: `Бюджет · ${monthTitle(b.month)}`, sub: NONE.sub, empty: { title: NONE.title, text: NONE.text } };
+    return { title: `Бюджет\u00a0· ${monthTitle(b.month)}`, sub: NONE.sub, empty: { title: NONE.title, text: NONE.text } };
   }
   const income = b.income ? { label: 'Доход ПР', value: fmt(b.income.rsd), set: b.income.set || '' } : null;
   let alloc = [];
@@ -91,7 +91,7 @@ export function budgetView(b, health = null) {
   const regular = regularOf(b, health);   // E10: строка регулярной нажимается — её операции и градусник
   const env = new Map(((health && health.envelopes) || []).map((e) => [e.key, e]));
   return {
-    title: `Бюджет · ${monthTitle(b.month)}`,
+    title: `Бюджет\u00a0· ${monthTitle(b.month)}`,
     sub: b.income ? 'доход, норма, обязательные траты и лимиты' : 'норма, обязательные траты и лимиты',   // как строка «Весь бюджет»
     // S1 (ревью ui2, принцип 1: «Бюджет» начинался числом): вывод первым. T1 (критика A3, согласованность): та же
     // функция и та же фраза, что на «Здоровье» (monthLine), строка над лимитами — та же, что над лимитами «Здоровья».

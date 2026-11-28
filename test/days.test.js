@@ -22,7 +22,7 @@ test('календарь: недели с понедельника, пустые
   const sixth = v.cells.find((c) => c.d === '6');
   assert.equal(sixth.future, true);
   assert.equal(sixth.date, null);
-  assert.equal(v.title, 'Траты по дням · Ноябрь 2026');
+  assert.equal(v.title, 'Траты по дням\u00a0· Ноябрь 2026');
   assert.equal(v.sub, '1–5 ноября · как в «Потрачено»');   // решение 98, ответ 2 (было «без аренды и регулярных», решение 64)
   assert.equal(daysView({ ...NOV, scope: 'scale' }, 'sum').sub, '1–5 ноября · в лимитах');   // решение 51
 });

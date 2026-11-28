@@ -81,7 +81,7 @@ export function daysView(b, mode) {
   return {
     canPlan,
     mode: plan ? 'plan' : 'sum',
-    title: `Траты по дням · ${monthTitle(b.month)}`,
+    title: `Траты по дням\u00a0· ${monthTitle(b.month)}`,
     // R-2 (решение 98, ответ 2): день — «как в „Потрачено“» (было «без аренды и регулярных»: аренда сверх договора шла)
     sub: `1–${last} ${OF_MONTH[m - 1]} · ${plan ? 'к плану на день' : b.scope === 'scale' ? 'в лимитах' : 'как в «Потрачено»'}`,
     cells,

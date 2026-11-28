@@ -31,7 +31,7 @@ const ALEKSEY = {
 
 test('куда идёт доход: полоса долей — группы, «отложить» и норма; доли дают весь доход', () => {
   const v = budgetView(ALEKSEY);
-  assert.equal(v.title, 'Бюджет · Ноябрь 2026');
+  assert.equal(v.title, 'Бюджет\u00a0· Ноябрь 2026');
   assert.deepEqual(v.income, { label: 'Доход ПР', value: sp('500 000'), set: '4 300 €' });
   assert.deepEqual(v.alloc.map((a) => [a.name, a.sum]), [['Норма — переменные траты', sp('240 000')],
     ['Обязательные', sp('120 000')], ['Регулярные по карте', sp('30 000')], ['ПР', sp('50 000')], ['Отложить', sp('60 000')]]);
