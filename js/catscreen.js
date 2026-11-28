@@ -157,10 +157,20 @@ export function catRow(v, r, onClick, { help = true } = {}) {
     h('span', { class: 'grow' }, h('span', { class: 'ellipsis' }, cap(r.name)))),
   h('span', { class: 'num' }, r.sum), h('span', { class: 'num muted small cat-share' }, r.share),
   v.cmpHead ? h('span', { class: `num small cat-delta ${r.deltaTone}` }, /^[↑↓] /.test(r.delta) ? [h('span', { 'aria-hidden': 'true' }, r.delta.slice(0, 2)), r.delta.slice(2)] : r.delta) : null,
-  r.bar ? h('span', { class: 'cat-bar' }, limitBar(r.bar), h('span', { class: `small ${r.of.startsWith('сверх') ? 'over-word' : 'muted'}` }, r.of)) : null,
-  // общий лимит — подписью с его числами своей строкой на всю ширину (R-27): в колонке имени при 320 px она резала имя
-  !r.bar && r.limit ? h('span', { class: 'muted small cat-of' }, help ? h('button', { type: 'button', class: 'term', 'data-help': 'in-limits' }, 'в лимите') : 'в лимите',
-    r.limit.slice(8), r.limitOver ? [' · ', h('span', { class: 'over-word' }, r.limitOver)] : null) : null);
+  subline(r, help));
+}
+
+// P5 (повтор ревью, согласованность: было три вида — полоса с «из N», «в лимите «…» · сверх», пусто): одна строка под
+// именем — «подстрока». Слева: полоса своего лимита или подпись «в лимите «…»» общего; справа, всегда на том же месте и
+// тем же словом: «из N» (свой лимит в пределах) или «сверх N» (чернила предупреждения). Лимита нет — подстроки нет
+function subline(r, help) {
+  if (!r.bar && !r.limit) return null;
+  const note = r.limit && !r.bar
+    ? h('span', { class: 'cat-of muted small' }, help ? h('button', { type: 'button', class: 'term', 'data-help': 'in-limits' }, 'в лимите') : 'в лимите',
+      r.limit.slice(8)) : null;
+  const end = r.bar ? r.of : r.limitOver;
+  return h('span', { class: 'cat-sub' }, note || limitBar(r.bar),
+    end ? h('span', { class: `cat-end small ${/^сверх/.test(end) ? 'over-word' : 'muted'}` }, end) : null);
 }
 
 function list(entry, nav, v) {
