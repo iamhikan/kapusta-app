@@ -810,6 +810,9 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .limits-list + .marks-note { margin-top: calc(-1 * var(--space-2)); }
 /* экран лимита: вывод первым, потом «потрачено из лимита», полоса и «Все операции»; закрепление — строкой под карточкой */
 .limit-head .means { margin-top: calc(-1 * var(--space-2)); }
+/* W1 */
+/* экран лимита: ответ «В лимите осталось N» — жирным, оговорка о норме той же фразой — обычным начертанием */
+.verdict-soft { font-weight: 400; }
 .limit-empty { margin-top: 0; }
 .pin-row { padding: 0 var(--space-4); }
 .pin-row.on { column-gap: var(--space-2); }

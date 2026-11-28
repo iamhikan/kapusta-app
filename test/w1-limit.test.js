@@ -1,7 +1,9 @@
 // Этап W1 (находка 5, Ангелина): на экране лимита «осталось» не спорит с кончившейся нормой — одна фраза.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { one, seen } from './fakedom.js';
 import { limitVerdict } from '../js/health.js';
+import { words } from '../js/limitrow.js';
 
 const flat = (s) => String(s).replace(/\s+/g, ' ').trim();
 
@@ -10,9 +12,13 @@ const flat = (s) => String(s).replace(/\s+/g, ' ').trim();
 test('W1-5: экран лимита — норма месяца кончилась: одна фраза, что осталось в лимите и что новая трата — уже сверх нормы', () => {
   const l = { spent: 43275, limit: 52886, state: 'ok' };
   const gone = limitVerdict(l, { normGone: true });
-  assert.equal(flat(gone.verdict.join('')),
+  const say = (parts) => flat(parts.map((p) => (typeof p === 'string' ? p : p.text)).join(''));
+  assert.equal(say(gone.verdict),
     'В лимите осталось 9 611, но норма месяца кончилась: новая трата здесь уже идёт сверх нормы.');
   assert.equal(gone.means, '', 'второй фразы, которая спорит с первой, нет');
+  // ответ на «можно ли ещё» — жирным, оговорка о норме — той же фразой, обычным начертанием: вывод не в три жирные строки
+  const p = { kids: words(gone.verdict), classes: [] };
+  assert.equal(flat(seen(one(p, 'verdict-soft'))), 'но норма месяца кончилась: новая трата здесь уже идёт сверх нормы.');
   const fine = limitVerdict(l, { normGone: false });
   assert.equal(flat(fine.verdict.join('')), 'Осталось 9 611 до конца месяца.');
   assert.equal(fine.means, '');

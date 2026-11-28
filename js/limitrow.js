@@ -16,7 +16,8 @@ export function term(text, topic, key = topic) {
 }
 
 // фраза из частей: строка — как есть; { text, help } — термин; { text, over } — перерасход словом (чернила
-// предупреждения; calm — покрыто резервом); { text, tone } — слово зоны месяца: перед ним точка цвета зоны (этап V:
+// предупреждения; calm — покрыто резервом); { text, soft } — продолжение вывода обычным начертанием (W1: оговорка в
+// той же фразе); { text, tone } — слово зоны месяца: перед ним точка цвета зоны (этап V:
 // зона — одним знаком, слово — цветом текста); tail — знак вплотную после части («:», «.») — внутри неё: кнопка
 // термина — своя коробка (inline-block), и при крупном тексте знак после неё уходил в начало строки
 export function words(parts) {
@@ -25,6 +26,7 @@ export function words(parts) {
     const text = p.text + (p.tail || '');
     const inner = p.help ? term(text, p.help, p.key) : text;
     if (p.over) return h('span', { class: `over-word${p.calm ? ' calm' : ''}` }, inner);
+    if (p.soft) return h('span', { class: 'verdict-soft' }, inner);
     if (p.tone == null) return inner;
     return [h('span', { class: `zone-dot ${p.tone || 'muted'}`, 'aria-hidden': 'true' }), h('span', { class: 'zone-word' }, inner)];
   });

@@ -307,7 +307,9 @@ export function limitVerdict(l, { closed = false, normGone = false } = {}) {
   }
   if (closed) return { verdict: ['В пределах лимита.'], means: '' };
   if (normGone) {
-    return { verdict: [`В лимите осталось ${fmt(-n)}, но норма месяца кончилась: новая трата здесь уже идёт сверх нормы.`], means: '' };
+    // ответ — жирным, оговорка о норме — той же фразой, обычным начертанием (soft): не три жирные строки
+    return { verdict: [`В лимите осталось ${fmt(-n)}, `,
+      { text: 'но норма месяца кончилась: новая трата здесь уже идёт сверх нормы.', soft: true }], means: '' };
   }
   return { verdict: [`Осталось ${fmt(-n)} до конца месяца.`], means: '' };
 }
