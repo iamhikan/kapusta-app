@@ -69,7 +69,7 @@ test('«Здоровье»: регулярная сверх нормы — «б�
   assert.equal(shown(one(bank, 'limit-name')), 'банк 🔁');
   assert.equal(shown(bank), 'банк 🔁 2 941 из 2 535 сверх 406');
   assert.ok(!classesOf(one(bank, 'row')).includes('bad'));
-  assert.equal(said(bank), 'банк: 2 941 из 2 535, сверх на 406');
+  assert.equal(said(bank), 'банк: 2 941 из 2 535, сверх на 406, регулярная трата');
   assert.equal(v.marksNote, 'Платёж 🔁 или 📌 больше обычного: в траты месяца идёт только то, на сколько он больше.');
   assert.equal(shown(one(rowOf(v, 'коммуналка'), 'over-word')), 'сверх 1 446');
   for (const l of v.limits) assert.doesNotMatch(shown(rowOf(v, l.name)), /\+/, l.name);

@@ -4,7 +4,7 @@
 // Раньше экран собирал app.js — теперь здесь, чтобы тесты видели то, что видит человек.
 import { h, icon, tap, ICONS } from './dom.js';
 import { BOX, curve } from './chart.js';
-import { limitRow, limitsSummary, meter, term, words } from './limitrow.js';
+import { glyphLegend, limitRow, limitsSummary, meter, term, words } from './limitrow.js';
 import { newOps } from './screens.js';
 import { captioned, order } from './pins.js';
 import { newLimit } from './catscreen.js';
@@ -135,6 +135,7 @@ function limits(v, data, nav) {
   return [
     h('div', { class: 'section-head' }, h('h2', {}, 'Лимиты')),
     limitsSummary(v.limitsHead),
+    glyphLegend(shown.map((l) => l.glyph || '')),
     h('section', { class: 'card list limits-list' },
       ...captioned(shown, { normGone: v.normGone, isLeft: (l) => !!l.left, leftLabel: v.leftLabel,
         draw: (l) => [limitRow(l, { plan: data.closed ? null : v.plan, open: opsOf(l, data, nav) }), l.detail ? more(l) : null] }).flat(),

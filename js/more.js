@@ -12,7 +12,7 @@ import { captioned, order } from './pins.js';
 import { monthHome, monthNames, monthNav } from './monthnav.js';
 import { shiftMonth } from './health.js';
 import { dayLabel, monthTitle } from './ops.js';
-import { limitRow, limitsSummary, term, words } from './limitrow.js';
+import { GLYPH_WORDS, glyphLegend, limitRow, limitsSummary, term, words } from './limitrow.js';
 import { balancesBody } from './balances.js';
 
 const PATHS = {
@@ -175,7 +175,7 @@ function budgetBody(entry, nav) {
       h('span', { class: 'nowrap' }, r.sum), icon(ICONS.right, 16)));
   // значок группы (📌, 🔁) — как метка в «Операциях», диктору не читается
   const group = (g) => fold(`group:${g.name}`, [h('span', { class: 'grow' },
-    h('span', {}, g.glyph ? h('span', { 'aria-hidden': 'true' }, `${g.glyph} `) : null, g.name)), h('span', { class: 'muted small' }, g.sum)],
+    h('span', {}, g.glyph ? h('span', { 'aria-hidden': 'true', title: `${GLYPH_WORDS[g.glyph]} трата` }, `${g.glyph} `) : null, g.name)), h('span', { class: 'muted small' }, g.sum)],
   h('div', { class: 'list' }, ...g.rows.map((r) => (r.gauge ? gauged(r) : r.deal ? deal(r) : r.regular ? regular(r) : row(r.name, r.sum, r.note)))),
   g.sub ? h('p', { class: 'fold-note muted small' }, g.sub) : null,
   g.marks ? h('p', { class: 'fold-note muted small marks-note' }, g.marks) : null);
@@ -185,6 +185,7 @@ function budgetBody(entry, nav) {
       h('span', { class: 'muted small' }, v.limits.sub)),
     limitsSummary(v.limitsHead),
     limitsCard(v, order(v.limits.rows, nav.pins ? nav.pins.list : []), limit),
+    glyphLegend(v.groups.map((g) => g.glyph || '')),
     plan || v.groups.length ? h('section', { class: 'card list folds' }, plan, ...v.groups.map(group)) : null];
 }
 

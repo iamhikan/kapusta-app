@@ -9,6 +9,7 @@ import { createPins } from '../js/pins.js';
 import { budgetView } from '../js/budget.js';
 import { moreScreen } from '../js/more.js';
 
+const raw = (el) => (typeof el === 'string' ? el : (el.kids || []).map(raw).join('')).replace(/\s+/g, '');
 const text = (el) => String(seen(el)).replace(/\s+/g, ' ').trim();
 const L = (key, spent, limit, state, extra = {}) =>
   ({ key, name: key, label: key, state, spent, limit, over: Math.max(0, Math.round(spent - limit)), ...extra });
@@ -104,4 +105,37 @@ test('P5: без go (старый вызов) «Что делать» — обы
   const sheet = helpSheet({ family: false, topic: 'zone-over', q: '', close() {}, query() {} });
   assert.equal(all(sheet, 'help-go').length, 0);
   assert.match(text(all(sheet, 'help-pick')[0]), /откройте «Категории»/);
+});
+
+// ——— находка 8: 🔁 📌 — одна легенда на каждом списке со значками; у значка — слово (title и диктор) ———
+import { glyphLegend, limitRow } from '../js/limitrow.js';
+
+test('P5: легенда значков — «🔁 регулярная · 📌 обязательная», только использованные; нет значков — нет строки', () => {
+  assert.equal(glyphLegend([]), null);
+  assert.equal(raw(glyphLegend(['🔁', '🔁'])), '🔁регулярная');
+  assert.equal(raw(glyphLegend(['📌', '🔁'])), '🔁регулярная·📌обязательная');
+});
+
+test('P5: «Здоровье» — легенда над списком, где есть строка со значком', () => {
+  const data = { ...NOV, limits: [...NOV.limits], regulars: [{ key: 'банк', label: 'банк', kind: 'regular', spent: 5000, limit: 2500, norm: 2500, carry: 0, over: 2500 }] };
+  ui.all = true;
+  const body = homeBody(view(data), data, nav(pinned())).flat(Infinity).filter(Boolean);
+  const hint = body.find((x) => x.classes && x.classes.includes('marks-hint'));
+  assert.equal(raw(hint), '🔁регулярная');
+  const none = homeBody(view(NOV), NOV, nav(pinned())).flat(Infinity).filter(Boolean);
+  assert.equal(none.find((x) => x.classes && x.classes.includes('marks-hint')), undefined);
+});
+
+test('P5: «Бюджет» — легенда над группами со значком; у значка строки лимита — title и слово диктору', () => {
+  const B = { month: '2026-11', norm: 257975, free: 62886, income: { rsd: 500000 }, plan: null, savings: null,
+    groups: [{ name: 'Обязательные', rsd: 10, rows: [] }, { name: 'Регулярные платежи', rsd: 10, rows: [] }],
+    limits: { rsd: 1, eur: null, rows: [] } };
+  const tree = moreScreen({ kind: 'budget', month: '2026-11', data: B }, nav(pinned()));
+  const hint = all(tree, 'marks-hint')[0];
+  assert.ok(hint, 'легенда есть');
+  assert.match(raw(hint), /🔁регулярная·📌обязательная/);
+  const row = limitRow({ name: 'банк', spent: '1', limit: '2', glyph: '🔁', fill: 0.5 }, { open() {} });
+  const g = all(row, 'limit-glyph')[0];
+  assert.equal(g.getAttribute('title'), 'регулярная трата');
+  assert.match(raw(all(row, 'sr')[0]), /регулярнаятрата/);
 });

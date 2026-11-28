@@ -30,10 +30,19 @@ export function words(parts) {
   });
 }
 
+// P5 (повтор ревью, узнавание): значки 🔁 📌 — одна легенда над каждым списком, где они есть («Операции», день, категория,
+// «Здоровье», «Бюджет»); значок — для глаз (aria-hidden), слово — всем. У самого значка — title и слово диктору
+export const GLYPH_WORDS = { '🔁': 'регулярная', '📌': 'обязательная' };
+export function glyphLegend(glyphs) {
+  const used = Object.keys(GLYPH_WORDS).filter((g) => glyphs.includes(g));
+  if (!used.length) return null;
+  return h('p', { class: 'marks-hint small' }, ...used.flatMap((g, i) => [i ? ' · ' : '', h('span', { 'aria-hidden': 'true' }, g), ` ${GLYPH_WORDS[g]}`]));
+}
+
 // фраза диктора: имя, «N из M», сверх на сколько (или состояние полоски), сколько осталось (R1), подпись под полосой
 export function limitSay(l) {
   return [`${l.name}: ${l.spent} из ${l.limit}`, l.over ? l.over.replace(/^сверх/, 'сверх на') : l.state, l.over ? '' : l.left,
-    l.hint, l.pinned ? 'закреплён' : '']
+    l.hint, l.glyph ? `${GLYPH_WORDS[l.glyph]} трата` : '', l.pinned ? 'закреплён' : '']
     .filter(Boolean).join(', ');
 }
 
@@ -80,7 +89,7 @@ export function limitRow(l, { plan = null, open }) {
         // узко многоточие у имени, значок виден
         h('span', { class: 'limit-name' },
           l.glyph ? h('span', { class: 'limit-title' }, h('span', { class: 'ellipsis' }, l.name),
-            h('span', { class: 'limit-glyph' }, l.glyph)) : h('span', { class: 'ellipsis' }, l.name),
+            h('span', { class: 'limit-glyph', title: `${GLYPH_WORDS[l.glyph]} трата` }, l.glyph)) : h('span', { class: 'ellipsis' }, l.name),
           l.pinned ? h('span', { class: 'pin-mark' }, pinIcon(13)) : null),
         h('span', { class: 'nowrap limit-sum' }, h('b', {}, l.spent), h('span', { class: 'muted small' }, ` из ${l.limit}`))),
       limitBar(l, plan),

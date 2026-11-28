@@ -42,10 +42,10 @@ test('перебор регулярной — строкой в списке л�
   assert.equal(seen(one(one(row, 'limit-name'), 'ellipsis')), 'связь');
   assert.equal(flat(shown(one(row, 'over-word'))), 'сверх 2 019');
   // T1 (критика A3): что перебор делает с «Потрачено» — одной фразой под списком (marksNote), не в каждой строке
-  assert.equal(flat(heard(row)), 'связь: 3 019 из 1 000, сверх на 2 019');
+  assert.equal(flat(heard(row)), 'связь: 3 019 из 1 000, сверх на 2 019, регулярная трата');
   assert.equal(one(row, 'over').style.color, 'var(--over)');   // сверх — штриховка за меткой; до метки — «израсходовано»
   const sport = limitRow(v.limits[3], { plan: v.plan, open() {} });
-  assert.equal(flat(heard(sport)), 'спортпит: 9 000 из 8 000, сверх на 1 000');
+  assert.equal(flat(heard(sport)), 'спортпит: 9 000 из 8 000, сверх на 1 000, регулярная трата');
   assert.equal(v.marksNote, 'Платёж 🔁 или 📌 больше обычного: в траты месяца идёт только то, на сколько он больше.');
 });
 
@@ -80,7 +80,7 @@ test('коммуналка сверх своей доли — строкой с�
   const v = view(await served({ ...HEALTH, regulars: [utilities] }));
   const row = v.limits.find((l) => l.name === 'коммуналка');
   assert.deepEqual(row.ops, { regular: 'коммуналка' });
-  assert.equal(flat(heard(limitRow(row, { open() {} }))), 'коммуналка: 13 491 из 8 427, сверх на 5 064');
+  assert.equal(flat(heard(limitRow(row, { open() {} }))), 'коммуналка: 13 491 из 8 427, сверх на 5 064, обязательная трата');
   assert.match(v.marksNote, /в траты месяца идёт только то, на сколько он больше/);
   assert.equal(row.glyph, '📌');
 });
@@ -100,7 +100,7 @@ test('R-9, T1: строка сверх нормы — «банк 🔁 … све
   const b = rowOf('банк');
   assert.equal(flat(shown(one(b, 'limit-name'))), 'банк 🔁');   // повтор ревью, п. 12: значок — после имени
   assert.equal(flat(shown(b)), 'банк 🔁 2 941 из 2 535 сверх 406');
-  assert.equal(flat(heard(b)), 'банк: 2 941 из 2 535, сверх на 406');
+  assert.equal(flat(heard(b)), 'банк: 2 941 из 2 535, сверх на 406, регулярная трата');
   assert.equal(flat(shown(one(rowOf('коммуналка'), 'limit-name'))), 'коммуналка 📌');
   assert.equal(flat(shown(one(rowOf('коммуналка'), 'over-word'))), 'сверх 1 446');
   // у спортпита с конвертом — тоже без основы суммы: «3 000 в норме + 5 000 конверт» — на его экране
