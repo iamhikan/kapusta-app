@@ -410,7 +410,7 @@ if (!tg || !tg.initData) {
   try { tg.BackButton.onClick(back); } catch { /* старый клиент */ }
   bind(document, openHelp);
   // этап F: ← / →, «/», «?» и свайп по шапке месяца; новый месяц — в живую зону
-  bindKeys(document, { top: () => stack[stack.length - 1], help: (topic) => openHelp(topic, null),
+  bindKeys(document, { top: () => stack[stack.length - 1], openOps: () => switchTab('ops'), help: (topic) => openHelp(topic, null),
     say: (text) => { document.getElementById('say').textContent = text; },
     step: (dir) => stepEntry(stack[stack.length - 1], dir, { today, month, snapped: !!(snap && !cache.has(month)), load, nav,
       movePeriod: (e, d) => movePeriod(e, nav, shiftPeriod(e.period, d)), loadMore: (e) => loadMore(e, nav) }) });

@@ -152,7 +152,7 @@ test('R2: цена по одному чеку — словами, без гра�
     history: [{ day: '2026-11-03', price: 129.9, store: 'Lidl' }] };
   const v = priceView(b, '2026-11-26');
   assert.equal(v.chart, null);
-  assert.match(v.big.meta, /Lidl, 03\.11 · пока одна покупка/);
+  assert.match(v.big.meta, /Lidl, 3 ноября · пока одна покупка/);
   const two = priceView({ ...b, count: 2, history: [...b.history, { day: '2026-11-10', price: 139.9, store: 'Lidl' }] }, '2026-11-26');
   assert.ok(two.chart);
 });

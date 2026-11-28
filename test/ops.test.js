@@ -377,7 +377,7 @@ test('источник Walt (решение 70): «из кошелька Walt»,
   assert.equal(by({ by: undefined, source: 'walt', ref: 'walt:7' }), 'из кошелька Walt');
   assert.equal(by({ by: undefined, source: 'bank' }), 'из выписки банка');
   assert.equal(by({ by: 'Ангелина', source: 'words' }), 'записала Ангелина');
-  assert.deepEqual(filters()[2].chips.slice(5, 7), [['выписка РФ', 'raif'], ['Walt', 'walt']]);
+  assert.deepEqual(filters()[2].chips.slice(5, 7), [['выписка Райффайзена РФ', 'raif'], ['кошелёк Walt', 'walt']]);
 });
 
 test('SMS банка и расчёт Капусты (решение 71): не «из выписки банка»; у SMS с чеком — тоже «из SMS банка»', () => {
@@ -389,7 +389,7 @@ test('SMS банка и расчёт Капусты (решение 71): не «
   assert.equal(by({ by: undefined, source: 'sms' }), 'из SMS банка');          // прежний сервер — без origin
   assert.equal(by({ by: 'Алексей', source: 'receipt', origin: 'sms' }), 'записал Алексей');
   assert.deepEqual(filters()[2].chips, [['все', ''], ['чек', 'receipt'], ['словами', 'words'], ['из банка', 'bank'],
-    ['SMS банка', 'sms'], ['выписка РФ', 'raif'], ['Walt', 'walt'], ['посчитала Капуста', 'calc']]);
+    ['SMS банка', 'sms'], ['выписка Райффайзена РФ', 'raif'], ['кошелёк Walt', 'walt'], ['расчёт Капусты', 'calc']]);
 });
 
 // правка 3 (ui-ux-pro-max, 13.11.2026): у простой траты категория и кошелёк были по три раза — под суммой, в

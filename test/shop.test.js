@@ -20,7 +20,7 @@ test('история цены: последняя цена крупно, где 
   const v = priceView(PRICE, '2026-11-11');
   assert.equal(v.title, 'Mleko 2,8% 1L');
   assert.equal(v.sub, 'вид «молоко» · 3 чека в Lidl');
-  assert.deepEqual(v.big, { value: '125', unit: '', meta: 'Lidl, 01.11 · с первой покупки +25 %', tone: 'warn' });
+  assert.deepEqual(v.big, { value: '125', unit: '', meta: 'Lidl, 1 ноября · с первой покупки +25 %', tone: 'warn' });
   const c = v.chart;
   assert.equal(c.points.length, 3);
   assert.ok(c.points[0].x < c.points[1].x && c.points[1].x < c.points[2].x);           // время — слева направо
@@ -28,7 +28,7 @@ test('история цены: последняя цена крупно, где 
   assert.ok(c.points[1].x - c.points[0].x < c.points[2].x - c.points[1].x);              // 4 месяца короче 5
   assert.equal(c.from, '02.2026');
   assert.equal(c.to, '11.2026');
-  assert.match(c.aria, /100 — 01\.02\.2026.*125 — 01\.11\.2026/);
+  assert.match(c.aria, /100 — 1 февраля 2026.*125 — 1 ноября 2026/);
 });
 
 test('товары того же вида: дешевле за кг/л — выше, свой отмечен, чужой открывает свою историю', () => {
@@ -37,7 +37,7 @@ test('товары того же вида: дешевле за кг/л — вы�
     ['Lidl', '125', '125 за л', true, null],
     ['Maxi', '70,50', '141 за л', false, { product: 'P2:9' }],
     ['Idea', sp('99,99'), '', false, { product: 'P3:1' }]]);
-  assert.deepEqual(v.stores.map((s) => s.sub), ['Mleko 2,8% 1L · 01.11', 'MLEKO 0,5L · 09.03.2025', 'MLEKO DUGOTRAJNO · 20.10']);
+  assert.deepEqual(v.stores.map((s) => s.sub), ['Mleko 2,8% 1L · 1 ноября', 'MLEKO 0,5L · 9 марта 2025', 'MLEKO DUGOTRAJNO · 20 октября']);
   assert.equal(v.cheapest, 'Дешевле всего за л: Lidl — 125.');   // critique 12.11: следом идёт «Цена за кг или л …»
   assert.equal(v.storesTitle, 'По магазинам');
 });
@@ -46,7 +46,7 @@ test('товар без вида и одна покупка; весовой — 
   const one = priceView({ ...PRICE, kind: null, stores: [], cheapest: null, count: 1, change: null,
     history: [PRICE.history[0]] }, '2026-11-11');
   assert.equal(one.sub, '1 чек в Lidl');
-  assert.equal(one.big.meta, 'Lidl, 01.02 · пока одна покупка, сравнить не с чем');
+  assert.equal(one.big.meta, 'Lidl, 1 февраля · пока одна покупка, сравнить не с чем');
   assert.equal(one.chart, null, 'R2: одна точка — цена словами, графика нет');
   assert.equal(one.stores.length, 0);
   assert.equal(one.cheapest, '');
