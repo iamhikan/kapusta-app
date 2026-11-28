@@ -236,9 +236,11 @@ export function catsScreen(entry, nav) {
   } else if (entry.cat) {
     body = [subHead(entry, nav, v), extra(entry, nav), list(entry, nav, v), ...top(nav, v)];
   } else {
-    body = [h('section', { class: 'card pad' }, stripChart(v)), list(entry, nav, v), bars(entry, today), extra(entry, nav)];
+    // S2: переключатель — в карточке итога, не третьим рядом управления над ней
+    body = [h('section', { class: 'card pad stack' }, scopeSwitch(entry, nav), stripChart(v)), list(entry, nav, v), bars(entry, today), extra(entry, nav)];
   }
+  // пока данных нет (загрузка, ошибка, пустой период) переключатель стоит отдельным рядом: его фокус не теряется
+  const inCard = !entry.cat && data && !v.empty;
   return h('div', { class: 'screen with-tabs' },
-    entry.cat ? null : chips(entry, nav), periodHead(entry, nav, sub), entry.cat ? null : scopeSwitch(entry, nav),
-    body, entry.sheet ? sheet(entry, nav) : null);
+    entry.cat ? null : chips(entry, nav), periodHead(entry, nav, sub), entry.cat || inCard ? null : scopeSwitch(entry, nav), body, entry.sheet ? sheet(entry, nav) : null);
 }

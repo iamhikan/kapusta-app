@@ -780,3 +780,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 }
 /* поиск в справке — касание 44 px (стенд R1: поле было 40 px) */
 .help-head .search, .help-head .search input { min-height: 44px; }
+
+/* S2 */
+.cat-row.cat-head > .cat-delta { white-space: nowrap; }
+.cat-row.cat-head > .cat-delta::before { content: none; }   /* на 320 px строка не начинается точкой */

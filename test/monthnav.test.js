@@ -122,3 +122,13 @@ test('S2: на каждом экране с шапкой есть «?» со с�
   assert.deepEqual(helpOf(catsScreen(cat, nav)), ['screen:cats']);
   assert.deepEqual(helpOf(moreScreen({ kind: 'budget', month: '2026-11', data: null, error: null }, nav)), ['screen:budget']);
 });
+
+test('S2 «Категории»: над содержимым не больше двух рядов управления (период и шапка); «В лимитах / Все траты» — внутри карточки итога', () => {
+  const e = newCats(periodOf('month', '2026-11-10'), null, null, 'scale');
+  e.data = { from: '2026-11-01', to: '2026-11-26', total: 1000, cats: [{ key: 'a', name: 'еда', rsd: 1000, share: 1, exact: false }], prev: null };
+  const t = catsScreen(e, nav);
+  const top = t.kids.filter((k) => k && k.tag);
+  const idx = top.findIndex((k) => k.classes.includes('card'));
+  assert.ok(idx >= 0 && idx <= 2, `до первой карточки ${idx} рядов`);
+  assert.ok(one(top[idx], 'segmented'), 'переключатель — в первой карточке');
+});
