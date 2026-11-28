@@ -64,8 +64,10 @@ async function ask(url, init, { fetch, timeout, host }) {
   // json() старого WebView может не слушать отмену — срок держим сами
   const late = new Promise((_, reject) => stop.signal.addEventListener('abort', () => reject(new Error('timeout'))));
   late.catch(() => {});
-  const down = (e) => ({ down: stop.signal.aborted ? `сеть: нет ответа за ${timeout / 1000} с · ${host}`
-    : `сеть: ${e.name}: ${e.message} · ${host}` });
+  // S1 (ревью ui2, P3: «сеть: TypeError: Failed to fetch»): причина — словами человека, слова браузера — в скобках.
+  // Строку видит только Алексей (js/screens.js), остальным — шаг
+  const down = (e, what = 'запрос не дошёл до Мака') => ({ down: stop.signal.aborted ? `Мак не ответил за ${timeout / 1000} с · ${host}`
+    : `${what}${e && e.message ? ` (${e.message})` : ''} · ${host}` });
   try {
     let r;
     try {
@@ -76,7 +78,7 @@ async function ask(url, init, { fetch, timeout, host }) {
     try {
       return { r, body: await Promise.race([r.json(), late]) };
     } catch (e) {
-      return stop.signal.aborted || e.name !== 'SyntaxError' ? down(e) : { r, body: BROKEN };
+      return stop.signal.aborted || e.name !== 'SyntaxError' ? down(e, 'ответ Мака оборвался') : { r, body: BROKEN };
     }
   } finally {
     clearTimeout(timer);
