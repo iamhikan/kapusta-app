@@ -144,3 +144,31 @@ test('все модули js/ разбираются (app.js не импорти
     assert.equal(r.status, 0, `${f}: ${r.stderr}`);
   }
 });
+
+// этап V: ответы справки описывают то, что на экране после редизайна: зона — точкой у вывода, полоса — одна нейтральная
+// заливка, черта плана и метка лимита, сверх — штриховка (оранжевая — не покрыто, серая — покрыл резерв), сравнение —
+// стрелкой и словами. Старых цветов (зелёная, жёлтая, красная полоска, «цвет плашки») нет
+test('этап V: справка говорит о нынешнем виде — точка зоны, черта плана, штриховка, стрелка; старых цветов нет', () => {
+  const by = (id, family = false) => topicsFor({ family }).find((t) => t.id === id);
+  for (const family of [false, true]) {
+    for (const t of topicsFor({ family })) {
+      assert.doesNotMatch(`${t.q} ${t.a}`, /плашк|цвет полос|(зелён|жёлт|оранжев|красн)\S* полоск|перерасход (оранжевый|красный)/i, t.id);
+    }
+  }
+  assert.match(by('zone').q, /точк/);
+  assert.match(by('zone').a, /Зелёная точка/);
+  assert.match(by('zone').a, /жёлтая/);
+  assert.match(by('zone').a, /Оранжевая и красная/, 'точки — как 🟠 и 🔴 в чате');
+  assert.match(by('plan-today').a, /черт/);
+  assert.match(by('limits').q, /полоск/);
+  assert.match(by('limits').a, /черт/);
+  assert.match(by('limits').a, /штриховк/);
+  assert.match(by('limits').a, /серая/);
+  assert.match(by('reserve').a, /серой штриховк/);
+  assert.match(by('compare').a, /стрелк/i);
+  assert.doesNotMatch(by('compare').a, /Плюс/);
+  assert.match(by('fx').a, /«\+N»/);
+  assert.match(by('income').a, /«сверх N»/);
+  assert.doesNotMatch(by('income').a, /«Сверх дохода»/);
+  assert.match(by('day-total').q, /без регулярных и обязательных/);
+});
