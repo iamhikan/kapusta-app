@@ -890,7 +890,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .sheet > .button::after { top: 100%; height: calc(var(--space-4) + var(--tg-safe-area-inset-bottom, 0px)); background: var(--sheet); }
 .sheet > .button::before { bottom: 100%; height: 14px; background: linear-gradient(to bottom, transparent, var(--sheet)); }
 .fold-head { display: flex; align-items: center; gap: var(--space-1); min-height: 44px; width: 100%; padding: 0; text-align: left; color: var(--fg); }
-.fold-btn { min-height: 44px; }
+.fold-btn { min-height: 44px; min-width: 44px; padding: 0 var(--space-2); }
 /* 200 % текста и окна уже 320 px: чипы — одной прокручиваемой строкой, подпись вкладки мельче: операции видны на первом экране */
 @media (max-width: 319px) {
   .toolbar > .chips.wrap { flex-wrap: nowrap; overflow-x: auto; }
