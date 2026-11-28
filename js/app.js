@@ -17,6 +17,7 @@ import { startAt } from './start.js';
 import { fit, probe, reporter } from './theme.js';
 import { createRecent } from './recent.js';
 import { createPins } from './pins.js';
+import { monthHome, monthNames } from './monthnav.js';
 import { bindKeys, stepEntry } from './keys.js';
 
 // правка 7: на iOS :active у кнопок срабатывает, только если на странице есть слушатель touchstart
@@ -271,7 +272,8 @@ function banner(s) {
 function healthScreen(data, snapped = false) {
   const v = view(data);
   const s = snapped ? snapView(data, snapWhy) : null;
-  return h('div', { class: 'screen with-tabs' }, s ? banner(s) : null, monthHead(v, { snapped, step: (dir) => load(shiftMonth(month, dir)) }),
+  return h('div', { class: 'screen with-tabs' }, s ? banner(s) : null, monthHead(v, { snapped, step: (dir) => load(shiftMonth(month, dir)), names: monthNames(month),
+    home: monthHome(month, nav.today(), (m) => { nav.focus('title'); load(m); }) }),
     ...homeBody(v, data, nav), h('p', { class: 'fresh muted small' }, s ? s.fresh : v.fresh));
 }
 

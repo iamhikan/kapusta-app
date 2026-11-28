@@ -26,8 +26,9 @@ export const DIALOG = { role: 'dialog', 'aria-modal': 'true', tabindex: '-1', 'd
 
 // шапка «Здоровья»: месяц и стрелки; в снимке — один месяц, листать нечего (холст 6.1). Заголовок — с ключом title:
 // после удачного «Повторить» на экране ошибки фокус встаёт на него, а не в BODY (R-18)
-export function monthHead(v, { snapped = false, step }) {
-  return monthNav({ title: v.title, sub: v.sub, kicker: 'Здоровье', canNext: v.canNext, locked: snapped, help: 'health', step });
+export function monthHead(v, { snapped = false, step, names = [], home = null }) {
+  return monthNav({ title: v.title, sub: v.sub, kicker: 'Здоровье', canNext: v.canNext, locked: snapped, help: 'health', step, names,
+    home: snapped ? null : home });
 }
 
 // R-22 (ревью 26.11): мелкая техническая строка («HTTP 503 · …», «сеть: TypeError …») — для диагностики Алексея;

@@ -132,3 +132,10 @@ test('S2 «Категории»: над содержимым не больше �
   assert.ok(idx >= 0 && idx <= 2, `до первой карточки ${idx} рядов`);
   assert.ok(one(top[idx], 'segmented'), 'переключатель — в первой карточке');
 });
+
+test('S2 «Здоровье»: шапка принимает «К текущему месяцу» и имена соседних месяцев', () => {
+  const h0 = monthHead({ title: 'Октябрь 2026', sub: '', canNext: true }, { step() {}, names: ['Сентябрь 2026', 'Ноябрь 2026'],
+    home: { label: 'К текущему месяцу', run() {} } });
+  assert.ok(all(h0, '<button').some((b) => b.attrs['data-focus'] === 'month:home'));
+  assert.equal(labels(h0)[0], 'Прошлый месяц, Сентябрь 2026');
+});
