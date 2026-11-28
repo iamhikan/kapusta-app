@@ -14,6 +14,7 @@ import { FX, gaugeOf } from './regular.js';
 import { helpButton, term } from './help.js';
 import { arm, undoOf } from './undo.js';
 import { searchBits, searchKey } from './recent.js';
+import { pinToggle } from './pins.js';
 
 // фаза 15: ключи фокуса (js/a11y.js). Заголовок открытого экрана и лист принимают фокус скриптом; стрелка «вперёд»
 // неактивна у текущего месяца — фокус на «назад»
@@ -439,7 +440,7 @@ export function opsScreen(entry, nav) {
       : last && last.next ? h('button', { type: 'button', class: 'more card', disabled: entry.loading, 'data-focus': 'ops-more',
         on: { click: () => { tap(); loadOps(entry, nav, true); } } }, entry.loading ? 'Загружаю…' : 'Показать ещё') : null);
   }
-  const top = entry.ctx ? head(entry, nav) : [entry.f.account ? accountHead(entry, nav) : null, toolbar(entry, nav)];
+  const top = entry.ctx ? [head(entry, nav), pinToggle(entry, nav)] : [entry.f.account ? accountHead(entry, nav) : null, toolbar(entry, nav)];
   const screen = h('div', { class: 'screen with-tabs' }, top, body,
     entry.sheet ? sheet(entry, nav) : null);
   const more = screen.querySelector('.more');

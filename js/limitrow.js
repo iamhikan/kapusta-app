@@ -6,6 +6,7 @@
 // «лимит израсходован» (нейтральный цвет), тревога — только то, что за ней. Легенды цветов нет — смысл в справке.
 // Здесь же — общие кусочки грамматики экранов U1: термин справки (.term, лист — этап U2) и фраза из частей.
 import { h, icon, ICONS } from './dom.js';
+import { pinIcon } from './pins.js';
 
 const pct = (x) => `${(x * 100).toFixed(1)}%`;
 
@@ -30,7 +31,7 @@ export function words(parts) {
 
 // фраза диктора: имя, «N из M», сверх на сколько (или состояние полоски), подпись под полосой
 export function limitSay(l) {
-  return [`${l.name}: ${l.spent} из ${l.limit}`, l.over ? l.over.replace(/^сверх/, 'сверх на') : l.state, l.hint]
+  return [`${l.name}: ${l.spent} из ${l.limit}`, l.over ? l.over.replace(/^сверх/, 'сверх на') : l.state, l.hint, l.pinned ? 'закреплён' : '']
     .filter(Boolean).join(', ');
 }
 
@@ -72,7 +73,8 @@ export function limitRow(l, { plan = null, open }) {
         // узко многоточие у имени, значок виден
         h('span', { class: 'limit-name' },
           l.glyph ? h('span', { class: 'limit-title' }, h('span', { class: 'ellipsis' }, l.name),
-            h('span', { class: 'limit-glyph' }, l.glyph)) : h('span', { class: 'ellipsis' }, l.name)),
+            h('span', { class: 'limit-glyph' }, l.glyph)) : h('span', { class: 'ellipsis' }, l.name),
+          l.pinned ? h('span', { class: 'pin-mark' }, pinIcon(13)) : null),
         h('span', { class: 'nowrap limit-sum' }, h('b', {}, l.spent), h('span', { class: 'muted small' }, ` из ${l.limit}`))),
       limitBar(l, plan),
       note),

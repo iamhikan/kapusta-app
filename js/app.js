@@ -16,6 +16,7 @@ import { bind, helpSheet, restore as refocus, reveal } from './help.js';
 import { startAt } from './start.js';
 import { fit, probe, reporter } from './theme.js';
 import { createRecent } from './recent.js';
+import { createPins } from './pins.js';
 
 // правка 7: на iOS :active у кнопок срабатывает, только если на странице есть слушатель touchstart
 document.addEventListener('touchstart', () => {}, { passive: true });
@@ -43,6 +44,7 @@ let accounts = [];                     // счета зрителя из ост�
 let viewer = null;                     // вид зрителя (view «Здоровья»): Ангелине ошибки — без технической строки (R-22)
 let knownView = Promise.resolve();     // S9C: вид из CloudStorage — до первого ответа «Здоровья»
 let viewKept = false;                  // вид кладём в CloudStorage раз за открытие
+const pins = createPins(cloud);        // этап F: закреплённые лимиты — у каждого человека свои
 const recent = createRecent(cloud);    // этап F: «Недавние» поиска — у каждого человека свои
 // остатки по месяцам — шапка «Операций» счёта (решение 48): месяц списка, иначе текущий (R-25). Смена категории их не
 // сбрасывает: остатки от неё не меняются
@@ -75,6 +77,7 @@ function show(...nodes) {
 const nav = {
   today,
   recent,
+  pins,
   get: (path) => get(path, { base: apiBase(location.search), initData: tg.initData }),
   post: (path, body) => post(path, body, { base: apiBase(location.search), initData: tg.initData }),
   queued: (ref) => pending.filter((j) => j.ref === ref),
@@ -391,6 +394,7 @@ if (!tg || !tg.initData) {
     back();
   });
   recent.ready.then(() => { if (stack[stack.length - 1].kind === 'ops') render(); });
+  pins.ready.then(() => { if (onHealth()) render(); });
   queue.load(cloud).then((jobs) => { pending = jobs; sendQueue(); });
   // S9C: вид зрителя — из CloudStorage. Ошибка «Операций» успела раньше — перерисовать: Алексею — техническая строка
   knownView = viewOf(cloud).then((v) => {
