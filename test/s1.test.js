@@ -188,7 +188,7 @@ test('S1: закреплённый лимит — первой строкой, �
   pins.toggle('одежда');
   const card = find(nodes(NOV, nav(pins)), 'limits-list');
   assert.equal(all(card, 'limit')[0].getAttribute('data-focus'), 'limit:одежда');
-  assert.equal(all(card, 'limit').filter((b) => /одежда/.test(shown(b))).length, 1);
+  assert.equal(all(card, 'limit').filter((b) => /одежда/i.test(shown(b))).length, 1);
 });
 
 test('S1: подсказка о закреплении — пока ничего не закрепили; «Понятно» убирает её', () => {

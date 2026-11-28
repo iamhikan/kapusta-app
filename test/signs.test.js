@@ -46,11 +46,11 @@ test('«Здоровье»: лимит сверх — слово «сверх 4 
   const row = rowOf(view(HEALTH), 'красота');
   assert.equal(shown(one(row, 'over-word')), 'сверх 4 000');
   assert.equal(all(row, 'badge').length, 0, 'плашки нет — одна кодировка');
-  assert.equal(shown(row), 'красота 9 000 из 5 000 сверх 4 000');
+  assert.equal(shown(row), 'Красота 9 000 из 5 000 сверх 4 000');
   assert.ok(!classesOf(one(row, 'row')).includes('bad'), 'число «потрачено» — без красного');
   assert.equal(one(row, 'over').style.color, 'var(--over)');   // штриховка за меткой лимита — красная
   assert.ok(one(row, 'limit-mark'));
-  assert.equal(said(row), 'красота: 9 000 из 5 000, сверх на 4 000');
+  assert.equal(said(row), 'Красота: 9 000 из 5 000, сверх на 4 000');
   assert.doesNotMatch(shown(row), /\+/);
 });
 
@@ -59,17 +59,17 @@ test('«Здоровье»: перерасход покрыл резерв — �
   assert.equal(shown(one(row, 'over-word')), 'сверх 2 000');
   assert.ok(one(row, 'over-word').classes.includes('calm'));
   assert.ok(!classesOf(row).includes('bad'));
-  assert.equal(said(row), 'питомцы: 6 000 из 4 000, сверх на 2 000, покрыто резервом');
+  assert.equal(said(row), 'Питомцы: 6 000 из 4 000, сверх на 2 000, покрыто резервом');
 });
 
 // T1 (критика A3): пояснение 🔁 📌 — одной фразой под списком (marksNote), в строке его нет
 test('«Здоровье»: регулярная сверх нормы — «банк 🔁 сверх 406»; пояснение — одно, под списком', () => {
   const v = view(HEALTH);
   const bank = rowOf(v, 'банк');
-  assert.equal(shown(one(bank, 'limit-name')), 'банк 🔁');
-  assert.equal(shown(bank), 'банк 🔁 2 941 из 2 535 сверх 406');
+  assert.equal(shown(one(bank, 'limit-name')), 'Банк 🔁');
+  assert.equal(shown(bank), 'Банк 🔁 2 941 из 2 535 сверх 406');
   assert.ok(!classesOf(one(bank, 'row')).includes('bad'));
-  assert.equal(said(bank), 'банк: 2 941 из 2 535, сверх на 406, регулярная трата');
+  assert.equal(said(bank), 'Банк: 2 941 из 2 535, сверх на 406, регулярная трата');
   assert.equal(v.marksNote, 'Платёж 🔁 или 📌 больше обычного: в «Потрачено за месяц» идёт только то, на сколько он больше.');
   assert.equal(shown(one(rowOf(v, 'коммуналка'), 'over-word')), 'сверх 1 446');
   for (const l of v.limits) assert.doesNotMatch(shown(rowOf(v, l.name)), /\+/, l.name);
@@ -87,10 +87,10 @@ test('«Бюджет»: регулярная сверх нормы — как н
   const rows = budgetView(BUDGET, BUDGET_HEALTH).groups[0].rows;
   const edu = limitRow(rows[0].gauge, { open() {} });
   assert.equal(shown(one(edu, 'over-word')), 'сверх 1 362');
-  assert.equal(shown(edu), 'образование 15 684 из 14 322 сверх 1 362');
+  assert.equal(shown(edu), 'Образование 15 684 из 14 322 сверх 1 362');
   assert.ok(!classesOf(one(edu, 'row')).includes('bad'));
   assert.equal(one(edu, 'over').style.color, 'var(--over)');
-  assert.equal(said(edu), 'образование: 15 684 из 14 322, сверх на 1 362');
+  assert.equal(said(edu), 'Образование: 15 684 из 14 322, сверх на 1 362');
   assert.match(budgetView(BUDGET, BUDGET_HEALTH).groups[0].marks, /в «Потрачено за месяц» идёт только то, на сколько он больше/);
   assert.equal(all(edu, 'over-word').length, 1);
   assert.equal(all(edu, 'badge').length, 0);
@@ -183,7 +183,7 @@ test('«Бюджет»: выигрыш на обмене и возврат — �
   assert.deepEqual([rows[0].sum, rows[0].tone, rows[0].note], ['+189', 'good', 'выигрыш на обмене · в норме 5 €']);
   assert.deepEqual([rows[1].sum, rows[1].tone, rows[1].note], ['+540', 'good', 'вернули больше, чем потратили']);
   const screen = budgetScreen(fxHealth(-189));
-  assert.equal(shown(lineOf(screen, 'обмен валюты')), 'обмен валюты выигрыш на обмене · в норме 5 € +189');
+  assert.equal(shown(lineOf(screen, 'обмен валюты')), 'Обмен валюты выигрыш на обмене · в норме 5 € +189');
   assert.ok(sumOf(lineOf(screen, 'обмен валюты')).classes.includes('good'));
   assert.ok(sumOf(lineOf(screen, 'подписки')).classes.includes('good'));
 });
@@ -192,7 +192,7 @@ test('«Бюджет»: потеря на обмене в пределах но�
   const rows = budgetView(budgetOf(FX_ROWS), fxHealth(36)).groups[0].rows;
   assert.deepEqual([rows[0].sum, rows[0].tone, rows[0].note, rows[0].gauge], ['−36', 'warn', 'потеря на обмене · в норме 5 €', undefined]);
   const screen = budgetScreen(fxHealth(36));
-  assert.equal(shown(lineOf(screen, 'обмен валюты')), 'обмен валюты потеря на обмене · в норме 5 € −36');
+  assert.equal(shown(lineOf(screen, 'обмен валюты')), 'Обмен валюты потеря на обмене · в норме 5 € −36');
   assert.ok(sumOf(lineOf(screen, 'обмен валюты')).classes.includes('warn'));
   // потеря больше нормы: в «Потрачено» идёт то, что сверх, — строка, как у других регулярных
   const over = budgetView(budgetOf(FX_ROWS), fxHealth(700)).groups[0].rows[0];

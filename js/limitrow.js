@@ -39,9 +39,14 @@ export function glyphLegend(glyphs) {
   return h('p', { class: 'marks-hint small' }, ...used.flatMap((g, i) => [i ? ' · ' : '', h('span', { 'aria-hidden': 'true' }, g), ` ${GLYPH_WORDS[g]}`]));
 }
 
+// W1 (критика 29.11, согласованность: «продукты» на «Здоровье» и в «Бюджете», «Продукты» в «Категориях»): имя строки —
+// с заглавной везде, где оно стоит первым словом строки (лимит, регулярная, строки «Бюджета»); данные и ключи фокуса —
+// словом fin, как были. В середине фразы («Все операции «продукты»») — строчной
+export const rowName = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+
 // фраза диктора: имя, «N из M», сверх на сколько (или состояние полоски), сколько осталось (R1), подпись под полосой
 export function limitSay(l) {
-  return [`${l.name}: ${l.spent} из ${l.limit}`, l.over ? l.over.replace(/^сверх/, 'сверх на') : l.state, l.over ? '' : l.left,
+  return [`${rowName(l.name)}: ${l.spent} из ${l.limit}`, l.over ? l.over.replace(/^сверх/, 'сверх на') : l.state, l.over ? '' : l.left,
     l.hint, l.glyph ? `${GLYPH_WORDS[l.glyph]} трата` : '', l.pinned ? 'закреплён' : '']
     .filter(Boolean).join(', ');
 }
@@ -88,8 +93,8 @@ export function limitRow(l, { plan = null, open }) {
         // значок регулярной (R-9): 🔁 или 📌 после имени, как в строке «Операций» и в чате. Имя и значок — одной группой:
         // узко многоточие у имени, значок виден
         h('span', { class: 'limit-name' },
-          l.glyph ? h('span', { class: 'limit-title' }, h('span', { class: 'ellipsis' }, l.name),
-            h('span', { class: 'limit-glyph', title: `${GLYPH_WORDS[l.glyph]} трата` }, l.glyph)) : h('span', { class: 'ellipsis' }, l.name),
+          l.glyph ? h('span', { class: 'limit-title' }, h('span', { class: 'ellipsis' }, rowName(l.name)),
+            h('span', { class: 'limit-glyph', title: `${GLYPH_WORDS[l.glyph]} трата` }, l.glyph)) : h('span', { class: 'ellipsis' }, rowName(l.name)),
           l.pinned ? h('span', { class: 'pin-mark' }, pinIcon(13)) : null),
         h('span', { class: 'nowrap limit-sum' }, h('b', {}, l.spent), h('span', { class: 'muted small' }, ` из ${l.limit}`))),
       limitBar(l, plan),

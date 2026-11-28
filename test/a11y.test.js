@@ -116,7 +116,7 @@ test('строка лимита: диктор слышит имя, потрач�
     return heard(row).replace(/\s+/g, ' ');
   });
   // после v3 (critique 12.11, P2 № 4): числа — словами, а не «+2 000 6 000 / 4 000»
-  assert.equal(said[0], 'питомцы: 6 000 из 4 000, сверх на 2 000');
+  assert.equal(said[0], 'Питомцы: 6 000 из 4 000, сверх на 2 000');   // W1: имя строки — с заглавной
   // решение 63: перерасход покрыл резерв — без красного: «+N» и сумма спокойным цветом, подпись видна глазами
   const res = view({ ...NOW, limits: [{ ...NOW.limits[0], state: 'covered' }, ...NOW.limits.slice(1),
     { key: 'резерв', name: 'резерв', label: 'резерв', state: 'ok', spent: 2000, limit: 30000, over: 0, eaten: 2000 }] });
@@ -125,16 +125,16 @@ test('строка лимита: диктор слышит имя, потрач�
   walk(pets, (e) => all.push((e.attrs.class || '').split(' ')));
   assert.ok(!all.some((c) => c.includes('bad')));
   assert.ok(all.some((c) => c.includes('calm')));
-  assert.equal(heard(pets).replace(/\s+/g, ' '), 'питомцы: 6 000 из 4 000, сверх на 2 000, покрыто резервом');
+  assert.equal(heard(pets).replace(/\s+/g, ' '), 'Питомцы: 6 000 из 4 000, сверх на 2 000, покрыто резервом');
   assert.match(pets.textContent, /покрыто резервом/);
-  assert.equal(said[1], 'путешествия: 14 000 из 16 000, выше плана, осталось 2 000');
-  assert.equal(said[2], 'еда вне дома: 5 000 из 25 000, в плане, осталось 20 000');
+  assert.equal(said[1], 'Путешествия: 14 000 из 16 000, выше плана, осталось 2 000');
+  assert.equal(said[2], 'Еда вне дома: 5 000 из 25 000, в плане, осталось 20 000');
   assertHeard(list, 3);
 });
 
 test('скрытый лимит (без состояния полоски): «образование: 1 000 из 20 000» и порог словами', () => {
   const row = view(NOW).hidden.rows[0];
-  assert.equal(heard(limitRow(row, { open() {} })).replace(/\s+/g, ' '), 'образование: 1 000 из 20 000, в градуснике — от 90 % лимита');
+  assert.equal(heard(limitRow(row, { open() {} })).replace(/\s+/g, ' '), 'Образование: 1 000 из 20 000, в градуснике — от 90 % лимита');
 });
 
 const nav = {

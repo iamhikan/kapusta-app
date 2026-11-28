@@ -49,9 +49,10 @@ test('решение 82: подпись строки лимита — label из
   const name = (row) => seen(one(one(row, 'limit-name'), 'ellipsis'));
   const names = v.limits.map((l) => name(limitRow(l, { open() {} })));
   // T1: порядок — по доле израсходованного
-  assert.deepEqual(names, ['подарки', 'еда вне дома', 'продукты', 'банк и страховки', 'обмен валюты']);
-  assert.match(heard(limitRow(v.limits.find((l) => l.ops.limit === 'банк'), { open() {} })), /^банк и страховки: /);
-  assert.deepEqual(v.hidden.rows.map((r) => name(limitRow(r, { open() {} }))), ['обмен валюты']);
+  // W1 (критика 29.11): имя строки — с заглавной, как в «Категориях»; данные — словом fin
+  assert.deepEqual(names, ['Подарки', 'Еда вне дома', 'Продукты', 'Банк и страховки', 'Обмен валюты']);
+  assert.match(heard(limitRow(v.limits.find((l) => l.ops.limit === 'банк'), { open() {} })), /^Банк и страховки: /);
+  assert.deepEqual(v.hidden.rows.map((r) => name(limitRow(r, { open() {} }))), ['Обмен валюты']);
 });
 
 test('решение 82: key и label лимита — как прислал сервер, даже когда совпали со словом приложения («учёба»)', async () => {
@@ -70,7 +71,7 @@ test('решение 82: цвет полоски и слово диктору �
   assert.equal(color('еда вне дома'), 'var(--bar-used)');
   assert.equal(color('продукты'), 'var(--bar-used)');
   const gifts = limitRow(row('подарки'), { plan: v.plan, open() {} });
-  assert.equal(heard(gifts).replace(/\s+/g, ' ').trim(), 'подарки: 8 000 из 5 000, сверх на 3 000, покрыто резервом');
+  assert.equal(heard(gifts).replace(/\s+/g, ' ').trim(), 'Подарки: 8 000 из 5 000, сверх на 3 000, покрыто резервом');
   assert.ok(!all(gifts, 'bad').length, 'покрытый перерасход — без красного');
   // R1: после состояния — сколько ещё можно
   assert.match(heard(limitRow(row('еда вне дома'), { open() {} })), /в плане, осталось 860\s*$/);
@@ -124,7 +125,7 @@ test('решение 82: «Скрытые лимиты» и «Бюджет» о�
   const health = await served(HEALTH);
   const nav = navOf(health);
   const hidden = moreScreen({ kind: 'hidden', month: '2026-11' }, nav);
-  assert.match(heard(hidden), /обмен валюты: 120 из/);
+  assert.match(heard(hidden), /Обмен валюты: 120 из/);
   click(hidden, 'limit:обмен валюты');
   await loadCats(nav.pushed.at(-1), nav);
   assert.equal(limitOf(nav.asked.at(-1)), 'курсовые разницы');
@@ -133,7 +134,7 @@ test('решение 82: «Скрытые лимиты» и «Бюджет» о�
   const budget = await served({ month: '2026-11', groups: [], savings: null, norm: 300000, free: 0,
     limits: { rsd: 5000, eur: 0, rows: [{ name: 'курсовые разницы', rsd: 5000, set: null, hot: 80, off_norm: true }] } });
   const screen = moreScreen({ kind: 'budget', month: '2026-11', data: budget }, nav);
-  assert.match(seen(screen), /обмен валюты/);
+  assert.match(seen(screen), /Обмен валюты/);
   assert.doesNotMatch(seen(screen), /курсовые разницы/);
   click(screen, all(screen, '<button').map((b) => b.getAttribute('data-focus')).find((k) => k && k.startsWith('limit:')));
   await loadCats(nav.pushed.at(-1), nav);

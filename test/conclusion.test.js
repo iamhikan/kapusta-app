@@ -164,8 +164,8 @@ test('строка в пределах лимита — «осталось N» �
   const food = v.limits.find((l) => l.name === 'продукты');
   assert.equal(food.left, 'осталось 9 611');
   const row = limitRow(food, { plan: v.plan, open() {} });
-  assert.equal(shown(row), 'продукты 43 275 из 52 886 осталось 9 611');
-  assert.equal(flat(heard(row)), 'продукты: 43 275 из 52 886, в плане, осталось 9 611');
+  assert.equal(shown(row), 'Продукты 43 275 из 52 886 осталось 9 611');
+  assert.equal(flat(heard(row)), 'Продукты: 43 275 из 52 886, в плане, осталось 9 611');
   assert.equal(v.limits.find((l) => l.name === 'одежда').left, 'осталось 15 278');
   assert.equal(v.limits.find((l) => l.name === 'красота').left, '', 'сверх лимита — «сверх N», не «осталось»');
   assert.equal(v.limits.find((l) => l.name === 'резерв').left, '', 'у резерва — что он покрыл');

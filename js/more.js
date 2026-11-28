@@ -12,7 +12,7 @@ import { captioned, order } from './pins.js';
 import { monthHome, monthNames, monthNav } from './monthnav.js';
 import { shiftMonth } from './health.js';
 import { dayLabel, monthTitle } from './ops.js';
-import { GLYPH_WORDS, glyphLegend, limitRow, limitsSummary, term, words } from './limitrow.js';
+import { GLYPH_WORDS, glyphLegend, limitRow, limitsSummary, rowName, term, words } from './limitrow.js';
 import { balancesBody } from './balances.js';
 
 const PATHS = {
@@ -126,14 +126,14 @@ function budgetBody(entry, nav) {
     params: { regular: r.regular }, limitWord: 'В норме' }));
   const regular = (r) => h('button', { type: 'button', class: 'line op', 'data-focus': `regular:${r.name}`,
     on: { click: () => openRegular(r) } },
-  h('span', { class: 'grow' }, h('span', {}, r.name), r.note ? h('span', { class: 'muted small' }, r.note) : null),
+  h('span', { class: 'grow' }, h('span', {}, rowName(r.name)), r.note ? h('span', { class: 'muted small' }, r.note) : null),
   h('span', { class: r.tone ? `nowrap ${r.tone}` : 'nowrap' }, r.sum), icon(ICONS.right, 16));   // выигрыш — зелёным
   // R-11 (решение 98, ответ 5): строка с полосой «потрачено / в норме» — как лимит на «Здоровье»
   const gauged = (r) => limitRow(r.gauge, { open: () => openRegular(r) });
   // R-12: жильё и кредит РФ — «✓ оплачено 11 ноября · по договору 650 €» («ждёт оплаты»), разница — строкой ниже
   const deal = (r) => h('button', { type: 'button', class: 'line op', 'data-focus': `regular:${r.name}`,
     on: { click: () => openRegular(r) } },
-  h('span', { class: 'grow' }, h('span', {}, r.name),
+  h('span', { class: 'grow' }, h('span', {}, rowName(r.name)),
     h('span', { class: 'small' }, h('span', { class: r.deal.paid ? 'good' : 'muted' }, r.deal.status),
       h('span', { class: 'muted' }, ` · ${r.deal.terms}`)),
     r.deal.rate ? h('span', { class: 'muted small' }, r.deal.rate) : null),
@@ -172,12 +172,12 @@ function budgetBody(entry, nav) {
   const openLimit = (r) => open(nav, newLimit(entry.month, r.key, r.name.charAt(0).toUpperCase() + r.name.slice(1)));
   const limit = (r) => (r.gauge ? limitRow({ ...r.gauge, pinned: !!r.pinned }, { plan: v.limits.plan, open: () => openLimit(r) })
     : h('button', { type: 'button', class: 'line op', 'data-focus': `limit:${r.name}`, on: { click: () => openLimit(r) } },
-      h('span', { class: 'grow' }, h('span', {}, r.name), r.note ? h('span', { class: 'muted small' }, r.note) : null),
+      h('span', { class: 'grow' }, h('span', {}, rowName(r.name)), r.note ? h('span', { class: 'muted small' }, r.note) : null),
       h('span', { class: 'nowrap' }, r.sum), icon(ICONS.right, 16)));
   // значок группы (📌, 🔁) — как метка в «Операциях», диктору не читается
   const group = (g) => fold(`group:${g.name}`, [h('span', { class: 'grow' },
     h('span', {}, g.glyph ? h('span', { 'aria-hidden': 'true', title: `${GLYPH_WORDS[g.glyph]} трата` }, `${g.glyph} `) : null, g.name)), h('span', { class: 'muted small' }, g.sum)],
-  h('div', { class: 'list' }, ...g.rows.map((r) => (r.gauge ? gauged(r) : r.deal ? deal(r) : r.regular ? regular(r) : row(r.name, r.sum, r.note)))),
+  h('div', { class: 'list' }, ...g.rows.map((r) => (r.gauge ? gauged(r) : r.deal ? deal(r) : r.regular ? regular(r) : row(rowName(r.name), r.sum, r.note)))),
   g.sub ? h('p', { class: 'fold-note muted small' }, g.sub) : null,
   g.marks ? h('p', { class: 'fold-note muted small marks-note' }, g.marks) : null);
   const plan = v.plan ? fold('plan', [h('span', { class: 'grow' }, v.plan.title), pill(v.plan.verdict)], ...planBody(v.plan)) : null;

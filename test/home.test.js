@@ -175,20 +175,20 @@ test('лимиты: над списком — одна строка-вывод (
 test('строка лимита сверх: «сверх N» — словом под полосой; полоса — до метки лимита без цвета тревоги, дальше штриховка', () => {
   const v = view(NOV);
   const row = limitRow(v.limits[0], { plan: v.plan, open() {} });
-  assert.equal(shown(row), 'красота 53 342 из 5 876 сверх 47 466');
+  assert.equal(shown(row), 'Красота 53 342 из 5 876 сверх 47 466');
   assert.equal(all(row, 'badge').length, 0, 'плашки нет');
   assert.equal(shown(one(row, 'over-word')), 'сверх 47 466');
   assert.ok(!classesOf(row).includes('bad'), 'число «потрачено» и строка — без красного');
   assert.equal(one(row, 'fill').style.background, 'var(--bar-used)');
   assert.equal(one(row, 'over').style.color, 'var(--over)');
-  assert.equal(flat(heard(row)), 'красота: 53 342 из 5 876, сверх на 47 466');
+  assert.equal(flat(heard(row)), 'Красота: 53 342 из 5 876, сверх на 47 466');
   const body2 = one(row, 'limit-body').kids;
   assert.ok(body2.indexOf(one(row, 'limit-note')) > body2.indexOf(one(row, 'bar')), 'слово — под полосой, у штриховки');
   // в лимите — без строки «сверх»; покрыто резервом — спокойным цветом и подписью
   const travel = limitRow(view(CALM).limits[1], { plan: view(CALM).plan, open() {} });
-  assert.equal(shown(travel), 'путешествия 14 000 из 16 000 осталось 2 000');   // R1: сколько ещё можно
+  assert.equal(shown(travel), 'Путешествия 14 000 из 16 000 осталось 2 000');   // R1: сколько ещё можно
   const pets = limitRow(view(CALM).limits[0], { plan: view(CALM).plan, open() {} });
-  assert.equal(shown(pets), 'питомцы 6 000 из 4 000 сверх 2 000 · покрыто резервом');
+  assert.equal(shown(pets), 'Питомцы 6 000 из 4 000 сверх 2 000 · покрыто резервом');
   assert.ok(one(pets, 'over-word').classes.includes('calm'));
   assert.equal(one(pets, 'over').style.color, 'var(--muted)');
 });
@@ -208,7 +208,7 @@ test('резерв: в строке — короткий вывод; из чег
   ui.all = false;
   const list = nodes.flat(Infinity).find((n) => n && n.classes && n.classes.includes('limits-list'));
   const res = all(list, 'limit').find((b) => b.getAttribute('data-focus') === 'limit:резерв');
-  assert.equal(shown(res), 'резерв 62 886 из 62 886 кончился: покрыл перерасход других 43 324');
+  assert.equal(shown(res), 'Резерв 62 886 из 62 886 кончился: покрыл перерасход других 43 324');
   const more = list.kids[list.kids.indexOf(res) + 1];
   assert.equal(more.tag, 'details', 'подробности — сразу под строкой резерва');
   assert.equal(more.getAttribute('open'), null, 'свёрнуто');

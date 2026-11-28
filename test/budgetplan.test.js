@@ -69,8 +69,8 @@ test('экран «Бюджета»: вывод нормы, сразу за ни
   const heads = all(s, 'section-head').map(text);
   assert.match(heads[0], /^Лимиты/, 'первый раздел после вывода — лимиты');
   const food = all(s, 'limit').find((b) => b.getAttribute('data-focus') === 'limit:продукты');
-  assert.equal(shown(food), 'продукты 43 275 из 52 886 осталось 9 611 · 450 € в месяц');
-  assert.equal(flat(heard(food)), 'продукты: 43 275 из 52 886, осталось 9 611, 450 € в месяц');
+  assert.equal(shown(food), 'Продукты 43 275 из 52 886 осталось 9 611 · 450 € в месяц');
+  assert.equal(flat(heard(food)), 'Продукты: 43 275 из 52 886, осталось 9 611, 450 € в месяц');
   assert.ok(one(food, 'plan-mark'), 'черта плана на сегодня — как на «Здоровье»');
 });
 
@@ -84,7 +84,7 @@ test('второстепенное — свёрнуто: доход, «День�
   // внутри — прежнее: доли дохода, «есть / нужно», строки групп
   assert.ok(one(folds[0], 'alloc'));
   assert.ok(seen(folds[1]).includes('Переводить с ПР не нужно'));
-  assert.ok(seen(folds[2]).includes('жильё'));
+  assert.ok(seen(folds[2]).includes('Жильё'));   // W1: имя строки — с заглавной
   // значок группы — только для глаз
   const glyph = all(one(folds[2], '<summary'), '<span').find((x) => x.kids.join('').includes('📌'));
   assert.equal(glyph.getAttribute('aria-hidden'), 'true');
