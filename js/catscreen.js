@@ -34,7 +34,7 @@ export async function loadCats(entry, nav) {
   nav.render();
 }
 
-function move(entry, nav, p) {
+export function movePeriod(entry, nav, p) {
   tap();
   entry.period = p;
   if (!entry.cat) nav.savePeriod(p);
@@ -44,7 +44,7 @@ function move(entry, nav, p) {
 function periodHead(entry, nav, sub) {
   const today = nav.today();
   const arrow = (dir, label, d, enabled = true) => h('button', { class: 'arrow', type: 'button', 'aria-label': label,
-    disabled: !enabled, ...stepKey(dir), on: { click: () => move(entry, nav, shiftPeriod(entry.period, dir)) } }, icon(d));
+    disabled: !enabled, ...stepKey(dir), on: { click: () => movePeriod(entry, nav, shiftPeriod(entry.period, dir)) } }, icon(d));
   return h('header', { class: 'month' }, arrow(-1, 'Прошлый период', ICONS.left),
     h('div', { class: 'month-title' }, h('h1', TITLE, entry.cat ? upper(entry.title) : periodTitle(entry.period)),
       h('p', { class: 'muted small' }, entry.cat ? `${periodTitle(entry.period)} · ${sub}` : sub)),
@@ -62,7 +62,7 @@ function chips(entry, nav) {
         nav.focus('sheet');
         return nav.render();
       }
-      move(entry, nav, periodOf(kind, anchor));
+      movePeriod(entry, nav, periodOf(kind, anchor));
     } } }, label)));
 }
 
@@ -206,7 +206,7 @@ function sheet(entry, nav) {
         const [from, to] = d.from <= d.to ? [d.from, d.to] : [d.to, d.from];
         entry.sheet = false;
         nav.focus('period:custom');
-        move(entry, nav, periodOf('custom', from, to));
+        movePeriod(entry, nav, periodOf('custom', from, to));
       } } }, 'Показать')));
 }
 
@@ -225,7 +225,7 @@ export function catsScreen(entry, nav) {
     // холст 6.3: пустой период — «трат нет» и переход к прошлому периоду
     const prev = shiftPeriod(entry.period, -1);
     body = h('div', { class: 'empty' }, h('h2', {}, `За ${periodInText(entry.period)} ${entry.cat ? `трат «${entry.title}»` : 'трат'} нет`),
-      h('button', { type: 'button', class: 'button', 'data-focus': 'month:prev', on: { click: () => move(entry, nav, prev) } },
+      h('button', { type: 'button', class: 'button', 'data-focus': 'month:prev', on: { click: () => movePeriod(entry, nav, prev) } },
         `‹ ${periodTitle(prev)}`));
   } else if (entry.cat) {
     body = [subHead(entry, nav, v), extra(entry, nav), list(entry, nav, v), ...top(nav, v)];

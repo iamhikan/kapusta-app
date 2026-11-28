@@ -13,6 +13,9 @@ import { itemPrice } from './shop.js';
 import { FX, gaugeOf } from './regular.js';
 import { helpButton, term } from './help.js';
 import { limitBar } from './limitrow.js';
+import { arm, undoOf } from './undo.js';
+import { searchBits, searchKey } from './recent.js';
+import { pinToggle } from './pins.js';
 
 // фаза 15: ключи фокуса (js/a11y.js). Заголовок открытого экрана и лист принимают фокус скриптом; стрелка «вперёд»
 // неактивна у текущего месяца — фокус на «назад»
@@ -87,6 +90,7 @@ export async function loadOps(entry, nav, more = false) {
   else {
     const before = days(entry).reduce((n, d) => n + d.ops.length, 0);
     entry.pages.push(r.data);
+    if (!more && entry.f.q && (r.data.days || []).length && nav.recent) nav.recent.remember(entry.f.q);
     // повтор ревью p46a, находка 9 (WCAG 2.4.3): фокус был на «Показать ещё» — теперь на первой новой строке; кнопка
     // ушла под 50 новых строк (видно 0 из 48 px)
     if (more) nav.focus(firstNew(entry, before), 'ops-more');
@@ -292,18 +296,22 @@ function toolbar(entry, nav) {
   const active = filters(nav.accounts()).flatMap((g) => g.chips.filter(([, v]) => v && f[g.key] === v)
     .map(([label]) => chip(`off:${g.key}`, label, true, off(g.key), ICONS.close)));
   if (f.flag) active.push(chip('off:flag', '«!»', true, off('flag'), ICONS.close));
+  const find = (q) => { clearTimeout(entry.timer); entry.typed = q; f.q = q; loadOps(entry, nav); };
+  const bits = searchBits(entry, nav, { run: (q) => { nav.focus('ops-q'); find(q); }, clear: () => { nav.focus('ops-q'); find(''); } });
   const search = h('label', { class: 'search' }, icon(ICONS.search, 18),
     h('input', { type: 'search', id: 'ops-q', 'data-focus': 'ops-q', placeholder: 'Поиск: где, что, товар', value: entry.typed ?? f.q, enterkeyhint: 'search',
       'aria-label': 'Поиск по операциям',
       on: { input: (e) => {
         entry.typed = e.target.value;                 // перерисовка во время запроса не вернёт старый текст
+        bits.sync(entry.typed);
         clearTimeout(entry.timer);
         entry.timer = setTimeout(() => { f.q = entry.typed; loadOps(entry, nav); }, 350);
-      } } }));
+      }, keydown: (e) => searchKey(e, entry, find) } }), bits.x);
   // «Фильтры» — в строке поиска: месяц, «Фильтры» и «Переводы» в один ряд не помещались (ревью, 403 px из 358)
   // заголовок экрана — для диктора (critique 12.11, P2 № 4): на экране «Операции» уже есть вкладка; у счёта h1 — его имя
   return h('div', { class: 'toolbar' }, f.account ? null : h('h1', { class: 'sr', ...TITLE }, 'Операции'), h('div', { class: 'search-row' }, search,
     chip('filters', 'Фильтры', false, () => { entry.sheet = true; nav.focus('sheet'); nav.render(); }, ICONS.filter), helpButton('ops')),
+    bits.panel,
     h('div', { class: 'chips wrap' },
       h('span', { class: 'chip-month' },
         h('button', { type: 'button', class: 'arrow small-arrow', 'aria-label': 'Прошлый месяц', ...stepKey(-1),
@@ -434,7 +442,7 @@ export function opsScreen(entry, nav) {
       : last && last.next ? h('button', { type: 'button', class: 'more card', disabled: entry.loading, 'data-focus': 'ops-more',
         on: { click: () => { tap(); loadOps(entry, nav, true); } } }, entry.loading ? 'Загружаю…' : 'Показать ещё') : null);
   }
-  const top = entry.ctx ? head(entry, nav) : [entry.f.account ? accountHead(entry, nav) : null, toolbar(entry, nav)];
+  const top = entry.ctx ? [head(entry, nav), pinToggle(entry, nav)] : [entry.f.account ? accountHead(entry, nav) : null, toolbar(entry, nav)];
   const screen = h('div', { class: 'screen with-tabs' }, top, body,
     entry.sheet ? sheet(entry, nav) : null);
   const more = screen.querySelector('.more');
@@ -474,7 +482,7 @@ async function submit(entry, nav, to) {
   await send(entry, nav, job(entry.data, to, { n: p.item }));
 }
 
-async function send(entry, nav, j) {
+async function send(entry, nav, j, undoing = false) {
   // смена ушла на сервер (из листа или «Повторить» у плашки) -> итог плашкой над карточкой
   const r = await nav.post(jobPath(j), jobBody(j));
   if (r.error === 'stale' || r.error === 'stranger') return nav.problem(r.error);
@@ -484,6 +492,8 @@ async function send(entry, nav, j) {
   if (res.kind === 'done') {
     entry.data = r.data.card;
     entry.notice = { tone: 'good', text: res.text };
+    const undo = undoing ? null : undoOf(j);
+    if (undo) { entry.notice.undo = undo; arm(entry.notice, nav.later || setTimeout, () => nav.render()); }
     if (j.n != null) entry.changed = { n: j.n, text: `${j.from} → ${j.toName}` };
     nav.changed();
   } else if (res.kind === 'queued') {
@@ -512,10 +522,13 @@ function notice(entry, nav) {
     on: { click: () => { tap(); if (n.busy) return; n.busy = true; nav.render(); send(entry, nav, n.retry); } } },
   n.busy ? 'Меняем…' : 'Повторить') : null;
   // диктор слышит итог из своей живой зоны (data-say), а не перечитывает экран; код ответа — только мелко на экране
-  return h('div', { class: `offline notice ${n.tone}`, 'data-say': n.text },
-    h('span', { class: 'offline-text' }, n.text, n.detail ? h('span', { class: 'small detail muted',
+  const undo = n.undo ? h('button', { type: 'button', class: 'link', 'data-focus': 'notice:undo', on: { click: () => {
+    tap(); const u = n.undo; delete n.undo; nav.focus(u.n == null ? 'recat' : `item:${u.n}`);
+    send(entry, nav, job(entry.data, u.to, { n: u.n }), true); } } }, 'Отменить') : null;
+  return h('div', { class: `offline notice ${n.tone}`, 'data-say': n.text, role: n.undo ? 'status' : null },
+    h('span', { class: 'offline-text' }, n.undo ? h('span', { class: 'undo-what', style: { display: 'block' } }, n.undo.label) : null, n.text, n.detail ? h('span', { class: 'small detail muted',
       style: { display: 'block', overflowWrap: 'anywhere' } }, detailFor(n.detail, isFamily(nav))) : null),
-    cancel, again);
+    cancel, again, undo);
 }
 
 // правка 3 (ui-ux-pro-max, 13.11): у траты под суммой — только дата; категория, кошелёк (у простой траты) и кто записал —

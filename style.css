@@ -611,6 +611,25 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .help-sheet h2:focus, .help-sheet h3:focus, .help-sheet h4:focus { outline: none; }
 .help-sheet h2:focus-visible, .help-sheet h3:focus-visible, .help-sheet h4:focus-visible { outline: 2px solid var(--accent-ink); }
 
+/* 5.6 Функции этапа F в системе V: «×» в поиске, «Недавние» и подсказки — карточкой под полем, пока поле в фокусе и
+   пусто; закреплённый лимит — тихой булавкой у имени; «Закрепить» — чипом; «Отменить» — ссылкой в плашке итога */
+.search-clear, .recent-drop { display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  border: 0; background: none; color: var(--muted); padding: 0; cursor: pointer; flex: none; }
+.search-clear { min-width: 44px; margin-right: calc(-1 * var(--space-3)); }
+.search-clear[hidden] { display: none; }
+.search-suggest { display: none; }
+.toolbar:focus-within .search-suggest:not([hidden]) { display: flex; flex-direction: column; gap: var(--space-3);
+  background: var(--card); border-radius: var(--radius-l); padding: var(--space-3) var(--space-4) var(--space-4); }
+.search-suggest .chip-btn { background: var(--bg); border-color: transparent; }
+.suggest-group { display: flex; flex-direction: column; gap: var(--space-2); }
+.suggest-title { margin: 0; }
+.recent-item { display: inline-flex; align-items: center; }
+.recent-drop { min-width: 32px; margin-left: -2px; }
+.undo-what { font-weight: 600; }
+.pin-row { display: flex; }
+.pin-toggle { gap: var(--space-2); }
+.pin-mark { display: inline-flex; align-items: center; margin-left: 2px; color: var(--muted); flex: none; }
+
 /* ——— 6. Узкое окно ———————————————————————————————————————————————————————————————————————————————————————— */
 
 /* уже 390 px: доля и «к …» — строкой под именем, «21 % · +86»; в первой строке — имя и сумма */

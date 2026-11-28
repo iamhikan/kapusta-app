@@ -7,6 +7,7 @@ import { BOX, curve } from './chart.js';
 import { tile } from './tiles.js';
 import { limitRow, limitsSummary, meter, term, words } from './limitrow.js';
 import { newOps } from './screens.js';
+import { arrange } from './pins.js';
 
 const pct = (x) => `${(x * 100).toFixed(1)}%`;
 const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -90,12 +91,13 @@ const opsOf = (l, data, nav) => () => {
 // резерв». Заголовок — не термин (этап V): справка — кнопкой «?» в шапке
 function limits(v, data, nav) {
   if (!v.limits.length) return [];
-  const shown = ui.all ? v.limits : v.top;
+  const pinned = arrange(v, nav.pins ? nav.pins.list : []);   // этап F: закреплённые — первыми, и в свёрнутом списке
+  const shown = ui.all ? pinned.limits : pinned.top;
   const more = (l) => h('details', { class: 'row-more', open: ui.reserve, on: { toggle: (e) => { ui.reserve = !!e.target.open; } } },
     h('summary', { 'data-focus': 'reserve-more' }, h('span', { class: 'grow' }, 'Из чего резерв'), icon(ICONS.down, 16)),
     h('p', { class: 'small muted' }, l.detail));
   // раскрыть — последней строкой под уже открытыми лимитами, там же и свернуть (Алексей 11.11.2026)
-  const toggle = v.limits.length > v.top.length
+  const toggle = pinned.limits.length > pinned.top.length
     ? h('button', { class: 'more', type: 'button', 'aria-expanded': String(ui.all), 'data-focus': 'limits-more',
       on: { click: () => { tap(); ui.all = !ui.all; nav.render(); } } },
     h('span', { class: 'grow' }, ui.all ? 'Свернуть' : v.moreLabel), icon(ui.all ? ICONS.up : ICONS.down, 16))
