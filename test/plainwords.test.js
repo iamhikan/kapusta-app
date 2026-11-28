@@ -31,7 +31,7 @@ test('«Здоровье»: строки сверх нормы — без под
   const bank = v.limits.find((l) => l.name === 'банк');
   assert.equal(bank.hint, undefined);   // число — на плашке «сверх 406»
   assert.equal(v.limits.find((l) => l.name === 'коммуналка').hint, undefined);
-  assert.equal(v.marksNote, 'У 🔁 и 📌 обычная сумма уже в бюджете: в «Потрачено» идёт только то, что вышло больше неё.');
+  assert.equal(v.marksNote, 'Платёж 🔁 или 📌 больше обычного: в траты месяца идёт только то, на сколько он больше.');
   assert.equal(v.moreLabel, 'Показать все: 1 лимит и 3 траты сверх нормы');
   const one = view({ ...HEALTH, regulars: HEALTH.regulars.slice(0, 1) });
   assert.equal(one.moreLabel, 'Показать все: 1 лимит и 1 трата сверх нормы');
@@ -52,7 +52,7 @@ test('«Бюджет»: подпись сверх нормы — как на «�
   const health = { month: '2026-11', closed: false, envelopes: [ENV('банк', 2941, 2535), ENV('обмен валюты', -189, 588)] };
   const rows = budgetView(b, health).groups[0].rows;
   assert.equal(rows[0].gauge.hint, '');
-  assert.match(budgetView(b, health).groups[0].marks, /в «Потрачено» идёт только то, что вышло больше/);
+  assert.match(budgetView(b, health).groups[0].marks, /в траты месяца идёт только то, на сколько он больше/);
   assert.deepEqual([rows[1].sum, rows[1].note], ['+189', 'выигрыш на обмене · в норме 5 €']);
   assert.doesNotMatch(plain(rows), OLD);
 });
@@ -83,8 +83,8 @@ test('экран «Обмена валюты»: «В норме 588 на пот�
 test('«По дням»: правило под календарём — что входит в клетку, без «Операций»', () => {
   const v = daysView({ month: '2026-11', days: 30, scope: 'all', norm: 240000,
     points: [{ date: '2026-11-25', rsd: -1344, scale: -1344, plan: 8000 }] }, 'sum');
-  assert.equal(v.rule.text, 'Клетка — траты дня, как в «Потрачено». Платёж 🔁 или 📌 входит в день только тем, что вышло больше его обычной суммы.');
-  assert.equal(v.rule.say, 'Клетка — траты дня, как в «Потрачено». Регулярный или обязательный платёж входит в день только тем, что вышло больше его обычной суммы.');
+  assert.equal(v.rule.text, 'Клетка — траты дня, как в «Потрачено». Платёж 🔁 или 📌 больше обычного входит в день только тем, на сколько он больше.');
+  assert.equal(v.rule.say, 'Клетка — траты дня, как в «Потрачено». Регулярный или обязательный платёж больше обычного входит в день только тем, на сколько он больше.');
   // второго числа дня в «Операциях» больше нет (U3) — правило на него не ссылается
   assert.doesNotMatch(v.rule.text, /Операци/);
   // стенд T2: детектор 4.11.1 дал совет em-dash-overuse (8 тире на экране) — во второй фразе правила тире нет

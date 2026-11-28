@@ -46,7 +46,7 @@ test('перебор регулярной — строкой в списке л�
   assert.equal(one(row, 'over').style.color, 'var(--over)');   // сверх — штриховка за меткой; до метки — «израсходовано»
   const sport = limitRow(v.limits[3], { plan: v.plan, open() {} });
   assert.equal(flat(heard(sport)), 'спортпит: 9 000 из 8 000, сверх на 1 000');
-  assert.equal(v.marksNote, 'У 🔁 и 📌 обычная сумма уже в бюджете: в «Потрачено» идёт только то, что вышло больше неё.');
+  assert.equal(v.marksNote, 'Платёж 🔁 или 📌 больше обычного: в траты месяца идёт только то, на сколько он больше.');
 });
 
 test('перебор регулярной не считается лимитом: «N лимитов из M» и резерв — только по лимитам', async () => {
@@ -81,7 +81,7 @@ test('коммуналка сверх своей доли — строкой с�
   const row = v.limits.find((l) => l.name === 'коммуналка');
   assert.deepEqual(row.ops, { regular: 'коммуналка' });
   assert.equal(flat(heard(limitRow(row, { open() {} }))), 'коммуналка: 13 491 из 8 427, сверх на 5 064');
-  assert.match(v.marksNote, /в «Потрачено» идёт только то, что вышло больше/);
+  assert.match(v.marksNote, /в траты месяца идёт только то, на сколько он больше/);
   assert.equal(row.glyph, '📌');
 });
 
@@ -111,7 +111,7 @@ test('R-9, T1: строка сверх нормы — «банк 🔁 … све
   // лимит — без значка; число сверх нормы — на плашке, в подписи его нет (повтор 2 ревью, находка 2)
   assert.equal(one(rowOf('красота'), 'limit-glyph'), null);
   assert.equal(v.limits.find((l) => l.name === 'банк').hint, undefined);
-  assert.equal(v.marksNote, 'У 🔁 и 📌 обычная сумма уже в бюджете: в «Потрачено» идёт только то, что вышло больше неё.');
+  assert.equal(v.marksNote, 'Платёж 🔁 или 📌 больше обычного: в траты месяца идёт только то, на сколько он больше.');
 });
 
 // E10 (Алексей 20.11.2026): «нажать на категорию регулярных трат и увидеть все её транзакции, внутри — свой
@@ -392,7 +392,7 @@ test('R-11: «Бюджет» — строка регулярной с полос
   assert.equal(flat(shown(edu)), 'образование 15 684 из 14 322 сверх 1 362');
   assert.equal(flat(heard(edu)), 'образование: 15 684 из 14 322, сверх на 1 362');
   assert.equal(all(screen, 'marks-note').length, 1, 'пояснение — один раз, у группы регулярных');
-  assert.match(flat(shown(all(screen, 'marks-note')[0])), /в «Потрачено» идёт только то, что вышло больше/);
+  assert.match(flat(shown(all(screen, 'marks-note')[0])), /в траты месяца идёт только то, на сколько он больше/);
   assert.ok(one(edu, 'bar') && one(edu, 'limit-mark'));
   const subs = all(screen, '<button').find((b) => b.getAttribute('data-focus') === 'regular:подписки');
   assert.equal(flat(heard(subs)), 'подписки: 12 610 из 20 684');

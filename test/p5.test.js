@@ -68,3 +68,17 @@ test('P5: «Бюджет» — те же группы при закреплён�
   assert.deepEqual(flow(list), ['# Закреплённые', 'limit:продукты', '# Остальные', 'limit:красота', 'limit:транспорт', CAP,
     'limit:спорт', 'limit:одежда']);
 });
+
+// ——— находка 6: «Потрачено» и платёж больше обычного — одной фразой, словами семьи ———
+import { topicsFor } from '../js/help.js';
+import { OVER_HINT } from '../js/health.js';
+
+test('P5: правило «платёж больше обычного» — одни слова везде, без «идёт только то, что вышло»', () => {
+  const said = [OVER_HINT, ...topicsFor({ family: false }).map((t) => t.a)].join(' ');
+  assert.doesNotMatch(said, /только то, что вышло/);
+  assert.doesNotMatch(said, /заложен/);
+  assert.match(OVER_HINT, /в траты месяца идёт только то, на сколько он больше/);
+  for (const id of ['over', 'mandatory', 'marks']) {
+    assert.match(topicsFor({ family: false }).find((t) => t.id === id).a, /Платёж больше обычного: в траты месяца идёт только то, на сколько он больше/, id);
+  }
+});

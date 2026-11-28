@@ -70,7 +70,7 @@ test('«Здоровье»: регулярная сверх нормы — «б�
   assert.equal(shown(bank), 'банк 🔁 2 941 из 2 535 сверх 406');
   assert.ok(!classesOf(one(bank, 'row')).includes('bad'));
   assert.equal(said(bank), 'банк: 2 941 из 2 535, сверх на 406');
-  assert.equal(v.marksNote, 'У 🔁 и 📌 обычная сумма уже в бюджете: в «Потрачено» идёт только то, что вышло больше неё.');
+  assert.equal(v.marksNote, 'Платёж 🔁 или 📌 больше обычного: в траты месяца идёт только то, на сколько он больше.');
   assert.equal(shown(one(rowOf(v, 'коммуналка'), 'over-word')), 'сверх 1 446');
   for (const l of v.limits) assert.doesNotMatch(shown(rowOf(v, l.name)), /\+/, l.name);
 });
@@ -91,7 +91,7 @@ test('«Бюджет»: регулярная сверх нормы — как н
   assert.ok(!classesOf(one(edu, 'row')).includes('bad'));
   assert.equal(one(edu, 'over').style.color, 'var(--over)');
   assert.equal(said(edu), 'образование: 15 684 из 14 322, сверх на 1 362');
-  assert.match(budgetView(BUDGET, BUDGET_HEALTH).groups[0].marks, /в «Потрачено» идёт только то, что вышло больше/);
+  assert.match(budgetView(BUDGET, BUDGET_HEALTH).groups[0].marks, /в траты месяца идёт только то, на сколько он больше/);
   assert.equal(all(edu, 'over-word').length, 1);
   assert.equal(all(edu, 'badge').length, 0);
 });
