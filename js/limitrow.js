@@ -15,14 +15,16 @@ export function term(text, topic, key = topic) {
 }
 
 // фраза из частей: строка — как есть; { text, help } — термин; { text, over } — перерасход словом (чернила
-// предупреждения; calm — покрыто резервом); { text, tone } — слово цвета статуса (зона месяца)
+// предупреждения; calm — покрыто резервом); { text, tone } — слово цвета статуса (зона месяца); tail — знак вплотную
+// после части («:», «.») — внутри неё: кнопка термина — своя коробка (inline-block), и при крупном тексте знак после
+// неё уходил в начало строки
 export function words(parts) {
   return parts.map((p) => {
     if (typeof p === 'string') return p;
-    const inner = p.help ? term(p.text, p.help, p.key) : p.text;
+    const text = p.text + (p.tail || '');
+    const inner = p.help ? term(text, p.help, p.key) : text;
     if (p.over) return h('span', { class: `over-word${p.calm ? ' calm' : ''}` }, inner);
-    if (p.tone != null) return h('span', { class: `zone-word ${p.tone}`.trim() }, inner);
-    return inner;
+    return p.tone != null ? h('span', { class: `zone-word ${p.tone}`.trim() }, inner) : inner;
   });
 }
 

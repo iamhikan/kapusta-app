@@ -518,6 +518,11 @@ test('находка 11: «· откуда» не сжимается до «·»
 const NARROW = 195;
 const card = (w) => w - 2 * 16 - 2 * 16;   // поля экрана и карточки (строки)
 
+test('U1, 195 px: «из нормы 257 975 RSD» — переносом по словам; шеврон строки-перехода — справа', () => {
+  assert.equal(decls('.big > .big-of')['white-space'], 'normal');
+  assert.equal(decls('.line.nav-row', NARROW)['flex-wrap'], 'nowrap');
+});
+
 test('находка 4, «Здоровье» при 195 px: вывод и подпись темпа — переносом, крупное число входит', () => {
   assert.equal(decls('.row', NARROW)['flex-wrap'], 'wrap');
   assert.equal(decls('.verdict')['white-space'], undefined, 'вывод — переносом по словам');

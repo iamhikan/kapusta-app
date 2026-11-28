@@ -124,6 +124,7 @@ p { text-wrap: pretty; }
 
 .big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }   /* «≈ RSD» — строкой ниже, если не входит (решение 73) */
 .big > span { white-space: nowrap; }   /* «36 956,10 €» не делится: € не уходит на вторую строку */
+.big > .big-of { white-space: normal; }   /* «из нормы 257 975 RSD» — по словам; число и RSD склеены пробелом */
 .big-num { font-size: var(--text-num); font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
 .bar { position: relative; display: block; height: 10px; border-radius: 5px; background: var(--track); }
 .bar.thin { height: 6px; border-radius: 3px; }
@@ -531,6 +532,8 @@ section .title { font-size: 17px; font-weight: 600; }
   .cats-hero { flex-wrap: wrap; align-items: flex-start; }
   .cats-hero .cmp { text-align: left; }
   .limit .row > .nowrap, .line > .nowrap { margin-left: auto; }
+  /* строка-переход: имя и подпись переносятся, шеврон — справа, а не строкой ниже */
+  .line.nav-row { flex-wrap: nowrap; }
   .search-row .search { flex-basis: 100%; }
   /* «‹ Ноябрь 2026 ›» в ряду чипов — уже на 16 px: касание стрелки — 32 px и добавка ::after по 6 px, те же 44 px */
   .small-arrow { min-width: 32px; }

@@ -85,9 +85,12 @@ test('сводка: первой строкой — вывод словами; �
   assert.equal(card.kids.find((k) => k && k.tag), verdict, 'вывод — первым в карточке');
   assert.equal(text(verdict), 'Тратим отложенное: норма исчерпана, сверх 257.');
   const zone = all(verdict, 'term').find((t) => t.getAttribute('data-help') === 'zone');
-  assert.equal(text(zone), 'Тратим отложенное');
+  assert.equal(text(zone), 'Тратим отложенное:');
   assert.ok(one(verdict, 'zone-word').classes.includes('warn'), 'savings — оранжевый, как точка 🟠 в чате');
   assert.equal(text(one(verdict, 'over-word')), 'сверх 257');
+  // двоеточие — внутри термина: кнопка — своя коробка (inline-block), и при крупном тексте (окно 195 px) знак после неё
+  // уходил в начало строки или к правому краю
+  assert.equal(all(verdict, 'glue').length, 0);
   assert.equal(text(summary(view(CALM)).kids[0]), 'В норме: можно ~6 000 в день до конца месяца.');
   assert.equal(text(one(summary(view(OCT)), 'verdict')), 'Сверх дохода: норма исчерпана, сверх 300 000.');
   const fast = view({ ...CALM, zone: { status: 'fast', word: 'тратим быстрее плана' } });
@@ -101,6 +104,7 @@ test('сводка: потрачено — крупно и без красног
   assert.equal(text(big), '258 233');
   assert.ok(!big.classes.includes('bad'), 'трата — без цвета, перерасход сказан словом');
   assert.equal(text(one(card, 'big').kids[1]), 'из нормы 257 975 RSD');
+  assert.ok(one(card, 'big').kids[1].classes.includes('big-of'), '«из нормы …» переносится по словам (195 px: было за краем)');
   assert.ok(terms(one(card, 'big')).includes('norm'));
   assert.equal(text(one(card, 'hero-label')), 'Потрачено · 100 %');
 });
@@ -277,6 +281,11 @@ test('термины «Здоровья» — кнопки справки с к�
     assert.equal(b.getAttribute('type'), 'button');
     assert.match(b.getAttribute('data-focus'), /^help:/);
   }
+  // ключ фокуса — один на экране: «Назад» и перерисовка возвращают фокус на тот же термин (у Ангелины «резерв» — и в
+  // сводке, и в итоге над лимитами)
+  const ang = body((({ available, ...r }) => r)(CALM)).flat(Infinity).filter(Boolean).flatMap((x) => all(x, 'term'))
+    .map((b) => b.getAttribute('data-focus'));
+  assert.deepEqual(ang, [...new Set(ang)]);
   // термин не внутри строки-кнопки: кнопка в кнопке не нажимается
   for (const row of tree.flatMap((x) => all(x, '<button')).filter((b) => !b.classes.includes('term'))) {
     assert.equal(all(row, 'term').length, 0, row.getAttribute('data-focus'));

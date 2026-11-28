@@ -20,7 +20,7 @@ export const ui = { curve: false, all: false, reserve: false };
 export function summary(v) {
   const at = !v.bar || v.bar.plan == null ? null : pct(v.bar.plan);
   const fact = (f) => h('div', { class: 'fact' },
-    h('dt', { class: 'muted small' }, f.help ? term(f.label, f.help) : f.label),
+    h('dt', { class: 'muted small' }, f.help ? term(f.label, f.help, `fact:${f.help}`) : f.label),
     h('dd', { class: 'stat' }, f.over ? h('span', { class: 'over-word' }, f.value) : f.value));
   return h('section', { class: 'card pad hero' },
     h('p', { class: 'verdict' }, ...words(v.verdict)),
@@ -28,7 +28,8 @@ export function summary(v) {
       // решение 49: доля нормы — у «Потрачено»; норма — только в «из нормы N»
       h('span', { class: 'hero-label muted small' }, v.scale && v.scale.pct ? `${v.big.label} · ${v.scale.pct}` : v.big.label),
       h('div', { class: 'big' }, h('span', { class: 'big-num' }, v.big.value),
-        h('span', { class: 'muted' }, ...(v.big.norm ? ['из ', term('нормы', 'norm'), ` ${v.big.norm} RSD`] : ['RSD'])))),
+        // «из нормы 257 975 RSD» — переносом по словам, число и RSD — вместе (окно 195 px: было за краем)
+        h('span', { class: 'muted big-of' }, ...(v.big.norm ? ['из ', term('нормы', 'norm'), ` ${v.big.norm}\u00a0RSD`] : ['RSD'])))),
     // полоса месяца: до нормы — цвет зоны (это статус месяца, не перерасход), за нормой — штриховка
     v.bar ? h('div', { class: 'hero-bar', role: 'img', 'aria-label': v.scale.aria }, meter({ ...v.bar, used: v.bar.color, thin: false }))
       : null,

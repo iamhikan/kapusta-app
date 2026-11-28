@@ -169,13 +169,13 @@ const BAR = { good: 'var(--bar-green)', fast: 'var(--bar-yellow)', warn: 'var(--
 // редизайн U1 (ревью p48a: «вывода словами нет»): первая строка сводки — одна фраза. Слово зоны сервера — термином
 // справки и цветом статуса; дальше — что из этого следует: сколько можно в день или на сколько сверх нормы
 function verdictOf(h, zone) {
-  const head = { text: upper(zone.word), help: 'zone', tone: zone.tone };
-  if (h.norm == null) return [head, '.'];
-  if (h.left < 0) return [head, ': норма исчерпана, ', over(overBy(-h.left)), '.'];
+  const head = (tail) => ({ text: upper(zone.word), help: 'zone', tone: zone.tone, tail });
+  if (h.norm == null) return [head('.')];
+  if (h.left < 0) return [head(':'), ' норма исчерпана, ', over(overBy(-h.left)), '.'];
   if (!h.closed && h.per_day != null) {
-    return [head, `: можно ~${fmt(h.per_day)} `, { text: 'в день', help: 'per-day' }, ' до конца месяца.'];
+    return [head(':'), ` можно ~${fmt(h.per_day)} `, { text: 'в день', help: 'per-day' }, ' до конца месяца.'];
   }
-  return [head, `: осталось из нормы ${fmt(h.left)}.`];
+  return [head(':'), ` осталось из нормы ${fmt(h.left)}.`];
 }
 
 // редизайн U1: под полосой — не больше двух фактов с подписями; что сказал вывод, второй раз не пишем. Первый —

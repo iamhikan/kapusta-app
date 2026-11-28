@@ -89,7 +89,7 @@ export function budgetView(b, health = null) {
   const env = new Map(((health && health.envelopes) || []).map((e) => [e.key, e]));
   return {
     title: `Бюджет · ${monthTitle(b.month)}`,
-    sub: b.income ? 'куда идёт доход' : 'обязательные траты и лимиты месяца',
+    sub: b.income ? 'доход, норма, обязательные траты и лимиты' : 'норма, обязательные траты и лимиты',   // как строка «Весь бюджет»
     income,
     alloc,
     groups: b.groups.map((g) => {

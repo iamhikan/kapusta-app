@@ -7,7 +7,7 @@ import { summary } from '../js/summary.js';
 
 const sp = (s) => s.replace(/(\d) (\d{3})/g, '$1\u00a0$2');
 // фраза из частей (вывод, итог лимитов) — как её видят глаза
-const say = (parts) => parts.map((p) => (typeof p === 'string' ? p : p.text)).join('').replace(/\s+/g, ' ');
+const say = (parts) => parts.map((p) => (typeof p === 'string' ? p : p.text + (p.tail || ''))).join('').replace(/\s+/g, ' ');
 
 // лимит в форме ответа fin (решение 82): key — имя budget.yaml, label — подпись, state — точка градусника
 const L = (key, spent, limit, state, extra = {}) =>
