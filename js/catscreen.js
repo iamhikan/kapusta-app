@@ -1,7 +1,8 @@
 // Экран «Категории» (DOM): период, итог и полоса долей (5 + «ещё N»), список, «В лимитах / Все траты», столбцы по месяцам;
 // тап — подкатегории, затем операции категории за период. Данные — только из /api/categories и /api/series, в памяти.
 import { h, icon, tap, ICONS } from './dom.js';
-import { barsView, BARS, catsView } from './cats.js';
+import { barsView, BARS, cap, catsView } from './cats.js';
+import { plural } from './ops.js';
 import { limitBar } from './limitrow.js';
 import { barsRange, canNext, KINDS, periodEnd, periodInText, periodOf, periodSub, periodTitle, shiftPeriod } from './period.js';
 import { DIALOG, failBody, newOps } from './screens.js';
@@ -73,6 +74,8 @@ function scopeSwitch(entry, nav) {
     opt('scale', 'В лимитах'), opt('all', 'Все траты'));   // решение 51: было «Шкала градусника»
 }
 
+const SHOWN = 8;
+const FEW = 10;
 const pct = (x) => `${(x * 100).toFixed(1)}%`;
 
 // итог периода, сравнение и полоса долей с подписями (правка 2, ui-ux-pro-max: кольцо из 8 долей без подписей —
@@ -88,17 +91,17 @@ export function stripChart(v) {
       ...v.strip.map((s) => h('span', { class: 'strip-part', style: { width: pct(s.share), background: s.color } }))),
     h('div', { class: 'legend strip-legend small', 'aria-hidden': 'true' },
       ...v.strip.map((s) => h('span', { class: 'legend-item' }, h('span', { class: 'dot', style: { background: s.color } }),
-        `${s.name}${s.more ? ' · ' : ' '}`, h('b', {}, s.pct)))));
+        `${s.more ? s.name : cap(s.name)}${s.more ? ' · ' : ' '}`, h('b', {}, s.pct)))));
 }
 
 // строка категории: имя, сумма, доля, «к …»; свой лимит — полоской «Здоровья» и «из N» (правка 2), лимит группы —
 // подписью «в лимите «…»». Этап V: «в лимите» — термином справки только в первой такой строке (help: false — дальше)
 export function catRow(v, r, onClick, { help = true } = {}) {
-  return h('button', { type: 'button', class: v.rowClass, 'aria-label': [`${r.name}${r.limit ? `, ${r.limit}` : ''}${r.limitOver ? `, ${r.limitOver}` : ''}: `
+  return h('button', { type: 'button', class: v.rowClass, 'aria-label': [`${cap(r.name)}${r.limit ? `, ${r.limit}` : ''}${r.limitOver ? `, ${r.limitOver}` : ''}: `
     + `${r.sum} RSD`, `доля ${r.share}`, r.delta ? `${v.cmpHead} ${r.deltaSay}` : ''].filter(Boolean).join(', '),
     'data-focus': `cat:${r.key}`, on: { click: () => onClick(r) } },
   h('span', { class: 'cat-name' }, h('span', { class: 'dot', style: { background: r.color } }),
-    h('span', { class: 'grow' }, h('span', { class: 'ellipsis' }, r.name))),
+    h('span', { class: 'grow' }, h('span', { class: 'ellipsis' }, cap(r.name)))),
   h('span', { class: 'num' }, r.sum), h('span', { class: 'num muted small cat-share' }, r.share),
   v.cmpHead ? h('span', { class: `num small cat-delta ${r.deltaTone}` }, /^[↑↓] /.test(r.delta) ? [h('span', { 'aria-hidden': 'true' }, r.delta.slice(0, 2)), r.delta.slice(2)] : r.delta) : null,
   r.bar ? h('span', { class: 'cat-bar' }, limitBar(r.bar), h('span', { class: `small ${r.of.startsWith('сверх') ? 'over-word' : 'muted'}` }, r.of)) : null,
@@ -112,16 +115,23 @@ function list(entry, nav, v) {
     tap();
     if (entry.cat) {
       // подкатегория -> операции за период (решение 23: сумма строк = строка подкатегории)
-      return nav.push(newOps(entry.period.from.slice(0, 7), { title: upper(r.name), period: entry.period,
+      return nav.push(newOps(entry.period.from.slice(0, 7), { title: cap(r.name), period: entry.period,
         params: { cat: r.key, exact: r.exact, scale: entry.scope === 'scale' } }));
     }
     nav.push(newCats({ ...entry.period }, r.key, r.name, entry.scope));
   };
+  // R2: крупные восемь и «Ещё N»; несколько лишних (до десяти всего) прятать незачем. Доля — под именем, не колонкой
+  const hide = v.rows.length > FEW && !entry.showAll;
+  const shown = hide ? v.rows.slice(0, SHOWN) : v.rows;
+  const word = entry.cat ? ['подкатегория', 'подкатегории', 'подкатегорий'] : ['категория', 'категории', 'категорий'];
+  const toggle = v.rows.length > FEW ? h('button', { type: 'button', class: 'more', 'aria-expanded': String(!hide), 'data-focus': 'cats-more',
+    on: { click: () => { tap(); entry.showAll = !entry.showAll; nav.focus('cats-more'); nav.render(); } } },
+  hide ? `Ещё ${plural(v.rows.length - SHOWN, word)}` : 'Свернуть', icon(hide ? ICONS.down : ICONS.up, 16)) : null;
   return h('section', { class: 'card list cats' },
     h('div', { class: `${v.rowClass} cat-head muted small` }, h('span', {}, entry.cat ? 'подкатегория' : 'категория'),
       // этап V: шапка колонки — подпись, не ссылка (справка «compare» — у вывода над полосой)
-      h('span', {}, 'сумма'), h('span', { class: 'cat-share' }, 'доля'), v.cmpHead ? h('span', { class: 'cat-delta' }, v.cmpHead) : null),
-    ...v.rows.map((r, i) => catRow(v, r, open, { help: i === v.rows.findIndex((x) => !x.bar && x.limit) })));
+      h('span', {}, 'сумма'), v.cmpHead ? h('span', { class: 'cat-delta' }, v.cmpHead) : null),
+    ...shown.map((r, i) => catRow(v, r, open, { help: i === shown.findIndex((x) => !x.bar && x.limit) })), toggle);
 }
 
 function bars(entry, today) {
@@ -135,12 +145,8 @@ export function barsChart(v) {
   return h('section', { class: 'card pad stack' },
     h('div', { class: 'stack-s' }, h('span', { class: 'title' }, 'По месяцам'), h('span', { class: 'muted small' }, v.note)),
     h('svg:svg', { viewBox: `0 0 ${BARS.width} ${BARS.height}`, width: '100%', role: 'img', 'aria-label': v.aria, class: 'chart bars' },
-      h('svg:defs', {}, h('svg:pattern', { id: 'bars-partial', width: 6, height: 6, patternUnits: 'userSpaceOnUse',
-        patternTransform: 'rotate(45)' }, h('svg:rect', { width: 6, height: 6, class: 'hatch-bg' }),
-      h('svg:rect', { width: 3, height: 6, class: 'hatch-fg' }))),
       ...v.bars.map((b) => [
-        h('svg:rect', { x: b.x, y: b.y, width: b.w, height: Math.max(0, b.h), rx: 4, class: `bar-col${b.partial ? ' partial' : ''}`,
-          fill: b.partial ? 'url(#bars-partial)' : null }),
+        h('svg:rect', { x: b.x, y: b.y, width: b.w, height: Math.max(0, b.h), rx: 4, class: `bar-col${b.partial ? ' partial' : ''}` }),
         b.normY == null ? null : h('svg:line', { x1: b.x - 3, x2: b.x + b.w + 3, y1: b.normY, y2: b.normY, class: 'norm-mark' }),
         h('svg:text', { x: b.cx, y: b.y - 5, 'text-anchor': 'middle', class: 'bar-value' }, b.v),
         h('svg:text', { x: b.cx, y: BARS.bottom + 18, 'text-anchor': 'middle', class: 'tick' }, b.m),

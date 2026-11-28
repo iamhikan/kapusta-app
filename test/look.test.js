@@ -41,7 +41,7 @@ const STRIP = { total: '10 000', aria: 'Траты: продукты 3 000, пр
 test('правка 2: полоса долей — доли по ширине и цвету, подписи «имя процент» под ней; диктору — одна фраза', () => {
   const el = stripChart(STRIP);
   assert.deepEqual(all(el, 'strip-part').map((s) => [s.style.width, s.style.background]), [['30.0%', '#2481cc'], ['70.0%', '#a1a1a6']]);
-  assert.deepEqual(all(el, 'legend-item').map(seen), ['продукты 30 %', 'ещё 4 категории · 70 %']);
+  assert.deepEqual(all(el, 'legend-item').map(seen), ['Продукты 30 %', 'ещё 4 категории · 70 %']);
   assert.equal(one(el, 'strip').getAttribute('aria-label'), STRIP.aria);
   assert.equal(all(el, '<svg').length, 0);                              // кольца нет
 });
@@ -53,7 +53,7 @@ test('правка 2: строка категории со своим лимит
   assert.equal(one(own, 'limit-mark').style.left, '33.3%');
   assert.ok(seen(own).includes('из 2 000'));
   assert.ok(!seen(own).includes('лимит 2 000'));
-  assert.match(own.getAttribute('aria-label'), /транспорт, лимит 2 000: 6 000 RSD/);
+  assert.match(own.getAttribute('aria-label'), /Транспорт, лимит 2 000: 6 000 RSD/);
   assert.match(own.getAttribute('aria-label'), /к 1–11\.10 больше на 1/, 'диктор слышит слова, не стрелку');
   const group = catRow({ rowClass: 'cat-row', cmpHead: '' }, { key: 'r', name: 'рестораны', sum: '1 500', share: '15 %',
     delta: '', color: '#e05a8a', limit: 'в лимите «еда вне дома»', of: '', bar: null }, () => {});
@@ -118,15 +118,15 @@ test('правка 5: карточка «Деньги на …» — снача�
   assert.equal(one(el, 'fill').style.width, '25.0%');
 });
 
-test('правка 6: «По месяцам» — текущий месяц штриховкой и «по 13.11», у черты — «норма 210», сноски «светлее» нет', () => {
+test('правка 6: «По месяцам» — текущий месяц контуром и «по 13.11», у черты — «норма 210», сноски «светлее» нет', () => {
   const v = barsView({ scope: 'scale', points: [{ from: '2026-10-01', to: '2026-10-31', rsd: 250000, partial: false, norm: 200000 },
     { from: '2026-11-01', to: '2026-11-30', rsd: 40000, partial: true, norm: 210000 }] }, '2026-11-13');
   const el = barsChart(v);
   const svg = one(el, '<svg');
   assert.ok(svg.getAttribute('class').includes('bars'));
   const now = all(svg, 'bar-col').find((r) => r.getAttribute('class').includes('partial'));
-  assert.equal(now.getAttribute('fill'), 'url(#bars-partial)');
-  assert.equal(all(svg, '<pattern').length, 1);
+  assert.equal(now.getAttribute('fill'), null, 'R2: штриховка значит «сверх» — месяц, что идёт, контуром (style.css)');
+  assert.equal(all(svg, '<pattern').length, 0);
   const words = all(svg, '<text').map(seen);
   assert.ok(words.includes('по 13.11') && words.includes('норма') && words.includes('210'), words.join('|'));
   assert.ok(!seen(el).includes('светлее'));
@@ -161,7 +161,7 @@ test('находка 1: доля и «к …» — свои ячейки стр�
       total: 10000, prev: { from: '2026-10-01', to: '2026-10-26', total: 9000 },
       cats: [{ key: 'Expenses:Family:Rent', name: 'жильё', rsd: 10000, share: 1, limit: null, prev: 9000 }] } };
   const head = one(catsScreen(entry, { today: () => '2026-11-26', focus() {}, render() {}, push() {} }), 'cat-head');
-  assert.equal(seen(one(head, 'cat-share')), 'доля');
+  assert.equal(one(head, 'cat-share'), null, 'R2: доля — под именем в строке, колонки «доля» нет');
   assert.equal(seen(one(head, 'cat-delta')), 'к 1–26.10');
 });
 
@@ -182,8 +182,8 @@ test('этап V: шапка колонки «к 1–28.10» — подпись,
   const head = one(screen, 'cat-head');
   assert.equal(one(head, 'term'), null);
   assert.equal(seen(one(head, 'cat-delta')), 'к 1–26.10');
-  const chart = barsChart({ bars: [], norm: null, note: 'все траты, тыс. RSD', aria: '', legend: 'Штриховка — месяц ещё идёт, данные по 26.11.' });
-  assert.equal(seen(one(chart, 'chart-legend')), 'Штриховка — месяц ещё идёт, данные по 26.11.');
+  const chart = barsChart({ bars: [], norm: null, note: 'все траты, тыс. RSD', aria: '', legend: 'Контур — месяц ещё идёт, данные по 26.11.' });
+  assert.equal(seen(one(chart, 'chart-legend')), 'Контур — месяц ещё идёт, данные по 26.11.');
 });
 
 // ——— этап V: одна полоса и одна справка на экране «Категорий» ———

@@ -435,14 +435,11 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .chart .forecast { stroke: var(--fg); stroke-width: 2; stroke-dasharray: 4 4; opacity: 0.6; }
 .chart .dot { fill: var(--fg); stroke: var(--card); stroke-width: 2.5; }
 .chart .bar-col { fill: var(--bar-used); }
-.chart .bar-col.partial { fill: color-mix(in srgb, var(--fg) 25%, transparent); }
+.chart .bar-col.partial { fill: color-mix(in srgb, var(--fg) 12%, transparent); stroke: var(--bar-used); stroke-width: 1.5; }   /* R2: контур — «месяц ещё идёт»; штриховка значит только «сверх» */
 .chart .norm-mark { stroke: var(--fg); stroke-width: 2; stroke-dasharray: 3 2; opacity: 0.7; }
 .chart .bar-value { font-size: 10px; fill: var(--fg); }
 .chart.bars .tick, .chart.bars .bar-value { font-size: 12px; }
 .chart.bars .norm-label { font-size: 12px; font-weight: 600; fill: var(--fg); }
-.chart.bars .hatch-bg { fill: color-mix(in srgb, var(--fg) 10%, var(--card)); }
-.chart.bars .hatch-fg { fill: var(--bar-used); }
-.chart.bars .bar-col.partial { fill: url(#bars-partial); }
 .chart .price-line { fill: none; stroke: var(--fg); stroke-width: 2.5; stroke-linejoin: round; }
 .chart .price-dot { fill: var(--fg); stroke: var(--card); stroke-width: 2; }
 .curve-body { padding: 0 var(--row-x) var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
@@ -577,9 +574,12 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .strip-legend { gap: 6px var(--space-3); }
 .strip-legend .legend-item { gap: 6px; white-space: nowrap; }
 .strip-legend b { font-weight: 600; }
-.cat-row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto 44px 76px; align-items: center;
+.cat-row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto 76px; align-items: center;
   gap: var(--space-2); padding: var(--row-y) var(--row-x); min-height: var(--row-min); text-align: left; }
-.cat-row.no-cmp { grid-template-columns: minmax(0, 1fr) auto 44px; }   /* без сравнения — три колонки */
+.cat-row.no-cmp { grid-template-columns: minmax(0, 1fr) auto; }   /* без сравнения — две колонки */
+/* R2: доля — под именем, колонки «доля» нет */
+.cat-row > .cat-share { grid-row: 2; grid-column: 1; padding-left: 18px; text-align: left; margin-top: -2px; }
+.card.list > .more { border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-l) var(--radius-l); }
 .cat-row.cat-head { min-height: 32px; padding-top: 6px; padding-bottom: 6px; }
 .cat-row > :not(:first-child) { text-align: right; }
 .cat-name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }

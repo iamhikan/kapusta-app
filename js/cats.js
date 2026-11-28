@@ -15,6 +15,8 @@ const SHADES = [100, 80, 66, 54, 44, 36, 28, 20];
 const STRIP = 5;                    // полоса долей: 5 самых больших и «ещё N» (правка 2; было кольцо: 7 и «прочее»)
 
 const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+// R2: одно правило — имя категории как отдельная подпись (строка списка, заголовок экрана, лист) с заглавной; в середине фразы — строчной
+export const cap = upper;
 // сравнение с прошлым периодом (общая грамматика U3): «больше на N» / «меньше на N», нейтральным цветом, без «+»;
 // глазам — стрелка, диктору — слова
 const diff = (n) => {
@@ -143,7 +145,7 @@ export function barsView(s, today = '') {
     bars,
     norm: last ? { x: plot + 4, y: y(last.norm), value: String(Math.round(last.norm / 1000)) } : null,
     note: `${s.scope === 'scale' ? 'в лимитах' : 'все траты'}, тыс. RSD`,
-    legend: pts.some((p) => p.partial) ? `Штриховка — месяц ещё идёт${upto ? `, данные ${upto}` : ''}.` : '',
+    legend: pts.some((p) => p.partial) ? `Контур — месяц ещё идёт${upto ? `, данные ${upto}` : ''}.` : '',
     aria: `Траты по месяцам, тысяч RSD: ${pts.map((p, i) => `${NAMES[Number(p.from.slice(5, 7)) - 1]} ${bars[i].v}`
       + (p.partial ? ' на сегодня' : '')).join(', ')}${last ? `; норма ${Math.round(last.norm / 1000)}` : ''}`,
   };

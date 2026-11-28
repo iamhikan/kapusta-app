@@ -278,6 +278,6 @@ test('R-31 п. 3: на «Категориях» имена 11 категорий
 test('U3: «По месяцам» — легенда словами: штриховка — месяц ещё идёт, до какого числа', () => {
   const pts = [{ from: '2026-10-01', to: '2026-10-31', rsd: 100000, norm: 200000 },
     { from: '2026-11-01', to: '2026-11-30', rsd: 50000, norm: 200000, partial: true }];
-  assert.equal(barsView({ scope: 'all', points: pts }, '2026-11-28').legend, 'Штриховка — месяц ещё идёт, данные по 28.11.');
+  assert.equal(barsView({ scope: 'all', points: pts }, '2026-11-28').legend, 'Контур — месяц ещё идёт, данные по 28.11.');
   assert.equal(barsView({ scope: 'all', points: [pts[0]] }, '2026-11-28').legend, '');
 });

@@ -298,9 +298,9 @@ test('крупная сумма в шапке карточки не рвётся
 
 test('строка «Категорий» без сравнения — три колонки (решение 76): пустая колонка «к …» не занимает 76 px', () => {
   const tracks = (cls) => styleOf(cls)['grid-template-columns'].split(/\s+(?![^(]*\))/);
-  assert.equal(tracks('cat-row').length, 4);
-  assert.equal(tracks('cat-row no-cmp').length, 3);
-  assert.deepEqual(tracks('cat-row no-cmp'), tracks('cat-row').slice(0, 3), 'имя, сумма и доля — как со сравнением');
+  assert.equal(tracks('cat-row').length, 3, 'R2: имя, сумма, «к …»; доля — под именем');
+  assert.equal(tracks('cat-row no-cmp').length, 2);
+  assert.deepEqual(tracks('cat-row no-cmp'), tracks('cat-row').slice(0, 2), 'имя и сумма — как со сравнением');
 });
 
 test('правка 2: итог «Категорий» со сравнением — по краям; полоса долей есть', () => {
@@ -354,8 +354,9 @@ test('правка 7: нажатие видно — подложка у стро
   assert.match(app, /addEventListener\('touchstart'/);
 });
 
-test('стенд p34a: штриховка текущего месяца не перекрыта заливкой; кошелёк — строкой; «есть / нужно» — на одной высоте', () => {
-  assert.equal(decls('.chart.bars .bar-col.partial').fill, 'url(#bars-partial)');
+test('стенд p34a, R2: текущий месяц на столбцах — контуром, не штриховкой; кошелёк — строкой; «есть / нужно» — на одной высоте', () => {
+  assert.equal(decls('.chart .bar-col.partial').stroke, 'var(--bar-used)');
+  assert.doesNotMatch(css, /bars-partial|hatch-bg/);
   assert.equal(decls('.line.kv > .grow.kv-val')['flex-direction'], 'row');
   assert.equal(decls('.plan-cols > div')['justify-content'], 'space-between', 'подпись сверху, число снизу');
 });
@@ -488,10 +489,11 @@ test('находка 1: «Категории» уже 390 px — доля и «�
       assert.equal(decls(cell, w)['text-align'], 'left', `${w} px: ${cell} — от края имени`);
     }
   }
-  // 390 px и шире — как было: четыре колонки в одну строку, имени хватает на «образование» (93 px) с точкой
+  // 390 px и шире: три колонки (имя, сумма, «к …»), доля — второй строкой под именем (R2); имени хватает на «образование»
   assert.deepEqual(tracksOf('cat-row', 390), tracksOf('cat-row'));
   assert.ok(nameWidth(390) - 20 >= 93, `390 px: имя ${nameWidth(390)} px`);
-  assert.equal(decls('.cat-row > .cat-share', 390)['grid-row'], undefined);
+  assert.equal(decls('.cat-row > .cat-share', 390)['grid-row'], '2');
+  assert.equal(decls('.cat-row > .cat-delta', 390)['grid-row'], undefined, '«к …» — в первой строке справа');
 });
 
 test('находка 11: «· откуда» не сжимается до «·» — не входит рядом с категорией и значком, уходит строкой ниже, без точки', () => {
