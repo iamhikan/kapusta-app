@@ -1,0 +1,137 @@
+// Справка (U2): лист с ответами по экранам, термины-кнопки [data-help], «?» в шапках, подсказка о значках вместо
+// постоянной карточки. Поддельный DOM — fakedom.js.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { all, one, seen } from './fakedom.js';
+import { TOPIC_IDS, bind, helpButton, helpSheet, restore, term, topicsFor } from '../js/help.js';
+import { opsScreen } from '../js/screens.js';
+
+const press = (el) => el.handlers.click({ target: el, currentTarget: el });
+const text = (el) => seen(el).replace(/\s+/g, ' ');
+
+test('у всех зафиксированных тем есть вопрос и ответ из 1–3 предложений', () => {
+  const all_ = topicsFor({ family: false });
+  for (const id of TOPIC_IDS) {
+    const t = all_.find((x) => x.id === id);
+    assert.ok(t, id);
+    assert.ok(t.q.endsWith('?'), id);
+    assert.ok(t.a.split(/[.!?](?:\s|$)/).filter(Boolean).length <= 3, `${id}: ${t.a}`);
+  }
+});
+
+test('Ангелине тема «income» и слова про ПР, налоги и доход не показываются', () => {
+  const fam = topicsFor({ family: true });
+  assert.ok(!fam.some((t) => t.id === 'income'));
+  assert.ok(topicsFor({ family: false }).some((t) => t.id === 'income'));
+  for (const t of fam) assert.doesNotMatch(`${t.q} ${t.a}`, /ПР\b|налог|доход/i, t.id);
+});
+
+test('лист: диалог, заголовок группы на каждую группу, поле поиска, закрытие', () => {
+  let closed = 0;
+  const sheet = helpSheet({ family: false, topic: 'norm', q: '', close: () => { closed += 1; }, query() {} });
+  const dialog = one(sheet, 'sheet');
+  assert.equal(dialog.attrs.role, 'dialog');
+  assert.equal(dialog.attrs['aria-modal'], 'true');
+  assert.ok(dialog.attrs['aria-label']);
+  assert.ok(all(sheet, '<h3').length >= 3, 'группы по экранам');
+  assert.ok(all(sheet, '<input')[0].attrs['aria-label']);
+  press(all(sheet, 'help-close')[0]);
+  assert.equal(closed, 1);
+  sheet.handlers.click({ target: sheet, currentTarget: sheet });
+  assert.equal(closed, 2, 'нажатие мимо закрывает');
+});
+
+test('поиск: подстрока по вопросу и ответу, пустой результат — сообщение', () => {
+  const sheet = helpSheet({ family: false, topic: null, q: '', close() {}, query() {} });
+  const input = all(sheet, '<input')[0];
+  const shown = () => all(sheet, 'help-item').filter((i) => !i.hidden).length;
+  const total = shown();
+  assert.ok(total >= TOPIC_IDS.length - 1);
+  input.value = 'резерв';
+  input.handlers.input({ target: input });
+  assert.ok(shown() > 0 && shown() < total);
+  assert.equal(one(sheet, 'help-empty').hidden, true);
+  input.value = 'квазар';
+  input.handlers.input({ target: input });
+  assert.equal(shown(), 0);
+  assert.equal(one(sheet, 'help-empty').hidden, false);
+  assert.match(one(sheet, 'help-empty').textContent, /Ничего не нашли по «квазар»/);
+});
+
+test('лист с готовым запросом сразу отфильтрован', () => {
+  const sheet = helpSheet({ family: false, topic: null, q: 'квазар', close() {}, query() {} });
+  assert.equal(all(sheet, 'help-item').filter((i) => !i.hidden).length, 0);
+});
+
+test('term — кнопка-слово с data-help; «?» — кнопка «Справка» с data-help экрана', () => {
+  const t = term('norm', 'норма');
+  assert.deepEqual([t.tag, t.attrs.type, t.attrs.class, t.attrs['data-help']], ['button', 'button', 'term', 'norm']);
+  const b = helpButton('health');
+  assert.equal(b.attrs['aria-label'], 'Справка');
+  assert.equal(b.attrs['data-help'], 'screen:health');
+});
+
+test('делегат: клик и Enter/Space по [data-help] открывают лист на теме; прочее — нет', () => {
+  const calls = [];
+  const doc = { on: {}, addEventListener(ev, fn) { this.on[ev] = fn; } };
+  bind(doc, (topic, trigger) => calls.push([topic, trigger.topic]));
+  const el = { getAttribute: (k) => ({ 'data-help': 'over' })[k] ?? null, closest: () => el, tagName: 'SPAN' };
+  const other = { closest: () => null, getAttribute: () => null };
+  doc.on.click({ target: el, preventDefault() {} });
+  doc.on.click({ target: other });
+  assert.deepEqual(calls, [['over', 'over']]);
+  let prevented = 0;
+  doc.on.keydown({ key: 'Enter', target: el, preventDefault() { prevented += 1; } });
+  doc.on.keydown({ key: ' ', target: el, preventDefault() { prevented += 1; } });
+  doc.on.keydown({ key: 'a', target: el, preventDefault() {} });
+  assert.equal(calls.length, 3);
+  assert.equal(prevented, 2);
+  // у настоящей кнопки Enter и Space дают click сами — делегат их не дублирует
+  const btn = { ...el, tagName: 'BUTTON' };
+  btn.closest = () => btn;
+  doc.on.keydown({ key: 'Enter', target: btn, preventDefault() {} });
+  assert.equal(calls.length, 3);
+});
+
+test('закрытие возвращает фокус на кнопку, что открыла лист', () => {
+  const focused = [];
+  const mk = (n) => ({ focus: (o) => focused.push([n, o]) });
+  const [a, b] = [mk('a'), mk('b')];
+  const root = { querySelectorAll: (sel) => (sel === '[data-help="norm"]' ? [a, b] : []) };
+  restore(root, { topic: 'norm', index: 1 });
+  assert.deepEqual(focused, [['b', { preventScroll: true }]]);
+});
+
+// подсказка о значках вместо карточки с пояснением (U2)
+const PAGE = { from: '2026-11-01', to: '2026-11-26', count: 1, total: 100, next: null, apart: ['🔁 — регулярная трата: у неё своя норма'],
+  days: [{ date: '2026-11-13', sum: 100, ops: [{ ref: 'a:1', date: '2026-11-13', where: 'Anthropic', what: '', kind: 'spend', cats: ['банк'],
+    src: 'нал', amount: { number: 100, currency: 'RSD' }, rsd: 100, receipt: false, flag: false, by: 'Алексей', regular: 'подписки' }] }] };
+const nav = (hidden = false) => ({ today: () => '2026-11-26', accounts: () => [], balanceOf: () => null, queued: () => [], render() {},
+  savePeriod() {}, limitOf: () => null, noteOf: () => '', hasSnap: false, marksHidden: () => hidden, hideMarks() {}, focus() {}, push() {} });
+const entry = () => ({ kind: 'ops', month: '2026-11', ctx: null, pages: [PAGE],
+  f: { q: '', transfers: false, account: '', who: '', source: '', flag: false }, expanded: new Set() });
+
+test('Операции: постоянной карточки меток нет; одна строка-термин «Значки 🔁 📌 — что значат?» с data-help=marks', () => {
+  const screen = opsScreen(entry(), nav());
+  assert.equal(one(screen, 'marks-note'), null);
+  const hint = all(screen, 'term').filter((t) => t.attrs['data-help'] === 'marks');
+  assert.equal(hint.length, 1);
+  assert.match(text(hint[0]), /Значки 🔁 📌 — что значат\?/);
+});
+
+test('подсказка пропадает после того, как справку открывали; «?» в шапке Операций остаётся', () => {
+  const screen = opsScreen(entry(), nav(true));
+  assert.equal(all(screen, 'term').length, 0);
+  const help = all(screen, '<button').filter((b) => b.attrs['aria-label'] === 'Справка');
+  assert.equal(help.length, 1);
+  assert.equal(help[0].attrs['data-help'], 'screen:ops');
+});
+
+test('«Назад» и Escape закрывают лист справки первым, на любом экране', async () => {
+  const { backStep, escapes, showBack } = await import('../js/back.js');
+  for (const stack of [[{ kind: 'ops', help: {} }], [{ kind: 'ops' }, { kind: 'card', help: {} }], [{ kind: 'ops', sheet: true, help: {} }]]) {
+    assert.equal(showBack(stack), true);
+    assert.equal(backStep(stack), 'help');
+    assert.equal(escapes(stack), true);
+  }
+});

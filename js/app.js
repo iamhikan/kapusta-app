@@ -15,6 +15,7 @@ import { isMore, loadMore, moreScreen } from './more.js';
 import { body as jobBody, flush, path as jobPath, queue } from './recat.js';
 import { backStep, escapes, returnTo, showBack } from './back.js';
 import { painter } from './a11y.js';
+import { bind, helpSheet, restore, reveal } from './help.js';
 import { startAt } from './start.js';
 import { fit, probe, reporter } from './theme.js';
 
@@ -72,7 +73,7 @@ function theme() {
 }
 
 function show(...nodes) {
-  paint.show(...nodes);
+  paint.show(...nodes.filter(Boolean));
 }
 
 const nav = {
@@ -163,6 +164,7 @@ function back() {
   const step = backStep(stack);
   const top = stack[stack.length - 1];
   paint.focus(returnTo(stack));
+  if (step === 'help') { const from = top.help.from; top.help = null; render(); restore(root, from); return; }
   if (step === 'sheet') { top.sheet = false; top.draft = null; return render(); }
   if (step === 'group') { top.picker.group = null; return render(); }
   if (step === 'picker') { top.picker = null; return render(); }
@@ -365,18 +367,32 @@ function render() {
   draw();
 }
 
+function helpNode(top) {
+  return top.help ? helpSheet({ family: nav.family(), topic: top.help.topic, q: top.help.q, close: () => back(),
+    query: (q) => { top.help.q = q; } }) : null;
+}
+
+function openHelp(topic, from) {
+  const top = stack[stack.length - 1];
+  if (top.help) return;
+  top.help = { topic, q: '', from };
+  nav.hideMarks();   // подсказка «Значки — что значат?» над Операциями нужна, пока справку не открывали
+  render();
+  reveal(root, topic);
+}
+
 function draw() {
   const top = stack[stack.length - 1];
   backButton();
   if (top.kind === 'health') {
-    if (cache.has(month)) return show(healthScreen(cache.get(month)), tabs());
-    if (snap && snap.month === month) return show(healthScreen(snap, true), tabs());
+    if (cache.has(month)) return show(healthScreen(cache.get(month)), tabs(), helpNode(top));
+    if (snap && snap.month === month) return show(healthScreen(snap, true), tabs(), helpNode(top));
     return skeleton();
   }
-  if (top.kind === 'ops') return show(opsScreen(top, nav), tabs());
-  if (top.kind === 'cats') return show(catsScreen(top, nav), tabs());
-  if (isMore(top.kind)) return show(moreScreen(top, nav), tabs());
-  return show(cardScreen(top, nav));
+  if (top.kind === 'ops') return show(opsScreen(top, nav), tabs(), helpNode(top));
+  if (top.kind === 'cats') return show(catsScreen(top, nav), tabs(), helpNode(top));
+  if (isMore(top.kind)) return show(moreScreen(top, nav), tabs(), helpNode(top));
+  return show(cardScreen(top, nav), helpNode(top));
 }
 
 async function load(next) {
@@ -461,6 +477,7 @@ if (!tg || !tg.initData) {
   theme();
   tg.onEvent('themeChanged', theme);
   try { tg.BackButton.onClick(back); } catch { /* старый клиент */ }
+  bind(document, openHelp);
   document.addEventListener('keydown', (e) => {
     // Escape закрывает лист, как «Назад» (фаза 15); в поле поиска с текстом Escape сначала очищает поле
     if (e.key !== 'Escape' || !escapes(stack)) return;
