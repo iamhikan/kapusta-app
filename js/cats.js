@@ -100,7 +100,8 @@ export function catsView(input) {
     total: fmt(body.total), rows, strip,
     aria: `Траты: ${[...parts.map((c) => `${c.name} ${fmt(c.rsd)}`), rest > 0 ? `прочее ${fmt(rest)}` : null].filter(Boolean).join(', ')}`,
     cmp: prev ? cmpOf(body.total - prev.total, prevText(prev, body.from), prev.total) : null,
-    cmpHead: prev ? cmpHead(prev, body.from) : '',
+    cmpHead: prev ? 'к прошлому' : '',   // P7: шапка — в одну строку; период — в подписи экрана, полностью — cmpFull (имя строки)
+    cmpFull: prev ? cmpHead(prev, body.from) : '',
     rowClass: prev ? 'cat-row' : 'cat-row no-cmp',     // без сравнения (до начала учёта) — без колонки «к …»
     empty: !body.cats.length,
   };

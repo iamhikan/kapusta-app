@@ -47,7 +47,7 @@ test('правка 2: полоса долей — доли по ширине и 
 });
 
 test('правка 2: строка категории со своим лимитом — полоска лимита и «из N»; с лимитом группы — подпись', () => {
-  const own = catRow({ rowClass: 'cat-row', cmpHead: 'к 1–11 октября' }, { key: 'k', name: 'транспорт', sum: '6 000', share: '60 %',
+  const own = catRow({ rowClass: 'cat-row', cmpHead: 'к прошлому', cmpFull: 'к 1–11 октября' }, { key: 'k', name: 'транспорт', sum: '6 000', share: '60 %',
     delta: '↑ 1', deltaTone: '', deltaSay: 'больше на 1', color: '#827717', limit: 'лимит 2 000', of: 'из 2 000',
     bar: { fill: 1 / 3, limitAt: 1 / 3, color: '#827717' } }, () => {});
   assert.equal(one(own, 'limit-mark').style.left, '33.3%');
@@ -249,13 +249,13 @@ test('P6: окно уже 320 px — подстрока категории в о
   assert.match(css, /max-width: 319px\) \{[^@]*\.cat-row > \.cat-sub\.shared \{ grid-template-columns: minmax\(0, 1fr\); \}/);
 });
 
-test('P6: в шапке «к 1–29 октября» число с тире не рвётся при переносе (nowrap), текст прежний', () => {
+test('P7: шапка столбца — «к прошлому» одной строкой; полный период — не в шапке (он в подписи экрана и в имени строки)', () => {
   const entry = { kind: 'cats', period: { kind: 'month', from: '2026-11-01', to: '2026-11-30' }, cat: null, title: '',
     scope: 'all', bars: null, data: { from: '2026-11-01', to: '2026-11-30', end: '2026-11-29', scope: 'all', cat: null,
       total: 10000, prev: { from: '2026-10-01', to: '2026-10-29', total: 9000 },
       cats: [{ key: 'Expenses:Family:Rent', name: 'жильё', rsd: 10000, share: 1, limit: null, prev: 9000 }] } };
-  const head = one(catsScreen(entry, { ...NAV, today: () => '2026-11-29' }), 'cat-head');
-  const cell = one(head, 'cat-delta');
-  assert.equal(seen(cell), 'к 1–29 октября');
-  assert.equal(all(cell, 'nowrap').map(seen).join('|'), '1–29');
+  const scr = catsScreen(entry, { ...NAV, today: () => '2026-11-29' });
+  const cell = one(one(scr, 'cat-head'), 'cat-delta');
+  assert.equal(seen(cell), 'к прошлому');
+  assert.match(all(scr, 'cat-row').find((r) => r.getAttribute('aria-label')).getAttribute('aria-label'), /к 1–29 октября больше на 1\s000/);
 });

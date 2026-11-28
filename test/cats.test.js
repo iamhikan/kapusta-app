@@ -69,7 +69,8 @@ test('список: сумма, доля, лимит периода и изме�
   assert.deepEqual(v.cmp, { text: sp('на 2 500 меньше, чем 1–11 октября'), lead: sp('на 2 500 меньше,'), than: 'чем 1–11 октября', sub: sp('было 12 500') });
   assert.equal(catsView({ ...BODY, total: 12500 }).cmp.text, 'столько же, сколько 1–11 октября');
   assert.equal(catsView({ ...BODY, total: 13000 }).cmp.lead, sp('на 500 больше,'));
-  assert.equal(v.cmpHead, 'к 1–11 октября');
+  assert.equal(v.cmpHead, 'к прошлому');   // P7: шапка столбца — в одну строку; период — в шапке экрана и в имени строки
+  assert.equal(v.cmpFull, 'к 1–11 октября');
 });
 
 test('без сравнения — без колонки изменений', () => {
@@ -152,7 +153,7 @@ test('«В лимитах» вместо «Шкала градусника» (р
 });
 
 test('прошлый период в столбце и в карточке: месяц у обоих концов, у года — «к 2025» и год в карточке (долг 12.11)', () => {
-  const cmp = (from, to, prev) => { const v = catsView({ ...BODY, from, to, prev: { ...prev, total: 12500 } }); return [v.cmpHead, v.cmp.than]; };
+  const cmp = (from, to, prev) => { const v = catsView({ ...BODY, from, to, prev: { ...prev, total: 12500 } }); assert.equal(v.cmpHead, 'к прошлому'); return [v.cmpFull, v.cmp.than]; };
   assert.deepEqual(cmp('2026-11-01', '2026-11-30', { from: '2026-10-01', to: '2026-10-11' }), ['к 1–11 октября', 'чем 1–11 октября']);
   assert.deepEqual(cmp('2026-10-01', '2026-12-31', { from: '2026-07-01', to: '2026-08-12' }),
     ['к 1 июля — 12 августа', 'чем 1 июля — 12 августа']);

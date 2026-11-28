@@ -151,7 +151,7 @@ export function stripChart(v) {
 // подписью «лимит «…»» (P6: и у общего — полоса)
 export function catRow(v, r, onClick) {
   return h('button', { type: 'button', class: v.rowClass, 'aria-label': [`${cap(r.name)}${r.limit ? `, ${r.limit}` : ''}${/^сверх/.test(r.of || '') ? `, ${r.of.replace(/^сверх/, 'сверх на')}` : ''}: `
-    + `${r.sum} RSD`, `доля ${r.share}`, r.delta ? `${v.cmpHead} ${r.deltaSay}` : ''].filter(Boolean).join(', '),
+    + `${r.sum} RSD`, `доля ${r.share}`, r.delta ? `${v.cmpFull || v.cmpHead} ${r.deltaSay}` : ''].filter(Boolean).join(', '),
     'data-focus': `cat:${r.key}`, on: { click: () => onClick(r) } },
   h('span', { class: 'cat-name' }, h('span', { class: 'dot', style: { background: r.color } }),
     h('span', { class: 'grow' }, h('span', { class: 'ellipsis' }, cap(r.name)))),
@@ -170,8 +170,6 @@ function subline(r) {
     r.of ? h('span', { class: `cat-end small ${/^сверх/.test(r.of) ? 'over-word' : 'muted'}` }, r.of) : null);
 }
 
-// «к 1–29 октября» переносится по словам: число с тире («1–29») не рвётся посреди (стенд P6: «к 1–» / «29 октября»)
-const nowrapNums = (text) => text.split(' ').flatMap((w, i) => [i ? ' ' : '', /\d/.test(w) ? h('span', { class: 'nowrap' }, w) : w]);
 
 function list(entry, nav, v) {
   const group = sharedOf(entry);   // общий лимит: строки — его категории, не подкатегории
@@ -195,7 +193,7 @@ function list(entry, nav, v) {
     entry.cat ? null : h('div', { class: 'cat-scope' }, scopeSwitch(entry, nav)),
     h('div', { class: `${v.rowClass} cat-head muted small` }, h('span', {}, entry.cat && !group ? 'подкатегория' : 'категория'),
       // этап V: шапка колонки — подпись, не ссылка (справка «compare» — у вывода над полосой)
-      h('span', {}, 'сумма'), v.cmpHead ? h('span', { class: 'cat-delta' }, ...nowrapNums(v.cmpHead)) : null),
+      h('span', {}, 'сумма'), v.cmpHead ? h('span', { class: 'cat-delta' }, v.cmpHead) : null),
     ...shown.map((r) => catRow(v, r, open)), toggle);
 }
 
