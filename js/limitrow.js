@@ -10,7 +10,8 @@ import { pinIcon } from './pins.js';
 
 const pct = (x) => `${(x * 100).toFixed(1)}%`;
 
-// термин со справкой: кнопка .term с data-help (обработчик и вид — этап U2); ключ фокуса — help:<тема>
+// термин со справкой: кнопка .term с data-help (обработчик и вид — этап U2); ключ фокуса — help:<тема>. text — строка
+// или узлы (слово зоны — с точкой перед ним)
 export function term(text, topic, key = topic) {
   return h('button', { type: 'button', class: 'term', 'data-help': topic, 'data-focus': `help:${key}` }, text);
 }
@@ -28,7 +29,10 @@ export function words(parts) {
     if (p.over) return h('span', { class: `over-word${p.calm ? ' calm' : ''}` }, inner);
     if (p.soft) return h('span', { class: 'verdict-soft' }, inner);
     if (p.tone == null) return inner;
-    return [h('span', { class: `zone-dot ${p.tone || 'muted'}`, 'aria-hidden': 'true' }), h('span', { class: 'zone-word' }, inner)];
+    // W1 (стенд, 195 px): точка — внутри кнопки термина, перед словом: кнопка переносится целиком, и точка оставалась
+    // одна в строке над словом зоны
+    const dot = h('span', { class: `zone-dot ${p.tone || 'muted'}`, 'aria-hidden': 'true' });
+    return h('span', { class: 'zone-word' }, p.help ? term([dot, text], p.help, p.key) : [dot, text]);
   });
 }
 

@@ -813,6 +813,8 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 /* W1 */
 /* экран лимита: ответ «В лимите осталось N» — жирным, оговорка о норме той же фразой — обычным начертанием */
 .verdict-soft { font-weight: 400; }
+/* чип «Закрепить на «Здоровье»» в две строки (195 px): поля сверху и снизу, текст не у края (детектор: 2,5 px) */
+.pin-row .chip-btn.pin-toggle { padding-block: var(--space-2); }
 .limit-empty { margin-top: 0; }
 .pin-row { padding: 0 var(--space-4); }
 .pin-row.on { column-gap: var(--space-2); }
