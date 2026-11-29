@@ -936,8 +936,8 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 /* позиция чека: тап по строке — категория, отдельная кнопка справа — история цены (узнавание без листа про другое) */
 .item-row { display: flex; flex-wrap: wrap; align-items: center; }
 .item-row.changed { background-color: color-mix(in srgb, var(--good) 10%, transparent); }
-.item-row > .item-main { flex: 1 1 200px; min-width: 0; }
-.item-actions { display: flex; flex: none; align-items: center; gap: var(--space-2); margin-left: auto; padding-right: var(--space-3); }
+.item-row > .item-main { flex: 1 1 140px; min-width: 0; }
+.item-actions { display: flex; flex: none; align-items: center; gap: var(--space-2); padding: 0 var(--row-x) var(--space-2) calc(var(--row-x) - var(--space-3)); }   /* под текстом слева: подпись и чип читаются вместе */
 .item-cat, .item-price { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--space-3);
   border-radius: var(--radius-m); color: var(--accent-ink); font-size: var(--text-s, 14px); }
 .item-cat { max-width: 160px; border: 1px solid var(--line); }
