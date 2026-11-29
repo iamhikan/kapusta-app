@@ -213,3 +213,13 @@ test('R13: ответ «норма кончилась» читается цел�
   assert.doesNotMatch(t.a, /пока из денег/);
   assert.match(t.a, /они забирают деньги, которые вы собирались отложить/);
 });
+
+test('L2: в «Быстрых клавишах и жестах» — наверх повторным нажатием на вкладку и выбор нескольких позиций чека', () => {
+  for (const family of [false, true]) {
+    const ids = topicsFor({ family }).filter((t) => t.group === 'keys');
+    const all = ids.map((t) => `${t.q} ${t.a}`).join(' ');
+    assert.match(all, /ещё раз на вкладку/);
+    assert.match(all, /Home/);
+    assert.match(all, /Выбрать несколько/);
+  }
+});
