@@ -177,7 +177,8 @@ function open(entry) {
 function back() {
   const step = backStep(stack);
   const top = stack[stack.length - 1];
-  paint.focus(returnTo(stack));
+  const ret = returnTo(stack);
+  if (step === 'pop') paint.restore(ret); else paint.focus(ret);
   if (step === 'help') { const from = top.help.from; top.help = null; render(); refocus(root, from); return; }
   if (step === 'sheet') { top.sheet = false; top.draft = null; return render(); }
   if (step === 'group') { top.picker.group = null; return render(); }

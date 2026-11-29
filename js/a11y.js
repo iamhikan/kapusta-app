@@ -107,6 +107,8 @@ export function painter(root, doc, live) {
       if (from == null) { if (inPlay()) next = key; return; }
       if ((inPlay() ? keyOf(doc.activeElement) : memo) === from) [next, reveal] = [key, true];
     },
+    // Q4: «Назад» и Escape: фокус на строку, что открыла закрытый экран, даже если на закрываемом экране фокус потерян (BODY)
+    restore(key) { if (key) { next = key; reveal = true; } },
     // фокус в поле, а нажали строку (тап на iPhone фокус не переносит) — запоминаем нажатую строку
     current: () => {
       if (!inPlay()) return memo;

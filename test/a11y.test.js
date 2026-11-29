@@ -806,3 +806,12 @@ test('этап V: лист выезжает только при открытии
   p.show(h('div', { class: 'screen' }, btn('a')), sheet());
   assert.equal(root.querySelector('.sheet-back').getAttribute('data-shown'), null, 'закрыли и открыли снова — выезжает');
 });
+
+test('Q4: «Назад» с экрана, где фокус потерян (BODY), всё равно возвращает фокус на строку, что открыла экран', () => {
+  const { root, p } = setup();
+  const row = () => h('button', { type: 'button', 'data-focus': 'limit:транспорт' }, 'Транспорт');
+  p.show(h('p', {}, 'экран лимита без кнопок'));
+  p.restore('limit:транспорт');
+  p.show(row());
+  assert.equal(focusKey(), 'limit:транспорт');
+});

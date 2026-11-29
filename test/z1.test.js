@@ -33,7 +33,7 @@ function api() {
 const nav = () => { const n = { pushed: [], renders: 0, push(e) { n.pushed.push(e); }, render() {}, focus() {}, today: () => '2026-11-28',
   health: () => HEALTH, get: api(), savePeriod() {}, pins: createPins(null) }; return n; };
 
-test('Z1: общий лимит с одной категорией — экран этой категории: подкатегории, «Самые дорогие», ссылка на категорию', async () => {
+test('Z1: общий лимит с одной категорией — экран этой категории: подкатегории, «Самые дорогие»', async () => {
   const n = nav();
   const e = newLimit('2026-11', 'транспорт', 'Транспорт');
   await loadCats(e, n);
@@ -42,11 +42,7 @@ test('Z1: общий лимит с одной категорией — экра�
   assert.deepEqual(all(tree, 'cat-row').filter((r) => r.getAttribute('data-focus')).map((r) => r.getAttribute('data-focus')),
     ['cat:Expenses:Family:Transport:Bike', 'cat:Expenses:Family:Transport:Taxi']);
   assert.match(text(tree), /Самые дорогие.*MAGNUM BIKE.*24 930/);
-  const link = all(tree, 'link').find((x) => /^Категория «транспорт»/.test(text(x)));
-  assert.ok(link, 'ссылка на экран категории');
-  link.handlers.click({});
-  assert.equal(n.pushed.at(-1).kind, 'cats');
-  assert.equal(n.pushed.at(-1).cat, 'Expenses:Family:Transport');
+  assert.ok(!all(tree, 'link').some((x) => /^Категория «/.test(text(x))), 'Q5: ссылки на экран категории нет — экран её уже показывает');
 });
 
 test('Z1: общий лимит из нескольких категорий — «Самые дорогие» собраны по его категориям, крупные первыми', async () => {

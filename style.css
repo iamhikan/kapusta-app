@@ -1001,9 +1001,6 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 /* Q8: кольцо у заголовка вопроса — снаружи его поля: от букв до кольца не меньше 2 px, строка не сдвигается */
 .help-sheet .help-item > h3, .help-sheet .help-item > h4 { padding: 4px 6px; margin: -4px -6px; border-radius: var(--radius-m); }
 .help-sheet .help-item > h3:focus-visible, .help-sheet .help-item > h4:focus-visible { outline-offset: 0; }
-/* Q5: ссылки экрана лимита — одной строкой, слева направо; узко — переносятся друг под друга */
-.link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-5); }
-.link-row > .link { justify-content: flex-start; }
 /* Q9 (200 % текста, окно 195 px): «?» — в строке названия месяца, название мельче, строка условных знаков скрыта (в справке она
    есть): на первом экране «Операций» — заголовок первого дня и хотя бы одна операция */
 @media (max-width: 240px) {

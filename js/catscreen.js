@@ -305,15 +305,11 @@ function limitHead(entry, nav, lim) {
     h('div', { class: 'big' }, h('span', { class: 'big-num' }, fmt(lim.spent)),
       h('span', { class: 'muted big-of' }, `из лимита ${fmt(lim.limit)}`)),
     limitBar(barOf(lim)),
-    // Q5: две ссылки — одной строкой, не двумя по центру с большим зазором
-    h('div', { class: 'link-row' },
-      h('button', { type: 'button', class: 'link', 'data-focus': 'cat-ops', on: { click: () => { tap(); nav.push(newOps(month,
-        { title: upper(entry.title), period: entry.period, limitValue: entry.data.limit.limit, params })); } } },
-      `Все операции «${entry.title.toLowerCase()}»`),   // имя в середине фразы — строчной (DESIGN, «Числа»)
-      // Z1: выход на экран категории (у общего лимита категории — строки списка)
-      sharedOf(entry) ? null : h('button', { type: 'button', class: 'link', 'data-focus': 'cat-screen', on: { click: () => { tap();
-        nav.push(newCats({ ...entry.period }, entry.cat, entry.data.name || entry.title.toLowerCase(), entry.scope)); } } },
-      `Категория «${(entry.data.name || entry.title).toLowerCase()}»`)));
+    // Q5 (ревью раунда 12): ссылки «Категория «…»» нет — экран уже показывает подкатегории и самые дорогие траты этой
+    // категории, ссылка повторяла их
+    h('button', { type: 'button', class: 'link', 'data-focus': 'cat-ops', on: { click: () => { tap(); nav.push(newOps(month,
+      { title: upper(entry.title), period: entry.period, limitValue: entry.data.limit.limit, params })); } } },
+    `Все операции «${entry.title.toLowerCase()}»`));   // имя в середине фразы — строчной (DESIGN, «Числа»)
 }
 
 // этап V: число — без красного; «сверх лимита N» — словом в чернилах предупреждения; полоса — как у строки лимита
