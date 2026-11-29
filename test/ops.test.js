@@ -169,7 +169,7 @@ test('карточка: проводки, кто и когда, позиции �
   assert.equal(c.by, 'записал Алексей');
   assert.deepEqual(c.flow[0], { label: 'Откуда', lines: [{ name: 'Freedom', value: sp('1 500,50 RSD'), more: '' }] });
   assert.equal(c.receipt.items[0].line, '4 × 100');
-  assert.equal(c.receipt.items[1].sub, 'сыр твёрдый · супермаркеты');
+  assert.equal(c.receipt.items[1].sub, 'сыр твёрдый');
   assert.equal(c.receipt.items[0].sub, 'алкоголь');
   assert.equal(c.receipt.url, 'https://suf.purs.gov.rs/v/?vl=X');
   assert.deepEqual(c.similar[0], { ref: 'sms:0', label: '3 ноября, вт', value: '900', sub: '' });   // прежний сервер

@@ -115,6 +115,13 @@ test('Y2: у позиции чека — своя кнопка «История 
   const row = all(el, '<button').find((b) => b.getAttribute('data-focus') === 'item:0');
   press(row);
   assert.equal(entry.picker.item, 0, 'категория по-прежнему доступна');
+  // Z5: смена категории — чипом с названием категории, не шевроном; цена — с видимой подписью «цена»
+  assert.equal(nb(seen(row)), 'продукты');
+  assert.ok(all(row, '<span').some((x) => x.getAttribute('aria-hidden') === 'true'), 'стрелка ▾ — украшение');
+  assert.equal(row.getAttribute('aria-label'), 'Сменить категорию: продукты');
+  assert.equal(nb(seen(price)), 'цена');
+  assert.equal(all(price, '<svg').length, 1, 'значок рядом с подписью');
+  assert.equal(all(row, '<svg').length, 0, 'шеврона у строки позиции нет');
 });
 
 test('Y2: позицию нельзя сменить — одна строка ведёт в историю цены, второй кнопки нет', () => {

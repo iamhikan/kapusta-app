@@ -82,11 +82,12 @@ test('правка 3: карточка простой траты — под су
   assert.ok(text.includes('12 ноября, чт · 13:33'));
 });
 
-test('правка 3: позиция чека — с шевроном, без подсказки «тап — …» в шапке чека', () => {
+test('правка 3→Z5: позиция чека — чип категории и «цена», без шеврона и без подсказки «тап — …» в шапке чека', () => {
   const el = cardScreen({ kind: 'card', ref: 'add:1', data: DM }, NAV);
   assert.ok(!seen(el).includes('тап —'));
-  const item = all(el, 'op').find((b) => b.getAttribute('data-focus') === 'item:0');
-  assert.ok(all(item, '<svg').length === 1, 'шеврон у позиции');
+  const item = all(el, '<button').find((b) => b.getAttribute('data-focus') === 'item:0');
+  assert.equal(all(item, '<svg').length, 0, 'шеврона у позиции нет');
+  assert.ok(item.classes.includes('item-cat'), 'категория — чип');
 });
 
 const TAXI = { ref: 'add:t', date: '2026-11-12', where: 'Такси', kind: 'spend', cats: ['такси'], src: 'нал Алексея',

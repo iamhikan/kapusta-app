@@ -786,14 +786,19 @@ export function cardScreen(entry, nav) {
       return h('button', { type: 'button', class: 'line op', 'data-focus': `item:${n}`,
         on: { click: () => { tap(); nav.push({ kind: 'price', q: itemPrice(entry.data, n) }); } } }, ...kids);
     }
-    // Y2: история цены — прямо в строке (узнавание), смена категории — тап по самой строке
+    // Z5 (критика раунда 11, узнавание: шеврон читался переходом, значок без подписи — загадкой): категория позиции — чип
+    // «хозяйство ▾» (меняет категорию), «цена» со значком — история цены; строка сама ничего не открывает
+    const cat = it.cat || 'категория';
     return h('div', { class: `item-row${changed ? ' changed' : ''}` },
-      h('button', { type: 'button', class: `line op${changed ? ' changed' : ''}`, 'data-focus': `item:${n}`,
-        on: { click: () => { tap(); entry.picker = { item: n, q: '', chosen: null, all: false, group: null, from: `item:${n}` };
-          nav.focus('sheet'); nav.render(); } } }, ...kids),
-      h('button', { type: 'button', class: 'item-price', 'data-focus': `price:${n}`, 'aria-label': `История цены: ${it.name}`,
-        on: { click: () => { tap(); nav.push({ kind: 'price', q: itemPrice(entry.data, n) }, `price:${n}`); } } },
-      icon(TREND, 18)));
+      h('div', { class: 'line item-main' }, h('span', { class: 'grow' }, h('span', {}, it.name),
+        h('span', { class: `small ${changed ? 'good' : 'muted'}` }, sub)), h('span', { class: 'nowrap' }, it.value)),
+      h('div', { class: 'item-actions' },
+        h('button', { type: 'button', class: 'item-cat', 'data-focus': `item:${n}`, 'aria-label': `Сменить категорию: ${cat}`,
+          on: { click: () => { tap(); entry.picker = { item: n, q: '', chosen: null, all: false, group: null, from: `item:${n}` };
+            nav.focus('sheet'); nav.render(); } } }, h('span', {}, cat), h('span', { 'aria-hidden': 'true' }, ' ▾')),
+        h('button', { type: 'button', class: 'item-price', 'data-focus': `price:${n}`, 'aria-label': `История цены: ${it.name}`,
+          on: { click: () => { tap(); nav.push({ kind: 'price', q: itemPrice(entry.data, n) }, `price:${n}`); } } },
+        h('span', {}, 'цена'), icon(TREND, 16))));
   };
   return h('div', { class: 'screen' },
     notice(entry, nav),

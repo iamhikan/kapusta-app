@@ -79,7 +79,7 @@ const heard = (el) => el.attrs['aria-label'] ?? text(el, hidden).join(' ');
 function rows(tree) {
   const out = [];
   walk(tree, (el) => {
-    if (el.tag === 'button' && el.classes.some((c) => ['line', 'limit', 'cat-row'].includes(c))) out.push(el);
+    if (el.tag === 'button' && el.classes.some((c) => ['line', 'limit', 'cat-row', 'item-cat'].includes(c))) out.push(el);
   });
   return out;
 }

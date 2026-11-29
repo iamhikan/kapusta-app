@@ -470,7 +470,7 @@ export function cardView(c) {
       shop: c.receipt.shop, total: money(c.receipt.total), url: taxLink(c.receipt.url),
       items: c.receipt.items.map((it) => ({ name: itemName(it.name),
         line: it.qty === 1 ? '' : `${String(it.qty).replace('.', ',')}${it.unit === 'шт' ? '' : ` ${it.unit}`} × ${money(it.price)}`,
-        value: money(it.total), sub: [it.kind, it.cat].filter(Boolean).join(' · ') })),
+        value: money(it.total), sub: it.kind || '', cat: it.cat || '' })),
     },
     similar: (c.similar || []).map(similarRow),
   };   // ref в карточке не показываем (решение 51): он для бота, человеку ничего не говорит
