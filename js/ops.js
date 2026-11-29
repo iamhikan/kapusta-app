@@ -315,7 +315,7 @@ export function dayVerdict(dp, ops = []) {
   const r = dp.value / dp.plan;
   if (!(r > 1)) return 'В плане на день';
   const top = ops.filter((o) => o.kind === 'spend' && o.rsd > 0).sort((a, b) => b.rsd - a.rsd)[0];
-  const cause = top ? `: больше всего — ${top.what || place(top.where) || top.where} ${top.amount && top.amount.currency !== 'RSD' ? cur(top.amount.number, top.amount.currency) : full(top.rsd, 'RSD')}` : '';
+  const cause = top ? `: больше всего — ${place(top.where) || top.where} ${top.amount && top.amount.currency !== 'RSD' ? cur(top.amount.number, top.amount.currency) : full(top.rsd, 'RSD')}` : '';
   return `${r > 2 ? 'Вдвое выше' : 'Выше'} плана на день${cause}`;
 }
 
@@ -355,7 +355,12 @@ export function headView(ctx, body) {
       basis: ctx.basis ? `сумма в норме — ${ctx.basis}` : '', rate: d.rate };
   }
   if (spent != null) {
-    return { title: ctx.title, period: monthTitle(ctx.month), sum: fmt(spent), note: 'столько ушло в «Потрачено за месяц»', tone: '', fill: null, bar: null,
+    // L1 (критика r15, п. 1): день, где вернули больше, чем потратили, — «+N» зелёным, как «+3,1» в клетке «По дням»; доход дня
+    // в траты не входит — одна заметка под итогом
+    const refund = spent < 0;
+    return { title: ctx.title, period: monthTitle(ctx.month), sum: refund ? `+${fmt(-spent)}` : fmt(spent),
+      note: refund ? 'возврат: вернули больше, чем потратили' : 'столько ушло в «Потрачено за месяц»', tone: refund ? 'good' : '', fill: null, bar: null,
+      incomeNote: (day.ops || []).some((o) => o.kind === 'income') ? 'доход в траты дня не входит' : '',
       verdict: dayVerdict(ctx.dayPlan, day.ops),
       sub: [Math.round(body.total) !== Math.round(spent) ? `всего за день ${fmt(body.total)}` : '', records(body.count)].filter(Boolean).join(' · '),
       basis: '' };
