@@ -675,3 +675,10 @@ test('Q8: заголовок вопроса справки — поле внут
   assert.ok(Number.parseInt(d.padding, 10) >= 2);
   assert.ok(Number.parseInt(decls('.help-sheet .help-item > h3:focus-visible')['outline-offset'] ?? '0', 10) >= 0);
 });
+
+test('Q9: окно ≤ 240 px — «?» в строке названия, название мельче, строка знаков скрыта', () => {
+  assert.equal(decls('.marks-hint', 195).display, 'none');
+  assert.equal(decls('.month > .help-btn', 195)['grid-row'], '1');
+  assert.equal(decls('.month > .month-title > .month-unit', 195)['grid-row'], '1');
+  assert.equal(decls('.marks-hint', 320).display, undefined);
+});
