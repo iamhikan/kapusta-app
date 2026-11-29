@@ -41,10 +41,11 @@ const BUDGET = {
 
 test('решение 59: резерв в «Бюджете» — тем же словом, что на «Здоровье»; норма подписана одинаково', () => {
   const v = budgetView(BUDGET);
-  // редизайн U1: резерв — в фразе под нормой («Это лимиты 200 000 и резерв 40 000.»), термином справки, как на «Здоровье»
+  // редизайн U1: резерв — в фразе под нормой («Это лимиты 200 000 и резерв 40 000.»); W1: не термин — в карточке вывода
+  // один термин
   const parts = v.norm.parts;
   assert.equal(parts.map((p) => (typeof p === 'string' ? p : p.text)).join('').replace(/\s+/g, ' '), 'Это лимиты 200 000 и резерв 40 000.');
-  assert.deepEqual(parts.find((p) => p.help), { text: 'резерв', help: 'reserve' });
+  assert.equal(parts.find((p) => p.help), undefined);
   assert.equal(v.norm.name, 'Норма — переменные траты');
   assert.equal(v.alloc[0].name, 'Норма — переменные траты');
 });

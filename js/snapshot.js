@@ -90,11 +90,14 @@ export async function viewOf(cs) {
 export const UNKNOWN = 'unknown';
 export const familyWords = (view) => (view === 'all' ? false : view === 'family' ? true : UNKNOWN);
 
+const OF_MONTH = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября',
+  'ноября', 'декабря'];
+
 function when(now) {
-  // «2026-11-11T23:40:12» -> «11.11 в 23:40»
+  // «2026-11-11T23:40:12» -> «11 ноября, 23:40». W1 (критика 29.11, согласованность): дата словами, как везде в тексте
   const [day, time] = String(now).split(/[ T]/);
   const [, m, d] = day.split('-');
-  return `${d}.${m} в ${time.slice(0, 5)}`;
+  return `${Number(d)} ${OF_MONTH[Number(m) - 1]}, ${time.slice(0, 5)}`;
 }
 
 // R1 (ревью ui2, восстановление H9): fin ответил ошибкой (5xx со словами fin, «fault») — тоже снимок, если он есть:

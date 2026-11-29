@@ -39,13 +39,13 @@ test('перебор регулярной — строкой в списке л�
   const v = view(await served(HEALTH));
   assert.deepEqual(v.limits.map((l) => l.name), ['красота', 'связь', 'питомцы', 'спортпит', 'продукты']);
   const row = limitRow(v.limits[1], { plan: v.plan, open() {} });
-  assert.equal(seen(one(one(row, 'limit-name'), 'ellipsis')), 'связь');
+  assert.equal(seen(one(one(row, 'limit-name'), 'ellipsis')), 'Связь');   // W1: с заглавной
   assert.equal(flat(shown(one(row, 'over-word'))), 'сверх 2 019');
   // T1 (критика A3): что перебор делает с «Потрачено» — одной фразой под списком (marksNote), не в каждой строке
-  assert.equal(flat(heard(row)), 'связь: 3 019 из 1 000, сверх на 2 019, регулярная трата');
+  assert.equal(flat(heard(row)), 'Связь: 3 019 из 1 000, сверх на 2 019, регулярная трата');
   assert.equal(one(row, 'over').style.color, 'var(--over)');   // сверх — штриховка за меткой; до метки — «израсходовано»
   const sport = limitRow(v.limits[3], { plan: v.plan, open() {} });
-  assert.equal(flat(heard(sport)), 'спортпит: 9 000 из 8 000, сверх на 1 000, регулярная трата');
+  assert.equal(flat(heard(sport)), 'Спортпит: 9 000 из 8 000, сверх на 1 000, регулярная трата');
   assert.equal(v.marksNote, 'Платёж 🔁 или 📌 больше обычного: в «Потрачено за месяц» идёт только то, на сколько он больше.');
 });
 
@@ -80,7 +80,7 @@ test('коммуналка сверх своей доли — строкой с�
   const v = view(await served({ ...HEALTH, regulars: [utilities] }));
   const row = v.limits.find((l) => l.name === 'коммуналка');
   assert.deepEqual(row.ops, { regular: 'коммуналка' });
-  assert.equal(flat(heard(limitRow(row, { open() {} }))), 'коммуналка: 13 491 из 8 427, сверх на 5 064, обязательная трата');
+  assert.equal(flat(heard(limitRow(row, { open() {} }))), 'Коммуналка: 13 491 из 8 427, сверх на 5 064, обязательная трата');
   assert.match(v.marksNote, /в «Потрачено за месяц» идёт только то, на сколько он больше/);
   assert.equal(row.glyph, '📌');
 });
@@ -98,13 +98,13 @@ test('R-9, T1: строка сверх нормы — «банк 🔁 … све
   const v = view(await served({ ...HEALTH, regulars: [bank, util, HEALTH.regulars[1]] }));
   const rowOf = (name) => limitRow(v.limits.find((l) => l.name === name), { open() {} });
   const b = rowOf('банк');
-  assert.equal(flat(shown(one(b, 'limit-name'))), 'банк 🔁');   // повтор ревью, п. 12: значок — после имени
-  assert.equal(flat(shown(b)), 'банк 🔁 2 941 из 2 535 сверх 406');
-  assert.equal(flat(heard(b)), 'банк: 2 941 из 2 535, сверх на 406, регулярная трата');
-  assert.equal(flat(shown(one(rowOf('коммуналка'), 'limit-name'))), 'коммуналка 📌');
+  assert.equal(flat(shown(one(b, 'limit-name'))), 'Банк 🔁');   // повтор ревью, п. 12: значок — после имени
+  assert.equal(flat(shown(b)), 'Банк 🔁 2 941 из 2 535 сверх 406');
+  assert.equal(flat(heard(b)), 'Банк: 2 941 из 2 535, сверх на 406, регулярная трата');
+  assert.equal(flat(shown(one(rowOf('коммуналка'), 'limit-name'))), 'Коммуналка 📌');
   assert.equal(flat(shown(one(rowOf('коммуналка'), 'over-word'))), 'сверх 1 446');
   // у спортпита с конвертом — тоже без основы суммы: «3 000 в норме + 5 000 конверт» — на его экране
-  assert.equal(flat(shown(rowOf('спортпит'))), 'спортпит 🔁 9 000 из 8 000 сверх 1 000');
+  assert.equal(flat(shown(rowOf('спортпит'))), 'Спортпит 🔁 9 000 из 8 000 сверх 1 000');
   for (const name of ['банк', 'коммуналка', 'спортпит']) {
     assert.doesNotMatch(shown(rowOf(name)) + heard(rowOf(name)), /медиана|сумма в норме|конверт|регулярная:/, name);
   }
@@ -389,13 +389,13 @@ test('R-11: «Бюджет» — строка регулярной с полос
   const screen = moreScreen({ kind: 'budget', month: '2026-11', data: nav.budget('2026-11') }, nav);
   const edu = all(screen, '<button').find((b) => b.getAttribute('data-focus') === 'regular:образование');
   // T1: что перебор делает с «Потрачено» — одной фразой у группы, не в строке
-  assert.equal(flat(shown(edu)), 'образование 15 684 из 14 322 сверх 1 362');
-  assert.equal(flat(heard(edu)), 'образование: 15 684 из 14 322, сверх на 1 362');
+  assert.equal(flat(shown(edu)), 'Образование 15 684 из 14 322 сверх 1 362');
+  assert.equal(flat(heard(edu)), 'Образование: 15 684 из 14 322, сверх на 1 362');
   assert.equal(all(screen, 'marks-note').length, 1, 'пояснение — один раз, у группы регулярных');
   assert.match(flat(shown(all(screen, 'marks-note')[0])), /в «Потрачено за месяц» идёт только то, на сколько он больше/);
   assert.ok(one(edu, 'bar') && one(edu, 'limit-mark'));
   const subs = all(screen, '<button').find((b) => b.getAttribute('data-focus') === 'regular:подписки');
-  assert.equal(flat(heard(subs)), 'подписки: 12 610 из 20 684');
+  assert.equal(flat(heard(subs)), 'Подписки: 12 610 из 20 684');
   // R1: группы — свёрнутыми разделами, в заголовке — вывод группы
   const heads = all(screen, 'fold-head').map((x) => flat(shown(x)));
   assert.ok(heads.includes('🔁 Регулярные платежи ушло 36 422 из 47 812'), heads.join(' | '));
@@ -447,7 +447,7 @@ test('R-12: до оплаты — «650 € ждёт оплаты», без по
     basis: 'сумма в норме — по договору 650 €', rate: '' });
   const screen = moreScreen({ kind: 'budget', month: '2026-11', data: nav.budget('2026-11') }, nav);
   const rent = all(screen, '<button').find((b) => b.getAttribute('data-focus') === 'regular:жильё');
-  assert.equal(flat(shown(rent)), 'жильё ждёт оплаты · по договору 650 € 76 390');
+  assert.equal(flat(shown(rent)), 'Жильё ждёт оплаты · по договору 650 € 76 390');
 });
 
 test('R-12: «Бюджет» — строка жилья: «✓ оплачено 11 ноября · по договору 650 €» и разница строкой ниже', async () => {
@@ -456,8 +456,8 @@ test('R-12: «Бюджет» — строка жилья: «✓ оплачено
   const screen = moreScreen({ kind: 'budget', month: '2026-11', data: nav.budget('2026-11') }, nav);
   const line = (name) => all(screen, '<button').find((b) => b.getAttribute('data-focus') === `regular:${name}`);
   assert.equal(flat(shown(line('жильё'))),
-    'жильё ✓ оплачено 11 ноября · по договору 650 € на 70 больше нормы: курс дня оплаты, в «Потрачено за месяц» не идёт 76 390');
-  assert.equal(flat(shown(line('кредит РФ'))), 'кредит РФ ✓ оплачено 13 ноября · 24 937 ₽, по графику 25 000 ₽'
+    'Жильё ✓ оплачено 11 ноября · по договору 650 € на 70 больше нормы: курс дня оплаты, в «Потрачено за месяц» не идёт 76 390');
+  assert.equal(flat(shown(line('кредит РФ'))), 'Кредит РФ ✓ оплачено 13 ноября · 24 937 ₽, по графику 25 000 ₽'
     + ' на 846 меньше нормы: курс дня оплаты и сумма платежа, в «Потрачено за месяц» не идёт 32 855');
   assert.equal(one(line('жильё'), 'good').kids.join(''), '✓ оплачено 11 ноября');
 });
@@ -483,9 +483,9 @@ test('повтор ревью, п. 12: в строке «Здоровья» зн
   const row = limitRow(v.limits.find((l) => l.name === 'банк'), { open() {} });
   const title = one(row, 'limit-title');
   assert.ok(title, 'имя и значок — одной группой');
-  assert.deepEqual(title.kids.map((k) => [k.classes.join(' '), shown(k)]), [['ellipsis', 'банк'], ['limit-glyph', '🔁']]);
+  assert.deepEqual(title.kids.map((k) => [k.classes.join(' '), shown(k)]), [['ellipsis', 'Банк'], ['limit-glyph', '🔁']]);
   // у лимита без значка — имя, как было
   const plain = limitRow(v.limits.find((l) => l.name === 'красота'), { open() {} });
   assert.equal(one(plain, 'limit-title'), null);
-  assert.equal(shown(one(plain, 'limit-name').kids[0]), 'красота');
+  assert.equal(shown(one(plain, 'limit-name').kids[0]), 'Красота');
 });

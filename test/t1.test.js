@@ -75,18 +75,21 @@ test('P6: 0, 1 и 2 закреплённых при пяти лимитах св
 
 // ——— 5. Слова зоны — простые; исчерпанная норма — без «тратим отложенное» ———
 
-test('T1: слово зоны — простыми словами по статусу fin; норма кончилась — «Норма кончилась: сверх 258.»', () => {
+test('T1: слово зоны — простыми словами по статусу fin; норма кончилась — «Норма кончилась: сверх N.»', () => {
   reset();
   const v = (h) => text(one(summary(view(h), h), 'verdict'));
   const m = (h) => text(one(summary(view(h), h), 'means'));
-  assert.equal(v(NOV), 'Норма кончилась: сверх 258.');
-  assert.equal(m(NOV), 'Каждая новая трата уменьшает то, что останется к концу месяца.');
-  assert.equal(v(ANGELINA), 'Норма кончилась: сверх 258.', 'Ангелине — те же слова');
+  // W1: сверх на 0,1 % нормы — «почти ровно»; на 1 % и больше — «норма кончилась»
+  assert.equal(v(NOV), 'Почти ровно в норме: сверх 258.');
+  assert.equal(v({ ...NOV, spent: 288233, left: -30257 }), 'Норма кончилась: сверх 30 258.');
+  assert.equal(v(ANGELINA), 'Почти ровно в норме: сверх 258.', 'Ангелине — те же слова');
   assert.doesNotMatch(flat(seen(summary(view(ANGELINA), ANGELINA))), /отложенн/i);
-  const income = { ...NOV, zone: { status: 'over', word: 'сверх дохода' } };
-  assert.equal(v(income), 'Сверх дохода: сверх нормы на 258.');
+  const bare = { ...NOV, limits: NOV.limits.filter((l) => !l.eaten) };   // сверки нет — вторая фраза о новых тратах
+  assert.equal(m(bare), 'Каждая новая трата уменьшает то, что останется к концу месяца.');
+  const income = { ...bare, zone: { status: 'over', word: 'сверх дохода' } };
+  assert.equal(v(income), 'Сверх дохода: траты выше нормы на 258.');
   assert.equal(m(income), 'Новые траты идут из запасов.');
-  const over = { ...NOV, zone: { status: 'over', word: 'перерасход' } };
+  const over = { ...bare, zone: { status: 'over', word: 'перерасход' } };
   assert.equal(v(over), 'Перерасход: сверх нормы на 258.');
   assert.equal(m(over), 'Каждая новая трата идёт сверх нормы.');
   assert.equal(v(CALM), 'В норме: осталось 120 000, можно ~6 000 в день до конца месяца.');
@@ -170,8 +173,8 @@ test('T1: вывод «Бюджета» — та же фраза и та же ф
   assert.equal(v.means, hv.means);
   const entry = { kind: 'budget', month: '2026-11', data: B };
   const tree = moreScreen(entry, nav(null, { health: () => NOV }));
-  assert.equal(text(one(tree, 'verdict')), 'Норма кончилась: сверх 258.');
-  assert.equal(text(one(tree, 'means')), 'Каждая новая трата уменьшает то, что останется к концу месяца.');
+  assert.equal(text(one(tree, 'verdict')), 'Почти ровно в норме: сверх 258.');
+  assert.equal(text(one(tree, 'means')), 'Лимиты ушли сверх на 93 184, но резерв и остатки других лимитов покрыли почти всё.');
   assert.equal(text(one(tree, 'limits-sum')), '5 лимитов сверх, резерв кончился.');
   assert.deepEqual(keys(tree), ['limit:красота', 'limit:транспорт', 'limit:резерв', 'limit:продукты', 'limit:еда вне дома', 'limit:одежда']);
   const pins = createPins(null);
@@ -263,9 +266,11 @@ test('T1: экран лимита одной категории — тот же,
   const b = catsScreen(fromCats, n);
   assert.deepEqual(shape(a), [true, true, true, true, true]);
   assert.deepEqual(shape(b), shape(a));
-  assert.equal(text(one(a, 'verdict')), 'Осталось 9 611.');
-  assert.equal(text(one(a, 'means')), 'Норма месяца уже кончилась: любая новая трата — сверх нормы.');
-  assert.equal(text(one(b, 'verdict')), 'Осталось 9 611.');
+  // W1 (критика 29.11, Ангелина): норма месяца кончилась — одна фраза, «осталось» и «сверх нормы» не спорят
+  const gone = 'В лимите осталось 9 611, но норма месяца кончилась: новая трата здесь уже идёт сверх нормы.';
+  assert.equal(text(one(a, 'verdict')), gone);
+  assert.equal(one(a, 'means'), null);
+  assert.equal(text(one(b, 'verdict')), gone);
   assert.deepEqual(all(a, 'cat-row').filter((r) => r.getAttribute('data-focus')).map((r) => r.getAttribute('data-focus')),
     ['cat:Expenses:Family:Food:Supermarket', 'cat:Expenses:Family:Food']);
   // второй раз тот же лимит — сразу категорией, одним запросом
@@ -282,7 +287,7 @@ test('T1: экран общего лимита — его категории с�
   await loadCats(e, n);
   const tree = catsScreen(e, n);
   assert.equal(text(one(tree, '<h1')), 'Еда вне дома');
-  assert.equal(text(one(tree, 'verdict')), 'Осталось 18 260.');
+  assert.equal(text(one(tree, 'verdict')), 'В лимите осталось 18 260, но норма месяца кончилась: новая трата здесь уже идёт сверх нормы.');
   assert.deepEqual(all(tree, 'cat-row').filter((r) => r.getAttribute('data-focus')).map((r) => r.getAttribute('data-focus')),
     ['cat:Expenses:Family:Restaurants', 'cat:Expenses:Family:Delivery']);
   assert.doesNotMatch(text(one(tree, 'cats')), /в лимите/, 'чей это лимит — сказано один раз, в шапке');

@@ -61,18 +61,19 @@ test('S1: вывод — одна фраза с одним числом; вто�
   reset();
   const card = summary(view(NOV), NOV);
   // T1 (критика A3, язык): слово зоны — простыми словами; вторая фраза — без «отложить»
-  assert.equal(text(one(card, 'verdict')), 'Норма кончилась: сверх 258.');
-  assert.equal(text(one(card, 'means')), 'Каждая новая трата уменьшает то, что останется к концу месяца.');
-  assert.doesNotMatch(text(one(card, 'means')), /\d/, 'во второй фразе чисел нет');
+  assert.equal(text(one(card, 'verdict')), 'Почти ровно в норме: сверх 258.');
+  // W1 (критика 29.11, P2): вторая фраза — сверка одним предложением и одним числом (было: без чисел, сверка — под «Подробнее»)
+  assert.equal(text(one(card, 'means')), 'Лимиты ушли сверх на 93 184, но резерв и остатки других лимитов покрыли почти всё.');
   assert.equal(one(card, 'facts'), null, 'фактов с подписями в сводке нет');
   // видно сразу (без «Подробнее»): одно «насколько плохо» — «сверх 258»; доход, темп и сверка — свёрнуты
   const open = card.kids.filter((k) => k && k.tag && !k.classes.includes('month-more'));
   const visible = flat(open.map(seen).join(' '));
   assert.equal(all({ kids: open, classes: [] }, 'over-word').length, 1);
-  assert.doesNotMatch(visible, /доход|прогноз|93 184|18 703|58 504/i);
+  assert.doesNotMatch(visible, /доход|прогноз|18 703|58 504/i);
   const means = (h) => text(one(summary(view(h), h), 'means'));
-  assert.equal(means({ ...NOV, zone: { status: 'over', word: 'сверх дохода' } }), 'Новые траты идут из запасов.');
-  assert.equal(means({ ...NOV, zone: { status: 'over', word: 'перерасход' } }), 'Каждая новая трата идёт сверх нормы.');
+  const bare = { ...NOV, limits: NOV.limits.filter((l) => !l.eaten) };   // сверки нет — что значит для оставшихся дней
+  assert.equal(means({ ...bare, zone: { status: 'over', word: 'сверх дохода' } }), 'Новые траты идут из запасов.');
+  assert.equal(means({ ...bare, zone: { status: 'over', word: 'перерасход' } }), 'Каждая новая трата идёт сверх нормы.');
 });
 
 test('S1: под одним «Подробнее» в сводке — сверка чисел, доход (только Алексею) и темп месяца с кривой', () => {
@@ -187,7 +188,7 @@ test('S1: закреплённый лимит — первой строкой, �
   pins.toggle('одежда');
   const card = find(nodes(NOV, nav(pins)), 'limits-list');
   assert.equal(all(card, 'limit')[0].getAttribute('data-focus'), 'limit:одежда');
-  assert.equal(all(card, 'limit').filter((b) => /одежда/.test(shown(b))).length, 1);
+  assert.equal(all(card, 'limit').filter((b) => /одежда/i.test(shown(b))).length, 1);
 });
 
 test('S1: подсказка о закреплении — пока ничего не закрепили; «Понятно» убирает её', () => {

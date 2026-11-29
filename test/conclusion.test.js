@@ -68,18 +68,21 @@ test('в норме: сводка начинается с того, скольк
 
 // T1 (критика A3, язык): слово зоны — простыми словами по статусу fin; вторая фраза — без «отложить» и без дохода
 test('норма кончилась: вывод простыми словами и что это значит для оставшихся дней — для каждого слова зоны', () => {
-  // S1: «сверх» — разница показанных 258 233 и 257 975 (fin округлил left из точных сумм: 257)
-  assert.equal(verdictOf(NOV), 'Норма кончилась: сверх 258.');
-  // S1: одна фраза без чисел — день месяца в шапке, число «насколько плохо» — одно, в выводе
-  assert.equal(meansOf(NOV), 'Каждая новая трата уменьшает то, что останется к концу месяца.');
+  // S1: «сверх» — разница показанных 258 233 и 257 975 (fin округлил left из точных сумм: 257). W1: 0,1 % нормы —
+  // «почти ровно в норме»; вторая фраза — сверка (перерасход лимитов сошёлся с итогом месяца)
+  assert.equal(verdictOf(NOV), 'Почти ровно в норме: сверх 258.');
+  assert.equal(meansOf(NOV), 'Лимиты ушли сверх на 93 184, но резерв и остатки других лимитов покрыли почти всё.');
   assert.equal(meansOf(ANGELINA), meansOf(NOV), 'Ангелине — те же слова: в них нет дохода');
-  const income = { ...NOV, zone: { status: 'over', word: 'сверх дохода' }, day: 29 };
-  assert.equal(verdictOf(income), 'Сверх дохода: сверх нормы на 258.');
+  // без сверки (резерв ничего не покрывал) — что это значит для оставшихся дней, своими словами у каждой зоны
+  const bare = (h) => ({ ...h, limits: h.limits.filter((l) => !l.eaten) });
+  assert.equal(meansOf(bare(NOV)), 'Каждая новая трата уменьшает то, что останется к концу месяца.');
+  const income = { ...bare(NOV), zone: { status: 'over', word: 'сверх дохода' }, day: 29 };
+  assert.equal(verdictOf(income), 'Сверх дохода: траты выше нормы на 258.');
   assert.equal(meansOf(income), 'Новые траты идут из запасов.');
-  const over = { ...NOV, zone: { status: 'over', word: 'перерасход' }, day: 30 };
+  const over = { ...bare(NOV), zone: { status: 'over', word: 'перерасход' }, day: 30 };
   assert.equal(meansOf(over), 'Каждая новая трата идёт сверх нормы.');
   // закрытый месяц — дней впереди нет
-  assert.equal(meansOf({ ...NOV, closed: true, day: 30 }), null);
+  assert.equal(meansOf({ ...bare(NOV), closed: true, day: 30 }), null);
 });
 
 test('слово зоны — термин, который открывает ответ про это самое слово', () => {
@@ -161,8 +164,8 @@ test('строка в пределах лимита — «осталось N» �
   const food = v.limits.find((l) => l.name === 'продукты');
   assert.equal(food.left, 'осталось 9 611');
   const row = limitRow(food, { plan: v.plan, open() {} });
-  assert.equal(shown(row), 'продукты 43 275 из 52 886 осталось 9 611');
-  assert.equal(flat(heard(row)), 'продукты: 43 275 из 52 886, в плане, осталось 9 611');
+  assert.equal(shown(row), 'Продукты 43 275 из 52 886 осталось 9 611');
+  assert.equal(flat(heard(row)), 'Продукты: 43 275 из 52 886, в плане, осталось 9 611');
   assert.equal(v.limits.find((l) => l.name === 'одежда').left, 'осталось 15 278');
   assert.equal(v.limits.find((l) => l.name === 'красота').left, '', 'сверх лимита — «сверх N», не «осталось»');
   assert.equal(v.limits.find((l) => l.name === 'резерв').left, '', 'у резерва — что он покрыл');

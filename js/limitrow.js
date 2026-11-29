@@ -10,13 +10,15 @@ import { pinIcon } from './pins.js';
 
 const pct = (x) => `${(x * 100).toFixed(1)}%`;
 
-// термин со справкой: кнопка .term с data-help (обработчик и вид — этап U2); ключ фокуса — help:<тема>
+// термин со справкой: кнопка .term с data-help (обработчик и вид — этап U2); ключ фокуса — help:<тема>. text — строка
+// или узлы (слово зоны — с точкой перед ним)
 export function term(text, topic, key = topic) {
   return h('button', { type: 'button', class: 'term', 'data-help': topic, 'data-focus': `help:${key}` }, text);
 }
 
 // фраза из частей: строка — как есть; { text, help } — термин; { text, over } — перерасход словом (чернила
-// предупреждения; calm — покрыто резервом); { text, tone } — слово зоны месяца: перед ним точка цвета зоны (этап V:
+// предупреждения; calm — покрыто резервом); { text, soft } — продолжение вывода обычным начертанием (W1: оговорка в
+// той же фразе); { text, tone } — слово зоны месяца: перед ним точка цвета зоны (этап V:
 // зона — одним знаком, слово — цветом текста); tail — знак вплотную после части («:», «.») — внутри неё: кнопка
 // термина — своя коробка (inline-block), и при крупном тексте знак после неё уходил в начало строки
 export function words(parts) {
@@ -25,8 +27,12 @@ export function words(parts) {
     const text = p.text + (p.tail || '');
     const inner = p.help ? term(text, p.help, p.key) : text;
     if (p.over) return h('span', { class: `over-word${p.calm ? ' calm' : ''}` }, inner);
+    if (p.soft) return h('span', { class: 'verdict-soft' }, inner);
     if (p.tone == null) return inner;
-    return [h('span', { class: `zone-dot ${p.tone || 'muted'}`, 'aria-hidden': 'true' }), h('span', { class: 'zone-word' }, inner)];
+    // W1 (стенд, 195 px): точка — внутри кнопки термина, перед словом: кнопка переносится целиком, и точка оставалась
+    // одна в строке над словом зоны
+    const dot = h('span', { class: `zone-dot ${p.tone || 'muted'}`, 'aria-hidden': 'true' });
+    return h('span', { class: 'zone-word' }, p.help ? term([dot, text], p.help, p.key) : [dot, text]);
   });
 }
 
@@ -39,9 +45,14 @@ export function glyphLegend(glyphs) {
   return h('p', { class: 'marks-hint small' }, ...used.flatMap((g, i) => [i ? ' · ' : '', h('span', { 'aria-hidden': 'true' }, g), ` ${GLYPH_WORDS[g]}`]));
 }
 
+// W1 (критика 29.11, согласованность: «продукты» на «Здоровье» и в «Бюджете», «Продукты» в «Категориях»): имя строки —
+// с заглавной везде, где оно стоит первым словом строки (лимит, регулярная, строки «Бюджета»); данные и ключи фокуса —
+// словом fin, как были. В середине фразы («Все операции «продукты»») — строчной
+export const rowName = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+
 // фраза диктора: имя, «N из M», сверх на сколько (или состояние полоски), сколько осталось (R1), подпись под полосой
 export function limitSay(l) {
-  return [`${l.name}: ${l.spent} из ${l.limit}`, l.over ? l.over.replace(/^сверх/, 'сверх на') : l.state, l.over ? '' : l.left,
+  return [`${rowName(l.name)}: ${l.spent} из ${l.limit}`, l.over ? l.over.replace(/^сверх/, 'сверх на') : l.state, l.over ? '' : l.left,
     l.hint, l.glyph ? `${GLYPH_WORDS[l.glyph]} трата` : '', l.pinned ? 'закреплён' : '']
     .filter(Boolean).join(', ');
 }
@@ -88,8 +99,8 @@ export function limitRow(l, { plan = null, open }) {
         // значок регулярной (R-9): 🔁 или 📌 после имени, как в строке «Операций» и в чате. Имя и значок — одной группой:
         // узко многоточие у имени, значок виден
         h('span', { class: 'limit-name' },
-          l.glyph ? h('span', { class: 'limit-title' }, h('span', { class: 'ellipsis' }, l.name),
-            h('span', { class: 'limit-glyph', title: `${GLYPH_WORDS[l.glyph]} трата` }, l.glyph)) : h('span', { class: 'ellipsis' }, l.name),
+          l.glyph ? h('span', { class: 'limit-title' }, h('span', { class: 'ellipsis' }, rowName(l.name)),
+            h('span', { class: 'limit-glyph', title: `${GLYPH_WORDS[l.glyph]} трата` }, l.glyph)) : h('span', { class: 'ellipsis' }, rowName(l.name)),
           l.pinned ? h('span', { class: 'pin-mark' }, pinIcon(13)) : null),
         h('span', { class: 'nowrap limit-sum' }, h('b', {}, l.spent), h('span', { class: 'muted small' }, ` из ${l.limit}`))),
       limitBar(l, plan),

@@ -46,11 +46,11 @@ test('«Здоровье»: закреплённый — в начале свё�
   pins.toggle('ж');
   const card = homeBody(view(H), H, nav(pins)).flat(Infinity).find((n) => n && n.classes && n.classes.includes('limits-list'));
   const [r0, ...rest] = rows(card);
-  assert.equal(first(r0), 'ж');
+  assert.equal(first(r0), 'Ж');   // W1: имя строки — с заглавной
   assert.match(heard(r0), /закреплён/);
   assert.ok(one(r0, 'pin-mark'), 'у строки есть значок');
   // T1: по умолчанию пять строк одного вида — закреплённый и четыре с большей долей
-  assert.deepEqual(rest.map(first), ['а', 'б', 'в', 'г']);
+  assert.deepEqual(rest.map(first), ['А', 'Б', 'В', 'Г']);
   assert.ok(rest.every((b) => !/закреплён/.test(heard(b))));
 });
 
