@@ -170,7 +170,8 @@ test('карточка: проводки, кто и когда, позиции �
   assert.deepEqual(c.flow[0], { label: 'Откуда', lines: [{ name: 'Freedom', value: sp('1 500,50 RSD'), more: '' }] });
   assert.equal(c.receipt.items[0].line, '4 × 100');
   assert.equal(c.receipt.items[1].sub, 'сыр твёрдый');
-  assert.equal(c.receipt.items[0].sub, 'алкоголь');
+  assert.equal(c.receipt.items[0].sub, '');
+  assert.equal(c.receipt.items[0].cat, 'алкоголь');
   assert.equal(c.receipt.url, 'https://suf.purs.gov.rs/v/?vl=X');
   assert.deepEqual(c.similar[0], { ref: 'sms:0', label: '3 ноября, вт', value: '900', sub: '' });   // прежний сервер
   assert.equal(c.refs, undefined);                              // решение 51: ref в карточке не показываем
