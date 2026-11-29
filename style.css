@@ -1017,6 +1017,6 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   .month h1, .month-label { font-size: var(--text-s, 14px); }
   .month-unit { gap: var(--space-2); }
   .month-unit > h1, .month-unit > .month-h, .month-unit > .month-label { padding: 0 var(--space-1); }
-  .tab { font-size: 10px; padding: 0 var(--space-1); letter-spacing: 0; }   /* R13: три подписи в ряд — не касаются друг друга */
+  .tab { font-size: 11px; padding: 0 var(--space-1); letter-spacing: 0; }   /* R13: три подписи в ряд — не касаются друг друга */
   .marks-hint { display: none; }
 }
