@@ -20,11 +20,27 @@ const entryOf = (ops, q, total = 10420, count = ops.length) => {
 };
 
 // 1. Итог поиска не выдаёт чеки целиком за сумму найденных позиций
-test('Y2: поиск нашёл позиции чеков — итог честно говорит «чеки целиком», а не «7 операций · 10 420»', () => {
-  const ops = [op('Lidl', { hit: 'молоко: MLEKO 1L — 190' }), op('Maxi', { hit: 'молоко: MLEKO — 185' })];
+test('Z4: у каждого чека есть найденная строка с суммой — итог складывает её, а не чеки целиком', () => {
+  const ops = [op('Lidl', { hit: 'молоко: MLEKO 1L — 190' }), op('Maxi', { hit: 'молоко: MLEKO — 1 185' })];
   const t = opsScreen(entryOf(ops, 'молоко'), navOf(createRecent(null)));
   const text = nb(seen(one(t, 'found')));
-  assert.equal(text, '2 операции с «молоко» · чеки целиком 10 420 RSD · в ноябре');
+  assert.equal(text, 'молоко: 2 покупки · 1 375 RSD по строкам, найденным в чеках · в ноябре');
+  assert.equal(nb(one(t, 'found').attrs['data-say']), text);
+  assert.equal(one(t, 'found-price'), null);
+});
+
+test('Z4: у части чеков суммы строки нет — «чеки целиком» и ссылка «История цены «молоко»»', () => {
+  const ops = [op('Lidl', { hit: 'молоко: MLEKO 1L — 190' }), op('Maxi', { hit: 'молоко: MLEKO' })];
+  const n = navOf(createRecent(null));
+  const pushed = [];
+  n.push = (e) => pushed.push(e);
+  const t = opsScreen(entryOf(ops, 'молоко'), n);
+  const text = nb(seen(one(t, 'found')));
+  assert.match(text, /^2 операции с «молоко» · чеки целиком 10 420 RSD · в ноябре/);
+  const link = one(t, 'found-price');
+  assert.equal(nb(seen(link)), 'История цены «молоко»');
+  link.handlers.click({});
+  assert.deepEqual(pushed.at(-1), { kind: 'price', q: { kind: 'молоко' } });
   assert.equal(nb(one(t, 'found').attrs['data-say']), text);
 });
 

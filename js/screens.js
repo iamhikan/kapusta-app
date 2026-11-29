@@ -347,12 +347,29 @@ export function found(entry, nav) {
   const page = entry.pages[0];
   if (!entry.f.q || !page || !(page.count > 0) || entry.ctx) return null;
   const where = entry.wide ? ALL_TIME : inMonth(entry.month);
-  // Y2: нашли позиции чеков — сервер даёт сумму чеков целиком, а не найденных позиций: так и подписываем
+  // Y2: нашли позиции чеков — сервер даёт сумму чеков целиком, а не найденных позиций. Z4 (критика раунда 11, статус: «чеки
+  // целиком 10 420» не отвечала про молоко): у каждого чека есть первая найденная позиция с суммой («молоко: MLEKO — 190») —
+  // если она есть у всех, суммируем найденные строки; иначе «чеки целиком» и ссылка на историю цены
   const items = entry.pages.some((p) => p.days.some((d) => d.ops.some((o) => o.hit)));
   const count = plural(page.count, ['операция', 'операции', 'операций']);
-  const text = (items ? `${count} с «${entry.f.q.trim()}» · чеки целиком ${foundSum(entry.pages, page)} · ${where}`
+  const q = entry.f.q.trim();
+  const lines = items ? hitSum(entry.pages) : null;
+  const text = (items ? (lines ? `${q}: ${plural(lines.count, ['покупка', 'покупки', 'покупок'])} · ${money(lines.sum)} RSD по строкам, найденным в чеках · ${where}`
+    : `${count} с «${q}» · чеки целиком ${foundSum(entry.pages, page)} · ${where}`)
     : `${count} · ${foundSum(entry.pages, page)} · ${where}`).replace(/ (?=RSD)/, '\u00a0');
-  return h('div', { class: 'found-row' }, h('p', { class: 'found small muted', 'data-say': text }, text), wideLink(entry, nav));
+  return h('div', { class: 'found-row' }, h('p', { class: 'found small muted', 'data-say': text }, text),
+    items && !lines ? h('button', { type: 'button', class: 'link found-price', 'data-focus': 'search-price', on: { click: () => {
+      tap(); nav.push({ kind: 'price', q: { kind: q.toLowerCase() } }, 'search-price'); } } }, `История цены «${q.toLowerCase()}»`) : null,
+    wideLink(entry, nav));
+}
+
+// Z4: сумма найденных строк — только когда загружены все операции и у каждой есть позиция с суммой («… — 190»)
+function hitSum(pages) {
+  if (pages.at(-1).next) return null;
+  const ops = pages.flatMap((p) => p.days.flatMap((d) => d.ops)).filter((o) => o.kind === 'spend' && !o.correction);
+  const nums = ops.map((o) => { const m = /\s[—–-]\s(-?\d[\d\s.,]*)\s*$/.exec(o.hit || ''); return m ? Number(m[1].replace(/\s/g, '').replace(',', '.')) : NaN; });
+  if (!nums.length || nums.some((n) => !Number.isFinite(n))) return null;
+  return { count: nums.length, sum: nums.reduce((t, n) => t + n, 0) };
 }
 
 // X2: сумма итога по грамматике знаков: траты — число, деньги пришли — «возврат +N» словами; смесь — оба числа.
