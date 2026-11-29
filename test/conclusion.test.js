@@ -192,3 +192,11 @@ test('T1+T3: справка говорит словами страницы — �
     assert.doesNotMatch(all, /тратим отложенное|Ещё можно потратить|норма исчерпана/);
   }
 });
+
+test('W1: «почти ровно в норме» открывает тему, которая объясняет и эту фразу', () => {
+  for (const family of [false, true]) {
+    const t = topicsFor({ family }).find((x) => x.id === 'zone-savings');
+    assert.match(t.q, /«почти ровно в норме»/);
+    assert.match(t.a, /1 %|1 %/);
+  }
+});
