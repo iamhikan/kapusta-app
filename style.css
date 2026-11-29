@@ -580,7 +580,8 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .cat-row > :nth-child(2) { grid-column: 3; }
 .cat-row > .cat-share { grid-column: 2; grid-row: 1; }
 .cat-row > .cat-delta { grid-column: 4; }
-.cat-scope { padding: var(--space-3) var(--row-x); border-bottom: 1px solid var(--line); }
+.cats-scope-label, .cats-why { margin: 0; }   /* X3: подпись числа и строка «почему разное» */
+.cats-why .term { display: inline; min-height: 0; }
 .card.list > .more { border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-l) var(--radius-l); }
 .cat-row.cat-head { min-height: 32px; padding-top: 6px; padding-bottom: 6px; }
 .cat-row > :not(:first-child) { text-align: right; }

@@ -132,8 +132,8 @@ test('T2 «Категории»: до первой карточки — одна
   const top = t.kids.filter((k) => k && k.tag);
   const idx = top.findIndex((k) => k.classes.includes('card'));
   assert.ok(idx >= 0 && idx <= 1, `до первой карточки ${idx} рядов`);
-  assert.equal(one(top[idx], 'segmented'), null, 'в карточке итога переключателя нет');
-  assert.ok(one(one(t, 'list'), 'segmented'), 'переключатель — в карточке списка');
+  assert.ok(one(top[idx], 'segmented'), 'X3: переключатель — в карточке итога');
+  assert.equal(one(one(t, 'list'), 'segmented'), null);
 });
 
 test('S2 «Здоровье»: шапка принимает «К текущему месяцу» и имена соседних месяцев', () => {

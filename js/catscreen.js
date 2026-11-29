@@ -127,6 +127,21 @@ function scopeSwitch(entry, nav) {
     opt('scale', 'В лимитах'), opt('all', 'Все траты'));   // решение 51: было «Шкала градусника»
 }
 
+// X3 (критика раунда 9): число над списком без подписи было непонятно — «386 431» здесь, «258 233» на «Здоровье».
+// Переключатель стоит над числом, число подписано областью, одна строка говорит, чем области различаются
+function scopeLabel(entry) {
+  const month = entry.period.kind === 'month';
+  return h('p', { class: 'cats-scope-label muted small' }, entry.scope === 'scale'
+    ? `Потрачено ${month ? 'за месяц' : 'за период'}: как на «Здоровье»` : 'Все траты, вместе с жильём и обязательными');
+}
+
+function scopeWhy(entry) {
+  const term = h('button', { type: 'button', class: 'term', 'data-help': 'in-limits' }, entry.scope === 'scale' ? '«Все траты»' : '«В лимитах»');
+  return h('p', { class: 'cats-why muted small' }, entry.scope === 'scale'
+    ? [term, ' больше: в них есть жильё и обязательные платежи, которых нет в лимитах.']
+    : [term, ' меньше: в них нет жилья и обязательных платежей. Так считает «Здоровье».']);
+}
+
 const SHOWN = 8;
 const FEW = 10;
 const pct = (x) => `${(x * 100).toFixed(1)}%`;
@@ -190,7 +205,6 @@ function list(entry, nav, v) {
     on: { click: () => { tap(); entry.showAll = !entry.showAll; nav.focus('cats-more'); nav.render(); } } },
   hide ? `Ещё ${plural(v.rows.length - SHOWN, word)}` : 'Свернуть', icon(hide ? ICONS.down : ICONS.up, 16)) : null;
   return h('section', { class: 'card list cats' },
-    entry.cat ? null : h('div', { class: 'cat-scope' }, scopeSwitch(entry, nav)),
     h('div', { class: `${v.rowClass} cat-head muted small` }, h('span', {}, entry.cat && !group ? 'подкатегория' : 'категория'),
       // этап V: шапка колонки — подпись, не ссылка (справка «compare» — у вывода над полосой)
       h('span', {}, 'сумма'), v.cmpHead ? h('span', { class: 'cat-delta' }, v.cmpHead) : null),
@@ -338,7 +352,7 @@ export function catsScreen(entry, nav) {
     body = [subHead(entry, nav, v), extra(entry, nav), list(entry, nav, v), ...top(nav, v)];
   } else {
     // S2: переключатель — в карточке итога, не третьим рядом управления над ней
-    body = [h('section', { class: 'card pad stack' }, stripChart(v)), list(entry, nav, v), bars(entry, today), extra(entry, nav)];
+    body = [h('section', { class: 'card pad stack' }, scopeSwitch(entry, nav), scopeLabel(entry), stripChart(v), scopeWhy(entry)), list(entry, nav, v), bars(entry, today), extra(entry, nav)];
   }
   // пока данных нет (загрузка, ошибка, пустой период) переключатель стоит отдельным рядом: его фокус не теряется
   const inCard = !entry.cat && data && !v.empty;

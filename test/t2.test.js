@@ -149,10 +149,10 @@ test('T2 категории: ряда чипов периода нет — ви�
   assert.match(seen(kind), /Месяц/);
   assert.equal(kind.attrs['aria-haspopup'], 'dialog');
   assert.ok(one(t, 'month').kids.length && all(one(t, 'month'), '<button').includes(kind), 'кнопка — в шапке');
-  // переключатель «В лимитах / Все траты» — не над данными в карточке итога, а в шапке таблицы
+  // переключатель «В лимитах / Все траты» — в карточке итога, над числом (X3)
   const hero = all(t, 'card').find((c) => one(c, 'stack') || one(c, 'cats-hero'));
-  assert.equal(one(hero, 'segmented'), null);
-  assert.ok(one(one(t, 'list'), 'segmented'), 'переключатель — в карточке списка');
+  assert.ok(one(hero, 'segmented'), 'X3: переключатель — в карточке итога, над числом');
+  assert.equal(one(one(t, 'list'), 'segmented'), null);
 });
 
 test('T2 категории: лист «Период» — пять видов, текущий отмечен; «Неделя» ставит неделю и закрывает лист', async () => {
