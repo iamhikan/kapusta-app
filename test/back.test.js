@@ -58,3 +58,15 @@ test('после «Назад» и Escape фокус — на кнопку, ко
   assert.equal(returnTo([{ kind: 'ops' }, card]), null);
   assert.equal(returnTo([{ kind: 'health' }]), null);
 });
+
+// M (раунд 16, находка 1): в режиме выбора «Назад» и Escape сначала выходят из выбора, карточка остаётся; лист выше выбора
+test('M1: режим выбора — «Назад» выходит из выбора (не закрывает чек); лист закрывается раньше; второй «Назад» закрывает карточку', () => {
+  const card = { kind: 'card', multi: { sel: [1] } };
+  const stack = [{ kind: 'ops' }, card];
+  assert.equal(backStep(stack), 'multi');
+  assert.equal(showBack(stack), true);
+  assert.equal(escapes(stack), true);
+  assert.equal(returnTo(stack), 'multi');
+  assert.equal(backStep([{ kind: 'ops' }, { ...card, picker: { items: [1] } }]), 'picker', 'лист — раньше выбора');
+  assert.equal(backStep([{ kind: 'ops' }, { ...card, multi: null }]), 'pop');
+});

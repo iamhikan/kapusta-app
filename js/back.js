@@ -6,16 +6,17 @@ export function backStep(stack) {
   if (top.sheet) return 'sheet';
   if (top.picker && top.picker.group && !top.picker.saving) return 'group';
   if (top.picker && !top.picker.saving) return 'picker';
+  if (top.multi) return 'multi';   // M1: выбор позиций чека — «Назад» выходит из выбора, карточка остаётся
   return stack.length > 1 ? 'pop' : null;
 }
 
 export const showBack = (stack) => {
   const top = stack[stack.length - 1];
-  return stack.length > 1 || Boolean(top.help || top.sheet || top.picker);
+  return stack.length > 1 || Boolean(top.help || top.sheet || top.picker || top.multi);
 };
 
 // Escape (клавиатура) закрывает только листы — лист, группу, выбор категории; экраны закрывает «Назад» Telegram
-export const escapes = (stack) => ['help', 'sheet', 'group', 'picker'].includes(backStep(stack));
+export const escapes = (stack) => ['help', 'sheet', 'group', 'picker', 'multi'].includes(backStep(stack));
 
 // куда вернуть фокус после «Назад» и Escape (фаза 15): на кнопку, которая открыла закрытое
 export function returnTo(stack) {
@@ -25,6 +26,7 @@ export function returnTo(stack) {
   if (step === 'sheet') return top.kind === 'cats' ? 'period:kind' : 'filters';
   if (step === 'group') return `catg:${top.picker.group}`;
   if (step === 'picker') return top.picker.from || 'recat';
+  if (step === 'multi') return 'multi';
   if (step === 'pop') return stack[stack.length - 2].focus || null;
   return null;
 }

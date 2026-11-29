@@ -183,6 +183,7 @@ function back() {
   if (step === 'sheet') { top.sheet = false; top.draft = null; return render(); }
   if (step === 'group') { top.picker.group = null; return render(); }
   if (step === 'picker') { top.picker = null; return render(); }
+  if (step === 'multi') { top.multi = null; return render(); }
   if (step !== 'pop') return;
   stack.pop();
   const under = stack[stack.length - 1];
