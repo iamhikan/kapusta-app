@@ -18,7 +18,7 @@ test('открыли на теме: её ответ первым, выделен
   const first = body(s).kids[0];
   assert.ok(first.classes.includes('help-pick'));
   assert.equal(first.attrs['aria-current'], 'true');
-  assert.match(seen(first), /Что значит «сверх N»\?/);
+  assert.match(seen(first), /Что делать, если лимит или месяц «сверх N»\?/);
   assert.match(seen(first), /Что делать: посмотрите самые большие траты лимита: нажмите на строку\./);
   assert.ok(one(s, 'help-all'), 'раздел «Все вопросы»');
   assert.match(seen(one(s, 'help-all').kids[0]), /Все вопросы/);

@@ -186,3 +186,19 @@ test('этап V: справка говорит о нынешнем виде —
   assert.doesNotMatch(by('income').a, /«Сверх дохода»/);
   assert.match(by('day-total').q, /без регулярных и обязательных/);
 });
+
+// Y3: ответ начинается с решения человека, не с рисунка; слов чата нет; новые темы стоят первыми в «Здоровье»
+test('Y3: справка — задачные темы первыми в «Здоровье», «градусника» нет, новая правда о норме и «осталось»', () => {
+  const ts = topicsFor({ family: false });
+  assert.deepEqual(ts.filter((t) => t.group === 'health').slice(0, 3).map((t) => t.id), ['can-spend', 'limit-vs-month', 'norm-gone']);
+  const by = (id) => ts.find((t) => t.id === id);
+  assert.match(by('can-spend').a, /любая новая трата идёт сверх нормы/);
+  assert.match(by('limits').a, /не разрешает тратить/);
+  assert.match(by('limit-vs-month').a, /резерв/);
+  assert.match(by('budget').a, /План месяца/);
+  for (const family of [false, true]) {
+    const all_ = topicsFor({ family }).map((t) => `${t.q} ${t.a} ${t.do || ''}`).join(' ');
+    assert.doesNotMatch(all_, /градусник|Где ещё осталось/i);
+  }
+  for (const id of ['zone-ok', 'zone-fast', 'limits', 'over', 'reserve']) assert.doesNotMatch(by(id).a, /^(Заливка|Штриховка|Полоска)/, id);
+});
