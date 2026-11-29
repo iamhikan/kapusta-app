@@ -240,6 +240,24 @@ const zoneOf = (z) => ({ word: zoneWord(z), tone: ZONE[z.status], help: zoneHelp
 // Норма кончилась меньше чем на NEAR нормы — спокойно и соразмерно: «Почти ровно в норме: сверх 258.» (было «Норма
 // кончилась» над месяцем сверх на 0,1 %); точка и тема справки — по статусу fin, как были
 const NEAR = 0.01;
+const nearOf = (h, n) => h.zone.status === 'savings' && h.norm > 0 && n < h.norm * NEAR;
+
+// X1 (критика 29.11, иерархия: «Почти ровно в норме» над пятью громкими оранжевыми полосами): вывод месяца спокойный —
+// «в норме» или «почти ровно в норме» (норма кончилась меньше чем на NEAR): месяц покрыл перерасход лимитов. Тогда
+// штриховка строк сверх — тихими чернилами (--hatch-soft), а слово «сверх N» — прежними: строки на виду, тревога
+// соразмерна выводу. «Тратим быстрее плана», норма кончилась заметно, сверх дохода, перерасход — штриховка прежняя
+// (--over). Покрыто резервом (state covered) — серая, как было
+export function quietOf(h) {
+  if (!h || h.norm == null || h.left == null || !h.zone) return false;
+  if (h.zone.status === 'ok') return h.left >= 0;
+  if (h.left >= 0) return false;
+  const room = diff(h.norm, h.spent);
+  return nearOf(h, room < 0 ? -room : -h.left);
+}
+// цвет штриховки строки сверх: state сервера, в спокойном месяце — тише
+export const SOFT = 'var(--hatch-soft)';
+const hatchOf = (state, quiet) => (state === 'over' && quiet ? SOFT : COLOR[state]);
+
 function verdictOf(h, zone) {
   const head = (tail, word = zone.word) => ({ text: upper(word), help: zone.help, tone: zone.tone, tail });
   if (h.norm == null) return [head('.')];
@@ -252,7 +270,7 @@ function verdictOf(h, zone) {
       return zone.help === 'zone-income' ? [head(':'), ' траты ', over(`выше нормы на ${fmt(n)}`), '.']
         : [head(':'), ' ', over(`сверх нормы на ${fmt(n)}`), '.'];
     }
-    const near = h.zone.status === 'savings' && h.norm > 0 && n < h.norm * NEAR;
+    const near = nearOf(h, n);
     return [head(':', near ? 'почти ровно в норме' : zone.word), ' ', over(overBy(n)), '.'];
   }
   const left = fmt(Math.max(0, room));
@@ -278,7 +296,7 @@ export const budgetVerdictOf = (h) => { const m = monthLine(h); return m ? m.ver
 function meansOf(h) {
   if (h.left == null || h.left >= 0) return '';
   const link = linkOf(h, reserveHit(h.limits), h.regulars || []);
-  if (link) return coverOf(link);
+  if (link) return coverOf(link, pointsOf(h));
   if (h.closed) return '';
   if (h.zone.status === 'savings') return 'Каждая новая трата уменьшает то, что останется к концу месяца.';
   if (zoneHelp(h.zone) === 'zone-income') return 'Новые траты идут из запасов.';
@@ -286,13 +304,22 @@ function meansOf(h) {
 }
 
 // доля перерасхода (лимитов и регулярных), которую покрыли резерв и остатки других лимитов, — словами: число одно (N
-// лимитов — то, что видно над их штриховкой), «сколько не покрыто» — число вывода
-function coverOf({ n, r, u, g }) {
+// лимитов — то, что видно над их штриховкой), «сколько не покрыто» — число вывода. point — та же фраза указывает, где
+// ещё осталось (X1)
+function coverOf({ n, r, u, g }, point = false) {
   const share = (r + u) / (n + g);
   const head = `Лимиты ушли сверх на ${fmt(n)}`;
-  if (share >= 0.9) return `${head}, но резерв и остатки других лимитов покрыли почти всё.`;
-  return `${head}, резерв и остатки других лимитов покрыли ${share >= 0.5 ? 'большую часть' : 'меньше половины'}.`;
+  const end = point ? `; ${POINT}.` : '.';
+  if (share >= 0.9) return `${head}, но резерв и остатки других лимитов покрыли почти всё${end}`;
+  return `${head}, резерв и остатки других лимитов покрыли ${share >= 0.5 ? 'большую часть' : 'меньше половины'}${end}`;
 }
+
+// X1 (критика 29.11, Ангелина: спокойный вывод над лимитами сверх — ответа «можно ли ещё на X» нет): у идущего месяца со
+// спокойным выводом (quietOf) вторая фраза указывает словами, где ещё осталось, — без новых чисел. Строки «осталось N»
+// — одним нажатием: кнопка свёрнутого списка «Где ещё осталось» (summary.js). Есть только у строк в пределах лимита
+export const POINT = 'где ещё осталось — ниже, в лимитах';
+const leftOf = (h, l) => !h.closed && !l.eaten && l.spent <= l.limit;
+const pointsOf = (h) => !h.closed && quietOf(h) && h.limits.some((l) => leftOf(h, l));
 
 // T1 (критика A3, P3: у экрана лимита не было вывода): вывод экрана лимита — сколько осталось или «Сверх N» (разница
 // показанных чисел); покрыто резервом — спокойно. l — { spent, limit, state }; closed — месяц или период прошёл.
@@ -342,6 +369,7 @@ export function view(h) {
   const plan = h.closed ? 1 : h.day / h.days;
   const rv = reserveHit(h.limits);
   const zone = zoneOf(h.zone);
+  const quiet = rated && quietOf(h);   // X1: месяц покрыл перерасход — штриховка строк сверх тише
 
   const limits = h.limits.map((l) => {
     const share = l.limit ? l.spent / l.limit : 0;
@@ -351,10 +379,10 @@ export function view(h) {
     // решение 82: подпись — label, в «Операции» — key (имя budget.yaml)
     const row = { key: l.key, name: l.label, ops: { limit: l.key }, spent: fmt(l.spent), limit: fmt(l.limit),
       over: l.over && overOf(l) ? overBy(overOf(l)) : '', fill: limitAt ?? Math.max(0, Math.min(1, share)), limitAt,
-      color: COLOR[l.state], state: h.closed && l.state === 'ok' ? 'в лимите' : SAY[l.state], covered: calm,
+      color: hatchOf(l.state, quiet), state: h.closed && l.state === 'ok' ? 'в лимите' : SAY[l.state], covered: calm,
       // R1: в пределах лимита идущего месяца — сколько ещё можно («можно ли ещё на X»); у резерва — что он покрыл.
       // S1: room — то же число для короткого списка «Ещё можно потратить»; разница — из показанных чисел
-      left: !h.closed && !l.eaten && l.spent <= l.limit ? `осталось ${fmt(Math.max(0, diff(l.limit, l.spent)))}` : '',
+      left: leftOf(h, l) ? `осталось ${fmt(Math.max(0, diff(l.limit, l.spent)))}` : '',
       room: fmt(Math.max(0, diff(l.limit, l.spent))) };
     if (calm) row.hint = 'покрыто резервом';
     // резерв: в шапке его операций — чей перерасход и сколько покрыто (решение 51); в строке — короткий вывод,
@@ -374,7 +402,7 @@ export function view(h) {
     // делает с «Потрачено». Основа суммы («обычно за месяц», конверт) — на экране регулярной
     glyph: r.kind === 'mandatory' ? '📌' : '🔁',
     spent: fmt(r.spent), limit: fmt(r.limit), over: overBy(overOf(r)), fill: r.limit / r.spent,
-    limitAt: r.limit / r.spent, color: COLOR.over, state: '', heat: r.limit ? r.spent / r.limit : Infinity }));
+    limitAt: r.limit / r.spent, color: hatchOf('over', quiet), state: '', heat: r.limit ? r.spent / r.limit : Infinity }));
   // T1 (критика A3, P2: два порядка): один порядок строк — по доле израсходованного, сверх лимита — выше; закреплённые
   // ставит первыми pins.js (order). Регулярная — строкой того же списка, по своей доле
   limits.push(...regulars);
@@ -409,6 +437,9 @@ export function view(h) {
     limitsHead: rated ? limitsHeadOf(h) : null,
     // R-9 (ревью 26.11): «Показать все 16» — это 13 лимитов и 3 строки сверх нормы; кнопка говорит, из чего число
     moreLabel: `Показать все: ${count(h.limits.length, ['лимит', 'лимита', 'лимитов'])}`
+      + (regulars.length ? ` и ${count(regulars.length, ['трата', 'траты', 'трат'])} сверх нормы` : ''),
+    // X1: под строками сверх спрятаны лимиты с «осталось N» — кнопка называет ответ («Где ещё осталось»), подпись — что в ней
+    moreSub: `все ${count(h.limits.length, ['лимит', 'лимита', 'лимитов'])}`
       + (regulars.length ? ` и ${count(regulars.length, ['трата', 'траты', 'трат'])} сверх нормы` : ''),
     reserve: reserveDetail(rv),
     // решение 40: скрытые лимиты (show: hot) — отдельной кнопкой; дошли до порога — уже в общем списке (сервер)

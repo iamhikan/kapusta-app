@@ -1,6 +1,6 @@
 // «Бюджет» (этап 7) — продолжение «Все лимиты» на «Здоровье»: ответ /api/budget -> что видит человек. Куда идёт доход
 // (fin limits) и деньги на месяц (fin plan) — только Алексею: Ангелине сервер их не шлёт (решение 11).
-import { amountLines, diff, fmt, LEFT_LABEL, limitsHeadOf, monthLine, OVER_HINT } from './health.js';
+import { amountLines, diff, fmt, LEFT_LABEL, limitsHeadOf, monthLine, OVER_HINT, quietOf, SOFT } from './health.js';
 import { monthTitle } from './ops.js';
 import { FX, dealOf, regularOf } from './regular.js';
 
@@ -46,7 +46,7 @@ const glyphOf = (name) => GLYPH[name] || (/^Регулярные/.test(name) ? '
 // «выигрыш на обмене» (было «к курсу НБС»), «сверх нормы» (было «перебор») — как на «Здоровье» и в чате.
 // Повтор 2 ревью p48a (находка 1): «+N» — только выигрыш, и он зелёный (было без цвета рядом с красной плашкой
 // перерасхода); потеря на обмене в пределах нормы — «−N» и «потеря на обмене», как строка обмена в «Операциях»
-function withGauge(row, e, note) {
+function withGauge(row, e, note, quiet = false) {
   const norm = BARE_NOTE.test(note) ? note : '';
   if (e.spent < 0) {
     const word = row.name === FX ? 'выигрыш на обмене' : 'вернули больше, чем потратили';
@@ -62,7 +62,7 @@ function withGauge(row, e, note) {
     : e.carry ? `в норме ${fmt(e.norm)} + конверт ${fmt(e.carry)}` : BARE_NOTE.test(note) ? note : '';
   return { ...row, note: '', gauge: { name: row.name, focus: `regular:${row.name}`, spent: fmt(e.spent), limit: fmt(e.limit),
     over: over ? `сверх\u00a0${fmt(diff(e.spent, e.limit))}` : '', fill: limitAt ?? (e.limit > 0 ? Math.min(1, e.spent / e.limit) : 0), limitAt,
-    color: over ? 'var(--over)' : 'var(--bar-used)', state: '', hint } };   // этап V: полоса — как у лимита
+    color: over ? (quiet ? SOFT : 'var(--over)') : 'var(--bar-used)', state: '', hint } };   // этап V: полоса — как у лимита; X1: тише в спокойном месяце
 }
 const BARE_NOTE = /^в норме /;
 
@@ -113,7 +113,7 @@ export function budgetView(b, health = null) {
         // R-12: жильё и кредит РФ — «✓ оплачено» в валюте договора и разница строкой; fin до p46a — подпись, как была
         const deal = e && e.contract ? dealOf(e, !!health.closed) : null;
         if (deal) return { ...row, note: '', deal: { paid: deal.paid, status: deal.status, terms: deal.terms, rate: deal.rate } };
-        return e && !e.contract ? withGauge(row, e, row.note) : row;
+        return e && !e.contract ? withGauge(row, e, row.note, quietOf(health)) : row;
       });
       // R-11: у группы регулярных — сколько ушло из её суммы (envelopes есть у каждой строки)
       const spent = g.rows.map((r) => env.get(r.name));
@@ -130,7 +130,8 @@ export function budgetView(b, health = null) {
       : b.norm_parts ? normOf(b.norm_parts) : null,
     limits: {
       title: `Лимиты — ${fmt(lim.rsd)}`,
-      sub: lim.eur ? `${fmt(lim.eur)} €` : '',
+      // X1 (критика 29.11, минимализм: «· 50 € в месяц» в каждой строке): единица — один раз, в подписи «Лимитов»
+      sub: lim.eur ? `${fmt(lim.eur)}\u00a0€\u00a0в\u00a0месяц` : '',   // одной строкой: узко «в / месяц» рвалось
       rows: lim.rows.map((r) => limitOf(r, health)),
       // R1: черта плана на сегодня у полос лимитов — как на «Здоровье»
       plan: health && !health.closed && health.days ? health.day / health.days : null,
@@ -157,8 +158,9 @@ function limitOf(r, health) {
     over: over > 0 ? `сверх ${fmt(over)}` : '', covered: l.state === 'covered',
     left: !health.closed && over === 0 && !l.eaten ? `осталось ${fmt(Math.max(0, diff(l.limit, l.spent)))}` : '',
     fill: limitAt ?? (l.limit > 0 ? Math.max(0, Math.min(1, l.spent / l.limit)) : 0), limitAt,
-    color: STATE_COLOR[l.state] || (over > 0 ? 'var(--over)' : 'var(--bar-used)'), state: '',
-    hint: [r.set ? `${r.set} в месяц` : '', ...marks].filter(Boolean).join(' · ') } };
+    // X1: месяц покрыл перерасход («почти ровно в норме») — штриховка тише, как в строке «Здоровья»
+    color: (quietOf(health) && over > 0 && l.state !== 'covered' ? SOFT : STATE_COLOR[l.state]) || (over > 0 ? 'var(--over)' : 'var(--bar-used)'), state: '',
+    hint: [r.set || '', ...marks].filter(Boolean).join(' · ') } };   // X1: «в месяц» — в подписи «Лимитов»
 }
 
 // из чего норма — фразой: «Это лимиты 195 089 и резерв 62 886.»; лимиты больше нормы — словом предупреждения, без
@@ -185,7 +187,9 @@ function planView(p, word, month) {
     verdict: p.transfer
       ? { word: 'не хватает', text: 'Перевести себе с ПР', value: `${fmt(p.transfer)} RSD${p.transfer_eur ? ` (≈ ${p.transfer_eur})` : ''}`,
         tone: 'warn' }
-      : { word: 'хватает', text: 'Переводить с ПР не нужно', value: `сверху ${fmt(p.spare)} RSD`, tone: 'good' },
+      // X1 (критика 29.11, P1: зелёное «✓ хватает … сверху N» рядом с «Сверх дохода … N»): подлежащее названо, остаток —
+      // «останется» («сверху» и «сверх» — почти одно слово с разным смыслом), без зелёного: он — только приход и выигрыш
+      : { word: 'хватает', text: `Наличных и карт хватает: останется ${fmt(p.spare)} RSD.`, value: 'Переводить с ПР не нужно.', tone: '' },
     // решение 60: имя — как у итога на «Здоровье», дата — явно (fin plan считает на утро 1-го, «Здоровье» — сейчас);
     // итог «≈» по курсу НБС, слагаемые через «+» — в разбивке (ревью: «1 752 566» над «175 362 RSD» — как опечатка)
     have: { label: `Наличные и карты на 1 ${OF_MONTH[m - 1]}`, value: `≈ ${fmt(p.have_rsd)}`, sub: `${amountLines(have).join(' + ')} по курсу НБС` },

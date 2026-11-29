@@ -96,7 +96,10 @@ test('решение 82: резерв покрыл не всё — «части�
   // R1: было «Не покрыто 1 — на столько меньше осталось другим лимитам»
   assert.equal(sayIt(s.limitsHead), '2 лимита сверх, резерв кончился.');
   assert.equal(sayIt(s.details[0]), 'Лимиты сверх на 3 001. Резерв покрыл 3 000 и кончился: остальные 1 берутся из других лимитов.');
-  assert.deepEqual(s.limits.filter((l) => l.over).map((l) => l.color), ['var(--over)', 'var(--over)']);
+  // X1: вывод месяца «в норме» — штриховка тише; «тратим быстрее плана» — чернилами предупреждения
+  assert.deepEqual(s.limits.filter((l) => l.over).map((l) => l.color), ['var(--hatch-soft)', 'var(--hatch-soft)']);
+  const fast = view(await served({ ...short, zone: { status: 'fast', word: 'тратим быстрее плана' } }));
+  assert.deepEqual(fast.limits.filter((l) => l.over).map((l) => l.color), ['var(--over)', 'var(--over)']);
 });
 
 // сервер, который запоминает пути запросов «Операций»

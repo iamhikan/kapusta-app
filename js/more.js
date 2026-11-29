@@ -245,12 +245,13 @@ function limitsCard(v, rows, limit) {
     leftLabel: v.leftLabel, draw: limit }));
 }
 
-const OK = 'M5 12.5l4.5 4.5L19 7.5';
 const WARN = ['M12 7v6', 'M12 17h.01'];
 
 // «Деньги на …» (правка 5, ui-ux-pro-max 13.11): вывод — первой строкой с плашкой (слово и значок, не только цвет),
-// ниже «есть / нужно» числами и полоса; разбивка сумм — под «Из чего суммы» (details: раскрыть может и диктор)
-const pill = (v) => h('span', { class: `pill ${v.tone}` }, icon(v.tone === 'good' ? OK : WARN, 14), v.word);
+// ниже «есть / нужно» числами и полоса; разбивка сумм — под «Из чего суммы» (details: раскрыть может и диктор).
+// X1 (критика 29.11, P1): «хватает» — словом цветом текста, без зелёной плашки и ✓ (зелёный — только приход и выигрыш);
+// плашка — только у «не хватает»: тут можно действовать
+const pill = (v) => (v.tone ? h('span', { class: `pill ${v.tone}` }, icon(WARN, 14), v.word) : h('span', { class: 'nowrap plan-word' }, v.word));
 
 export function planCard(p) {
   return h('section', { class: 'card pad stack plan' },
@@ -261,7 +262,7 @@ export function planCard(p) {
 function planBody(p) {
   const v = p.verdict;
   return [
-    h('div', { class: 'stack-0' }, h('b', { class: 'plan-verdict' }, v.text), h('span', { class: `small ${v.tone === 'good' ? 'muted' : v.tone}` }, v.value)),
+    h('div', { class: 'stack-0' }, h('b', { class: 'plan-verdict' }, v.text), h('span', { class: `small ${v.tone || 'muted'}` }, v.value)),
     h('div', { class: 'plan-cols' },
       h('div', { class: 'stack-0' }, h('span', { class: 'muted small' }, p.have.label), h('b', { class: 'stat' }, p.have.value)),
       h('div', { class: 'stack-0' }, h('span', { class: 'muted small' }, p.need.label), h('b', { class: 'stat' }, p.need.value))),

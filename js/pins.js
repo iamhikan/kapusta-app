@@ -1,6 +1,6 @@
 // Закреплённые лимиты (этап F): человек закрепляет лимит на экране его операций, и на «Здоровье» он стоит первым —
 // и в свёрнутом списке тоже. Хранится в CloudStorage, у каждого человека свой список (ключ budget-лимита, как в /api/tx).
-import { h, icon } from './dom.js';
+import { h } from './dom.js';
 import { readJson, writeJson } from './keep.js';
 
 export const KEY = 'pins';
@@ -27,13 +27,12 @@ export function order(rows, pins = []) {
   return [...sorted.filter(on).map((l) => ({ ...l, pinned: true })), ...sorted.filter((l) => !on(l))];
 }
 
-export const pinIcon = (size = 14) => icon(['M12 17v5', 'M9 3h6l-1 6 3 3H7l3-3z'], size);
-
 const SAID = { on: 'Закреплено на «Здоровье»', off: 'Откреплено' };
 
 // закрепление на экране лимита (T1, критика A3, P3: кнопка «Закрепить» в обоих состояниях). Не закреплён — кнопка
 // «Закрепить на «Здоровье»» и строка, зачем; закреплён — «Закреплено ✓» и кнопка «Открепить». У обеих кнопок один ключ
-// фокуса: после нажатия фокус остаётся на месте; что сделано, диктор слышит из живой зоны (data-say строки)
+// фокуса: после нажатия фокус остаётся на месте; что сделано, диктор слышит из живой зоны (data-say строки).
+// X1 (критика 29.11, P3): булавки нет — её форма спорила с 📌 обязательного платежа; закреплённое — словами
 export function pinControl(key, entry, nav) {
   if (!key || !nav.pins) return null;
   const on = nav.pins.has(key);
@@ -41,13 +40,13 @@ export function pinControl(key, entry, nav) {
   const say = entry.pinTouched ? SAID[on ? 'on' : 'off'] : null;
   if (on) {
     return h('div', { class: 'pin-row on' },
-      h('span', { class: 'pin-state' }, pinIcon(16), 'Закреплено ✓'),
+      h('span', { class: 'pin-state' }, 'Закреплено ✓'),
       h('button', { type: 'button', class: 'link pin-toggle', 'data-focus': 'pin-toggle',
         'aria-label': 'Открепить от «Здоровья»', on: { click: flip } }, 'Открепить'),
       h('p', { class: 'pin-note muted small', 'data-say': say }, 'Стоит первым в лимитах «Здоровья».'));
   }
   return h('div', { class: 'pin-row' }, h('button', { type: 'button', class: 'chip-btn pin-toggle', 'data-focus': 'pin-toggle',
-    on: { click: flip } }, pinIcon(16), 'Закрепить на «Здоровье»'),
+    on: { click: flip } }, 'Закрепить на «Здоровье»'),
   h('p', { class: 'pin-note muted small', 'data-say': say }, say || 'Закреплённый лимит всегда наверху «Здоровья».'));
 }
 
@@ -58,21 +57,22 @@ export function pinToggle(entry, nav) {
 
 // P5 (повтор ревью, статус): подпись над строками «осталось N» (норма месяца кончилась) стоит ТОЛЬКО над блоком лимитов в
 // пределах, а не над всей карточкой. Закреплённые — своя группа («Закреплённые»), остальные после неё — «Остальные», пока
-// блок «осталось» не начался. Нормы нет или она не кончилась — подписей нет. rows — после order(); isLeft(row) — у строки
-// есть «осталось N»; draw(row) — её DOM; возвращает плоский список узлов для карточки
+// блок «осталось» не начался. X1 (критика 29.11, P3): группа «Закреплённые» — всегда, когда есть закреплённые: она и есть
+// знак закрепления (значка-булавки у строки нет). Норма не кончилась — подписи «осталось» нет. rows — после order();
+// isLeft(row) — у строки есть «осталось N»; draw(row) — её DOM; возвращает плоский список узлов для карточки
 export const PINNED_LABEL = 'Закреплённые';
 export const REST_LABEL = 'Остальные';
 export function captioned(rows, { normGone, isLeft, leftLabel, draw }) {
   const cap = (text) => h('div', { class: 'within-head small muted' }, text);
-  if (!normGone) return rows.map(draw);
-  const out = [];
   const pinned = rows.filter((r) => r.pinned);
+  if (!normGone && !pinned.length) return rows.map(draw);
+  const out = [];
   const rest = rows.filter((r) => !r.pinned);
   if (pinned.length) {
     out.push(cap(PINNED_LABEL), ...pinned.map(draw));
-    if (rest.length && !isLeft(rest[0])) out.push(cap(REST_LABEL));
+    if (rest.length && !(normGone && isLeft(rest[0]))) out.push(cap(REST_LABEL));
   }
-  let done = false;
+  let done = !normGone;
   for (const r of rest) {
     if (!done && isLeft(r)) { out.push(cap(leftLabel)); done = true; }
     out.push(draw(r));

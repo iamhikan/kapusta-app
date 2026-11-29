@@ -8,7 +8,7 @@ import { barsRange, canNext, KINDS, periodEnd, periodInText, periodOf, periodSub
 import { DIALOG, failBody, loadOps, newOps, opsScreen } from './screens.js';
 import { monthNav, periodHome, periodNames } from './monthnav.js';
 import { kindButton, periodSheet } from './periodbar.js';
-import { fmt, limitVerdict } from './health.js';
+import { fmt, limitVerdict, quietOf, SOFT } from './health.js';
 import { pinControl } from './pins.js';
 
 const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -271,14 +271,16 @@ function limitOf(entry, nav) {
   const nums = known || { spent: l.spent, limit: l.limit, state: l.spent > l.limit ? 'over' : 'ok' };
   const closed = hh ? !!hh.closed : p.to < (nav.today ? nav.today() : p.to);
   return { key, spent: nums.spent, limit: nums.limit, state: nums.state, closed,
-    normGone: !!(hh && !hh.closed && hh.left != null && hh.left < 0) };
+    normGone: !!(hh && !hh.closed && hh.left != null && hh.left < 0), quiet: !!hh && quietOf(hh) };
 }
 
-// полоса лимита: сверх — до потраченного, метка лимита и штриховка; в лимите — нейтральная заливка (как в строке лимита)
+// полоса лимита: сверх — до потраченного, метка лимита и штриховка; в лимите — нейтральная заливка (как в строке лимита).
+// X1: месяц покрыл перерасход — штриховка тише (--hatch-soft), как в строке «Здоровья»; слово «Сверх N» — прежнее
 function barOf(lim) {
   const over = Math.round(lim.spent) > Math.round(lim.limit);
   if (!(lim.limit > 0)) return { fill: 0, limitAt: lim.spent > 0 ? 0 : null, color: lim.spent > 0 ? 'var(--over)' : 'var(--bar-used)' };
-  if (over) return { fill: lim.limit / lim.spent, limitAt: lim.limit / lim.spent, color: lim.state === 'covered' ? 'var(--muted)' : 'var(--over)' };
+  if (over) return { fill: lim.limit / lim.spent, limitAt: lim.limit / lim.spent,
+    color: lim.state === 'covered' ? 'var(--muted)' : lim.quiet ? SOFT : 'var(--over)' };
   return { fill: Math.max(0, Math.min(1, lim.spent / lim.limit)), limitAt: null, color: 'var(--bar-used)' };
 }
 
@@ -339,9 +341,11 @@ export function catsScreen(entry, nav) {
       h('section', { class: 'card', style: { height: '190px' } }), h('section', { class: 'card', style: { height: '320px' } }));
   } else if (lim) {
     // T1: экран лимита — вывод, полоса, «Закрепить», потом то же, что у категории; трат нет — так и сказано
+    // X1 (критика 29.11, минимализм): таблица из одной строки — та же категория, что и лимит, — не нужна: её сумма —
+    // в шапке, операции — «Все операции» там же
     body = [limitHead(entry, nav, lim), pinControl(lim.key, entry, nav), v.empty
       ? h('p', { class: 'note-text muted small limit-empty' }, `За ${periodInText(entry.period)} трат «${entry.title.toLowerCase()}» нет.`)
-      : [extra(entry, nav), list(entry, nav, v), ...top(nav, v)]];
+      : [extra(entry, nav), v.rows.length > 1 ? list(entry, nav, v) : null, ...top(nav, v)]];
   } else if (v.empty) {
     // холст 6.3: пустой период — «трат нет» и переход к прошлому периоду
     const prev = shiftPeriod(entry.period, -1);

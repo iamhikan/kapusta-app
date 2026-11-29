@@ -180,7 +180,9 @@ test('строка лимита сверх: «сверх N» — словом п
   assert.equal(shown(one(row, 'over-word')), 'сверх 47 466');
   assert.ok(!classesOf(row).includes('bad'), 'число «потрачено» и строка — без красного');
   assert.equal(one(row, 'fill').style.background, 'var(--bar-used)');
-  assert.equal(one(row, 'over').style.color, 'var(--over)');
+  // X1: «почти ровно в норме» — штриховка тише; «сверх N» — чернилами предупреждения
+  assert.equal(one(row, 'over').style.color, 'var(--hatch-soft)');
+  assert.ok(!one(row, 'over-word').classes.includes('calm'));
   assert.equal(flat(heard(row)), 'Красота: 53 342 из 5 876, сверх на 47 466');
   const body2 = one(row, 'limit-body').kids;
   assert.ok(body2.indexOf(one(row, 'limit-note')) > body2.indexOf(one(row, 'bar')), 'слово — под полосой, у штриховки');
@@ -228,7 +230,7 @@ test('«Показать все» — работает: строки по умо
   assert.equal(count(), 5, 'T1: по умолчанию — пять строк одного вида');
   assert.equal(all(list(), 'limit-mini').length, 0, 'второго вида строки нет');
   const more = all(list(), 'more')[0];
-  assert.equal(text(more), 'Показать все: 13 лимитов и 3 траты сверх нормы');
+  assert.equal(text(more), 'Где ещё осталось все 13 лимитов и 3 траты сверх нормы');   // X1: под строками сверх — лимиты с «осталось N»: кнопка называет ответ
   more.handlers.click({});
   assert.equal(n.renders, 1);
   assert.equal(count(), 16);

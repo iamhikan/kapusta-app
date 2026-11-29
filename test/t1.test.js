@@ -131,7 +131,7 @@ test('T1: «Показать все» — все строки в том же п�
   reset();
   const n = nav();
   const more = all(find(nodes(NOV, n), 'limits-list'), 'more')[0];
-  assert.equal(text(more), 'Показать все: 13 лимитов и 3 траты сверх нормы');
+  assert.equal(text(more), 'Где ещё осталось все 13 лимитов и 3 траты сверх нормы');   // X1: под строками сверх — лимиты с «осталось N»: кнопка называет ответ
   more.handlers.click({});
   const card = find(nodes(NOV, n), 'limits-list');
   assert.deepEqual(keys(card), ['limit:красота', 'limit:транспорт', 'limit:питомцы', 'limit:здоровье', 'regular:банк',
@@ -174,7 +174,7 @@ test('T1: вывод «Бюджета» — та же фраза и та же ф
   const entry = { kind: 'budget', month: '2026-11', data: B };
   const tree = moreScreen(entry, nav(null, { health: () => NOV }));
   assert.equal(text(one(tree, 'verdict')), 'Почти ровно в норме: сверх 258.');
-  assert.equal(text(one(tree, 'means')), 'Лимиты ушли сверх на 93 184, но резерв и остатки других лимитов покрыли почти всё.');
+  assert.equal(text(one(tree, 'means')), 'Лимиты ушли сверх на 93 184, но резерв и остатки других лимитов покрыли почти всё; где ещё осталось — ниже, в лимитах.');
   assert.equal(text(one(tree, 'limits-sum')), '5 лимитов сверх, резерв кончился.');
   assert.deepEqual(keys(tree), ['limit:красота', 'limit:транспорт', 'limit:резерв', 'limit:продукты', 'limit:еда вне дома', 'limit:одежда']);
   const pins = createPins(null);
