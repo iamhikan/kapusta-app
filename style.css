@@ -987,3 +987,6 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   .fold-sum > .nowrap { white-space: normal; }   /* «38 649 из 47 812» — перенос перед «из», не за край */
   .limit .row > .limit-sum { white-space: normal; text-align: right; }
 }
+
+/* Z6: последняя строка листа «Фильтры» не уходит под затемнение липкой кнопки (его высота — 14px) */
+.sheet > .toggle { margin-bottom: calc(14px + var(--space-2)); }

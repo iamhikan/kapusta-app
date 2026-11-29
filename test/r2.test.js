@@ -115,6 +115,12 @@ test('R2: лист «Фильтры» — на кнопке число выбр�
   assert.equal(label(opsScreen(e, n)), 'Показать · 1 фильтр');
   const reset = all(opsScreen(e, n), '<button').find((b) => b.attrs['data-focus'] === 'sheet:reset');
   assert.equal(seen(reset), 'Сбросить');
+  // Z6: как у других листов — «Закрыть» в шапке; последняя строка не прячется под затемнением липкой кнопки
+  const close = all(opsScreen(e, n), '<button').find((b) => b.attrs['data-focus'] === 'sheet:close');
+  assert.equal(seen(close), 'Закрыть');
+  close.handlers.click({});
+  assert.equal(e.sheet, false);
+  assert.match(readFileSync(new URL('../style.css', import.meta.url), 'utf8'), /\.sheet > \.toggle \{ margin-bottom: calc\(14px \+ var\(--space-2\)\); \}/);
 });
 
 test('R2: лист выбора категории — «Категория: Кофейня», не «Категория для Кофейня»', () => {

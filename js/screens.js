@@ -449,8 +449,10 @@ function sheet(entry, nav) {
   return h('div', { class: 'sheet-back', on: { click: (e) => { if (e.target === e.currentTarget) close(); } } },
     h('div', { class: 'sheet', ...DIALOG, 'aria-label': 'Фильтры' },
       h('div', { class: 'row' }, h('h2', {}, 'Фильтры'),
-        h('button', { type: 'button', class: 'link', 'data-focus': 'sheet:reset', on: { click: () => {
-          tap(); Object.assign(draft, { account: '', who: '', source: '', flag: false }); nav.render(); liveCount(entry, nav); } } }, 'Сбросить')),
+        h('div', { class: 'row' },
+          h('button', { type: 'button', class: 'link', 'data-focus': 'sheet:reset', on: { click: () => {
+            tap(); Object.assign(draft, { account: '', who: '', source: '', flag: false }); nav.render(); liveCount(entry, nav); } } }, 'Сбросить'),
+          h('button', { type: 'button', class: 'link', 'data-focus': 'sheet:close', on: { click: () => { tap(); close(); } } }, 'Закрыть'))),
       // группа чипов подписана (critique 12.11, P2 № 4): иначе диктор слышит три «все» подряд без имени группы
       ...filters(nav.accounts()).map((g) => filterGroup(g, entry, draft, nav)),
       h('label', { class: 'toggle' }, h('span', {}, FLAG),
