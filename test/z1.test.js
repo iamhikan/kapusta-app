@@ -93,3 +93,10 @@ test('Z9: касание термина — не меньше 44 px при лю�
 test('Z8: кольцо фокуса на вопросе справки — снаружи заголовка, не поверх текста', () => {
   assert.match(css, /\.help-sheet h4:focus-visible \{ outline-offset: 3px; \}/);
 });
+
+// R13: сегмент «Отложить» в полосе — тот же точечный контур, что в легенде, не сплошной
+test('R13: сегмент «Отложить» в полосе — точечный контур, без сплошной обводки', () => {
+  const rules = css.match(/\.alloc > span\[style\*="--split-5"\][^{]*\{[^}]*\}/g).join('\n');
+  assert.match(rules, /dotted/);
+  assert.doesNotMatch(rules, /box-shadow/);
+});

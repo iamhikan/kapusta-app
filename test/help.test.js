@@ -206,3 +206,10 @@ test('Y3: справка — задачные темы первыми в «Зд�
   }
   for (const id of ['zone-ok', 'zone-fast', 'limits', 'over', 'reserve']) assert.doesNotMatch(by(id).a, /^(Заливка|Штриховка|Полоска)/, id);
 });
+
+// R13: ответ «норма кончилась» — законченные предложения, без обрыва «пока из денег»
+test('R13: ответ «норма кончилась» читается целиком', () => {
+  const t = topicsFor({ family: false }).find((x) => x.id === 'zone-savings');
+  assert.doesNotMatch(t.a, /пока из денег/);
+  assert.match(t.a, /они забирают деньги, которые вы собирались отложить/);
+});
