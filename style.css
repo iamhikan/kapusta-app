@@ -1011,10 +1011,12 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
    есть): на первом экране «Операций» — заголовок первого дня и хотя бы одна операция */
 @media (max-width: 240px) {
   .month { grid-template-columns: minmax(0, 1fr) 44px; }
-  .month > .month-title > .month-unit, .month > .month-title > .month-top { grid-column: 1; grid-row: 1; }
+  .month > .month-title > .month-unit { grid-column: 1 / -1; grid-row: 2; }   /* R13: стрелки и название — на всю ширину под строкой «?» */
+  .month > .month-title > .month-top { grid-column: 1; grid-row: 1; }
   .month > .help-btn { grid-column: 2; grid-row: 1; }
   .month h1, .month-label { font-size: var(--text-s, 14px); }
-  .month-unit { gap: var(--space-1); }
+  .month-unit { gap: var(--space-2); }
+  .month-unit > h1, .month-unit > .month-h, .month-unit > .month-label { padding: 0 var(--space-1); }
   .tab { font-size: 10px; padding: 0 var(--space-1); letter-spacing: 0; }   /* R13: три подписи в ряд — не касаются друг друга */
   .marks-hint { display: none; }
 }
