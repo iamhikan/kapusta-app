@@ -343,7 +343,8 @@ export function catsScreen(entry, nav) {
   const data = entry.data;
   const v = data ? catsView(data) : null;
   const lim = data ? limitOf(entry, nav) : null;
-  const sub = periodSub(entry.period, today, data && data.prev);
+  // K2: у экрана лимита сравнения нет — подпись без «к 1–29 октября»
+  const sub = periodSub(entry.period, today, lim ? null : data && data.prev);
   let body;
   if (entry.error && !data) {
     body = failBody('cats', entry, nav, () => loadCats(entry, nav));

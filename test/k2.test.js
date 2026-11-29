@@ -1,0 +1,28 @@
+// Этап K2 (раунд 14, свежая критика 32/40). Числа — w1fix.js (стенд 29.11) и придуманные.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { all, one, seen } from './fakedom.js';
+import { view } from '../js/health.js';
+import { catsScreen, loadCats, newLimit } from '../js/catscreen.js';
+import { createPins } from '../js/pins.js';
+import { NOV } from './w1fix.js';
+
+const flat = (s) => String(s).replace(/\s+/g, ' ').trim();
+const text = (el) => flat(seen(el));
+const nav = (extra = {}) => {
+  const n = { pins: createPins(null), pushed: [], focused: [], push(e) { n.pushed.push(e); }, render() {},
+    focus(k) { n.focused.push(k); }, today: () => '2026-11-29', health: () => NOV, savePeriod() {}, ...extra };
+  return n;
+};
+
+// п. 3: экран лимита ничего не сравнивает с прошлым месяцем — подпись «к 1–29 октября» там лишняя
+test('K2-3: экран лимита — под названием периода нет «к 1–29 октября»', async () => {
+  const OWN = { from: '2026-11-01', to: '2026-11-30', end: '2026-11-29', scope: 'scale', cat: 'Expenses:Family:Food', total: 43275,
+    prev: { from: '2026-10-01', to: '2026-10-29', total: 40000 }, name: 'продукты', limit: { name: 'продукты', own: true, limit: 52886, spent: 43275 },
+    cats: [{ key: 'Expenses:Family:Food', name: 'продукты', rsd: 43275, share: 1, exact: true, prev: 40000 }], top: [] };
+  const n = nav({ get: async () => ({ data: OWN }) });
+  const e = newLimit('2026-11', 'продукты', 'Продукты');
+  await loadCats(e, n);
+  assert.doesNotMatch(text(catsScreen(e, n)), /к 1–29 октября/);
+  assert.match(text(catsScreen(e, n)), /1–29 ноября/);
+});

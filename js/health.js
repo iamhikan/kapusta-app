@@ -158,7 +158,7 @@ export function limitsHeadOf(h, { plain = false } = {}) {
     if (!rv.short) return [...head, ...res, ' покрыл всё.'];
     const link = linkOf(h, rv, regs);
     // Q2: число вместо оборота «почти всё остальное» — те же слагаемые, что под «Подробнее»
-    return [...head, ...res, ` покрыл ${fmt(rv.res.eaten)}`, link && link.u > 0 ? `, остатки других лимитов — ${fmt(link.u)}.` : ' и кончился.'];
+    return [...head, ...res, ` покрыл ${fmt(rv.res.eaten)}`, link && link.u > 0 ? `, другие лимиты потратили меньше на ${fmt(link.u)}.` : ' и кончился.'];
   }
   return regs.length ? [`Все лимиты в пределах, но ${count(regs.length, REGS)} выше обычного.`] : ['Все лимиты в пределах.'];
 }
@@ -177,7 +177,7 @@ function detailsOf(h, rv) {
   if (link) {
     // Q2 (ревью раунда 12: «93 184 − 43 324 = 258» не сходилось): все слагаемые, по числу в строке, в порядке вычитания
     lines.push([`Лимиты ушли сверх на ${fmt(link.n)}.`], [`Резерв покрыл ${fmt(link.r)} и кончился.`]);
-    if (link.u > 0) lines.push([`Остатки других лимитов покрыли ${fmt(link.u)}.`]);
+    if (link.u > 0) lines.push([`Другие лимиты потратили меньше на ${fmt(link.u)}.`]);
     if (link.g > 0) lines.push([`Регулярные платежи выше обычного: +${fmt(link.g)}.`]);
     lines.push(['Итого месяц ', over(`сверх нормы на ${fmt(link.k)}`), '.']);
   } else if (hot.length) {
