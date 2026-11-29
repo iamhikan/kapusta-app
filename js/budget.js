@@ -131,7 +131,7 @@ export function budgetView(b, health = null) {
     limits: {
       title: `Лимиты — ${fmt(lim.rsd)}`,
       // X1 (критика 29.11, минимализм: «· 50 € в месяц» в каждой строке): единица — один раз, в подписи «Лимитов»
-      sub: lim.eur ? `${fmt(lim.eur)} € в месяц` : '',
+      sub: lim.eur ? `${fmt(lim.eur)}\u00a0€\u00a0в\u00a0месяц` : '',   // одной строкой: узко «в / месяц» рвалось
       rows: lim.rows.map((r) => limitOf(r, health)),
       // R1: черта плана на сегодня у полос лимитов — как на «Здоровье»
       plan: health && !health.closed && health.days ? health.day / health.days : null,
