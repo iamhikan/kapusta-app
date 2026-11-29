@@ -34,8 +34,8 @@ const level = (v) => (v <= 0 ? 0 : v <= LEVELS[0] ? 1 : v <= LEVELS[1] ? 2 : v <
 
 // tiny — план дня, ниже которого нормы на день почти нет (десятая доля обычного дня)
 function tone(v, plan, tiny = 0) {
+  if (plan <= 0 || plan < tiny) return 'gone';   // Y3: сначала план — «0 при плане 0» не «в плане»
   if (v <= 0) return 'good';
-  if (plan <= 0 || plan < tiny) return 'gone';
   const r = v / plan;
   return r > 2 ? 'bad' : r > 1 ? 'warn' : 'good';
 }
