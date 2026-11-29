@@ -347,7 +347,11 @@ export function found(entry, nav) {
   const page = entry.pages[0];
   if (!entry.f.q || !page || !(page.count > 0) || entry.ctx) return null;
   const where = entry.wide ? ALL_TIME : inMonth(entry.month);
-  const text = `${plural(page.count, ['операция', 'операции', 'операций'])} · ${foundSum(entry.pages, page)} · ${where}`.replace(/ (?=RSD)/, '\u00a0');
+  // Y2: нашли позиции чеков — сервер даёт сумму чеков целиком, а не найденных позиций: так и подписываем
+  const items = entry.pages.some((p) => p.days.some((d) => d.ops.some((o) => o.hit)));
+  const count = plural(page.count, ['операция', 'операции', 'операций']);
+  const text = (items ? `${count} с «${entry.f.q.trim()}» · чеки целиком ${foundSum(entry.pages, page)} · ${where}`
+    : `${count} · ${foundSum(entry.pages, page)} · ${where}`).replace(/ (?=RSD)/, '\u00a0');
   return h('div', { class: 'found-row' }, h('p', { class: 'found small muted', 'data-say': text }, text), wideLink(entry, nav));
 }
 
@@ -386,9 +390,10 @@ function liveCount(entry, nav) {
   if (entry.liveTimer.unref) entry.liveTimer.unref();
 }
 
-// W2: лист не показывает всё сразу — 4 первых кошелька и «Ещё N»; «Источник» свёрнут, на строке — выбранное. Выбранное
+// W2: лист не показывает всё сразу — первые кошельки и «Ещё N»; «Источник» свёрнут, на строке — выбранное. Выбранное
 // из скрытых остаётся на виду
-const SHOWN_WALLETS = 4;
+const TREND = ['M3 17l6-6 4 4 8-8', 'M15 7h6v6'];   // Y2: «история цены» — линия вверх
+const SHOWN_WALLETS = 3;   // Y2: «все» и три кошелька
 function filterGroup(g, entry, draft, nav) {
   const fold = entry.fold || (entry.fold = {});
   const chipBtn = ([label, v]) => h('button', { type: 'button',
@@ -409,7 +414,7 @@ function filterGroup(g, entry, draft, nav) {
   let chips = g.chips;
   let rest = 0;
   if (g.key === 'account' && chips.length > SHOWN_WALLETS + 1 && !fold.account) {
-    const head = chips.slice(0, SHOWN_WALLETS + 1);   // «все» и 4 кошелька
+    const head = chips.slice(0, SHOWN_WALLETS + 1);   // «все» и три кошелька
     const keep = chips.slice(SHOWN_WALLETS + 1).filter((c) => c[1] && c[1] === draft.account);
     rest = chips.length - head.length - keep.length;
     chips = [...head, ...keep];
@@ -518,6 +523,25 @@ function marksBlock(entry, nav) {
 export const marksHint = () => term('marks', 'Значки ', h('span', { 'aria-hidden': 'true' }, '🔁 📌'),
   h('span', { class: 'sr' }, 'регулярных и обязательных трат'), ' — что значат?');
 
+// Y2: большой палец тянется вниз, а поиск — вверху: прокрутили дальше экрана — «Наверх» в правом нижнем углу; нажатие
+// возвращает к началу и ставит курсор в поиск. Метка-сторож (.top-mark) на высоте экрана: ушла из вида — кнопка видна
+function toTop(nav) {
+  const btn = h('button', { type: 'button', class: 'to-top', hidden: true, 'aria-label': 'Наверх, к поиску', 'data-focus': 'to-top',
+    on: { click: () => {
+      tap();
+      const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+      nav.focus('ops-q');
+      const q = document.getElementById && document.getElementById('ops-q');
+      if (q) q.focus({ preventScroll: true });
+    } } }, icon(ICONS.up, 20));
+  const mark = h('div', { class: 'top-mark', 'aria-hidden': 'true' });
+  if ('IntersectionObserver' in globalThis) {
+    new IntersectionObserver((xs) => { const x = xs.at(-1); if (x) btn.toggleAttribute('hidden', x.isIntersecting || x.boundingClientRect.top > 0); }).observe(mark);
+  }
+  return h('div', { class: 'to-top-wrap' }, mark, btn);
+}
+
 export function opsScreen(entry, nav) {
   const list = days(entry);
   // категория в строке не нужна только на экране категории, лимита, регулярной; у экрана дня (R-2) — нужна: значок
@@ -546,7 +570,7 @@ export function opsScreen(entry, nav) {
         on: { click: () => { tap(); loadOps(entry, nav, true); } } }, entry.loading ? 'Загружаю…' : 'Показать ещё') : null);
   }
   const top = entry.ctx ? [head(entry, nav), pinToggle(entry, nav)] : [entry.f.account ? accountHead(entry, nav) : null, toolbar(entry, nav)];
-  const screen = h('div', { class: 'screen with-tabs' }, top, body,
+  const screen = h('div', { class: 'screen with-tabs' }, top, body, entry.ctx ? null : toTop(nav),
     entry.sheet ? sheet(entry, nav) : null);
   const more = screen.querySelector('.more');
   if (more && 'IntersectionObserver' in globalThis) {           // долистали до конца — следующие 50 сами
@@ -647,7 +671,7 @@ function factsCard(entry, nav, v) {
     c.can ? h('button', { type: 'button', class: 'link', 'data-focus': 'recat', on: { click: () => {
       tap(); entry.picker = { item: null, q: '', chosen: null, all: false, group: null, from: 'recat' }; nav.focus('sheet');
       nav.render(); } } }, 'Сменить', icon(ICONS.right, 14)) : null),
-    v.wallet ? kv('Кошелёк', h('span', { class: 'grow kv-val' }, tile(v.wallet.tile, 22), v.wallet.name)) : null,
+    v.wallet ? kv(v.wallet.label, h('span', { class: 'grow kv-val' }, tile(v.wallet.tile, 22), v.wallet.name)) : null,
     kv(v.who.label, h('span', { class: 'grow' }, v.who.value)));
 }
 
@@ -745,9 +769,14 @@ export function cardScreen(entry, nav) {
       return h('button', { type: 'button', class: 'line op', 'data-focus': `item:${n}`,
         on: { click: () => { tap(); nav.push({ kind: 'price', q: itemPrice(entry.data, n) }); } } }, ...kids);
     }
-    return h('button', { type: 'button', class: `line op${changed ? ' changed' : ''}`, 'data-focus': `item:${n}`,
-      on: { click: () => { tap(); entry.picker = { item: n, q: '', chosen: null, all: false, group: null, from: `item:${n}` };
-        nav.focus('sheet'); nav.render(); } } }, ...kids);
+    // Y2: история цены — прямо в строке (узнавание), смена категории — тап по самой строке
+    return h('div', { class: `item-row${changed ? ' changed' : ''}` },
+      h('button', { type: 'button', class: `line op${changed ? ' changed' : ''}`, 'data-focus': `item:${n}`,
+        on: { click: () => { tap(); entry.picker = { item: n, q: '', chosen: null, all: false, group: null, from: `item:${n}` };
+          nav.focus('sheet'); nav.render(); } } }, ...kids),
+      h('button', { type: 'button', class: 'item-price', 'data-focus': `price:${n}`, 'aria-label': `История цены: ${it.name}`,
+        on: { click: () => { tap(); nav.push({ kind: 'price', q: itemPrice(entry.data, n) }, `price:${n}`); } } },
+      icon(TREND, 18)));
   };
   return h('div', { class: 'screen' },
     notice(entry, nav),
@@ -762,7 +791,7 @@ export function cardScreen(entry, nav) {
     apartCard(entry, nav, c),
     spend ? factsCard(entry, nav, c) : null,
     // решение 51: было «Проводки»; решение 65: «Откуда» и «Куда» подписями, суммы без знаков, валюты счёта — в одной строке
-    c.flow.length && !c.simple ? [h('div', { class: 'section-head' }, h('h2', {}, 'Откуда и куда')),
+    c.flow.length && !c.simple && !c.wallet ? [h('div', { class: 'section-head' }, h('h2', {}, 'Откуда и куда')),
       h('section', { class: 'card list' }, ...c.flow.map((s) => h('div', { class: 'flow' },
         h('span', { class: 'flow-label muted small' }, s.label),
         ...s.lines.map((l) => h('div', { class: 'line' }, h('span', {}, l.name),

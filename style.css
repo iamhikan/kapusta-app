@@ -936,3 +936,26 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 /* «Где ещё осталось» под строками сверх: ответ — строкой ссылки, что раскроется — тихой подписью под ним */
 .limits-list > .more .more-main, .limits-list > .more .more-sub { display: block; }
 .limits-list > .more .more-sub { color: var(--muted); margin-top: 2px; }
+
+/* Y2 */
+/* позиция чека: тап по строке — категория, отдельная кнопка справа — история цены (узнавание без листа про другое) */
+.item-row { display: flex; align-items: stretch; }
+.item-row.changed { background-color: color-mix(in srgb, var(--good) 10%, transparent); }
+.item-row > .line.op { flex: 1 1 auto; width: auto; min-width: 0; }
+.item-row > .line.op.changed { background-color: transparent; }
+.item-price { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; min-height: 44px;
+  color: var(--accent-ink); border-left: 1px solid var(--line); }
+.item-price:active { background-color: var(--press); }
+.item-price:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+/* «Наверх»: правый нижний угол над вкладками, 44 px; виден, только когда список прокручен дальше первого экрана */
+.to-top-wrap { position: absolute; top: 0; left: 0; width: 1px; height: 0; }
+.top-mark { position: absolute; top: 70vh; left: 0; width: 1px; height: 1px; pointer-events: none; }
+.to-top { position: fixed; z-index: 4; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; color: var(--accent-ink); background: var(--card); border: 1px solid var(--line);
+  right: calc(var(--space-4) + var(--tg-safe-area-inset-right, 0px));
+  bottom: calc(72px + var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px));
+  opacity: 0.94; transition: opacity 0.15s ease; }
+.to-top[hidden] { display: none; }
+.to-top:active { background-color: var(--press); }
+.to-top:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .to-top { transition: none; } }

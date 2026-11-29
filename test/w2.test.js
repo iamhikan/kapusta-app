@@ -116,16 +116,16 @@ test('без поиска, с фильтром: «Показать все опе
 });
 
 const WALLETS = Array.from({ length: 11 }, (_, i) => [`кошелёк ${i + 1}`, `Assets:Family:W${i + 1}`]);
-test('лист «Фильтры»: 4 кошелька и «Ещё 7», «Источник» свёрнут; открыли — видны все', () => {
+test('лист «Фильтры»: «все» и 3 кошелька (Y2) и «Ещё 8», «Источник» свёрнут; открыли — видны все', () => {
   const e = ent({ sheet: true });
   const n = nav(WALLETS);
   const chips = () => all(opsScreen(e, n), 'chip-btn').map(seen);
   let c = chips();
-  assert.ok(c.includes('кошелёк 4') && !c.includes('кошелёк 5'), c.join('|'));
-  assert.ok(btns(opsScreen(e, n)).includes('Ещё 7'));
+  assert.ok(c.includes('кошелёк 3') && !c.includes('кошелёк 4'), c.join('|'));
+  assert.ok(btns(opsScreen(e, n)).includes('Ещё 8'));
   assert.ok(!c.includes('чек'), 'источники свёрнуты');
   const screen = opsScreen(e, n);
-  all(screen, '<button').find((b) => seen(b) === 'Ещё 7').handlers.click({});
+  all(screen, '<button').find((b) => seen(b) === 'Ещё 8').handlers.click({});
   c = chips();
   assert.ok(c.includes('кошелёк 11'));
   all(opsScreen(e, n), '<button').find((b) => /^Источник/.test(seen(b))).handlers.click({});
