@@ -1031,6 +1031,8 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   .toolbar > .search-row, .toolbar > .chips.wrap { display: contents; }
   .toolbar > .search-row .search { flex: 1 1 100%; }
   .toolbar .chip-btn { flex: 1 1 0; min-width: 0; min-height: 44px; justify-content: center; padding-inline: var(--space-2); }
+  .toolbar .chip-btn { padding-inline: var(--space-1); gap: 0; white-space: nowrap; }
+  .toolbar .chip-btn > svg { display: none; }   /* значки не влезают: подписи полные, значок — лишний */
   .chip-full { display: none; }
   .chip-short { display: inline; }
 }
