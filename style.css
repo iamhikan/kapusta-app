@@ -918,3 +918,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   .toolbar > .chips.wrap .chip-btn { white-space: nowrap; flex: 0 0 auto; }
   .toolbar .month-kicker { font-size: 11px; }
 }
+/* X1 */
+/* «Где ещё осталось» под строками сверх: ответ — строкой ссылки, что раскроется — тихой подписью под ним */
+.limits-list > .more .more-main, .limits-list > .more .more-sub { display: block; }
+.limits-list > .more .more-sub { color: var(--muted); margin-top: 2px; }

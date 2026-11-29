@@ -230,7 +230,7 @@ test('«Показать все» — работает: строки по умо
   assert.equal(count(), 5, 'T1: по умолчанию — пять строк одного вида');
   assert.equal(all(list(), 'limit-mini').length, 0, 'второго вида строки нет');
   const more = all(list(), 'more')[0];
-  assert.equal(text(more), 'Показать все: 13 лимитов и 3 траты сверх нормы');
+  assert.equal(text(more), 'Где ещё осталось все 13 лимитов и 3 траты сверх нормы');   // X1: под строками сверх — лимиты с «осталось N»: кнопка называет ответ
   more.handlers.click({});
   assert.equal(n.renders, 1);
   assert.equal(count(), 16);

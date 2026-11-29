@@ -254,3 +254,35 @@ test('X1-4: закреплённый лимит — группой «Закре�
   reset();
 });
 
+
+// ——— 5. Ангелина: «можно ли ещё на X» ———
+
+const POINT = 'где ещё осталось — ниже, в лимитах';
+
+test('X1-5: спокойный вывод над лимитами сверх — вторая фраза указывает, где ещё осталось, без новых чисел', () => {
+  const m = flat(view(ANGELINA).means);
+  assert.equal(m, `Лимиты ушли сверх на 93 184, но резерв и остатки других лимитов покрыли почти всё; ${POINT}.`);
+  assert.equal(numbers(m), 1, 'новых чисел нет');
+  assert.equal(flat(view(NOV).means), m);
+  assert.equal(flat(budgetView(BUDGET, ANGELINA).means), m, '«Бюджет» — той же фразой');
+  // большой перерасход, сверх дохода, закрытый месяц — без указателя: «можно» не обещаем
+  for (const h of [BIG, OCT, { ...NOV, closed: true }]) assert.doesNotMatch(view(h).means || '', /где ещё осталось/);
+});
+
+test('X1-5: «Где ещё осталось» — одним нажатием: свёрнутый список раскрывается, видно «осталось N» у лимитов в пределах', () => {
+  reset();
+  const n = nav();
+  const more = all(card(ANGELINA, n), 'more')[0];
+  assert.match(text(more), /^Где ещё осталось/);
+  assert.match(text(more), /все 13 лимитов и 3 траты сверх нормы/);
+  assert.equal(all(card(ANGELINA, n), 'limit-left').length, 0, 'свёрнуто — строк «осталось» нет');
+  more.handlers.click({});
+  const left = all(card(ANGELINA, n), 'limit-left').map(text);
+  assert.ok(left.includes('осталось 9 611'), left.join(', '));
+  assert.ok(left.length >= 6);
+  // закрытый месяц — «осталось» нет: кнопка прежняя, «Показать все»
+  reset();
+  const closed = { ...NOV, closed: true };
+  assert.match(text(all(card(closed, nav()), 'more')[0]), /^Показать все: 13 лимитов/);
+  reset();
+});

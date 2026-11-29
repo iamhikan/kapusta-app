@@ -132,11 +132,16 @@ function limits(v, data, nav) {
   const more = (l) => h('details', { class: 'row-more', open: ui.reserve, on: { toggle: (e) => { ui.reserve = !!e.target.open; } } },
     h('summary', { 'data-focus': 'reserve-more' }, h('span', { class: 'grow' }, 'Из чего резерв'), icon(ICONS.down, 16)),
     h('p', { class: 'small muted' }, l.detail));
-  // раскрыть — последней строкой под уже открытыми лимитами, там же и свернуть (Алексей 11.11.2026)
+  // раскрыть — последней строкой под уже открытыми лимитами, там же и свернуть (Алексей 11.11.2026). X1 (критика 29.11,
+  // Ангелина: «можно ли ещё на X»): под строками сверх спрятаны лимиты с «осталось N» — кнопка называет ответ, «Где ещё
+  // осталось», и под ним — что раскроется; на неё же указывает вторая фраза вывода
+  const hidesLeft = !ui.all && rows.some((l) => l.left && !first.includes(l));
+  const label = ui.all ? 'Свернуть' : hidesLeft
+    ? [h('span', { class: 'more-main' }, 'Где ещё осталось'), ' ', h('span', { class: 'more-sub small' }, v.moreSub)] : v.moreLabel;
   const toggle = rows.length > first.length
     ? h('button', { class: 'more', type: 'button', 'aria-expanded': String(ui.all), 'data-focus': 'limits-more',
       on: { click: () => { tap(); ui.all = !ui.all; nav.render(); } } },
-    h('span', { class: 'grow' }, ui.all ? 'Свернуть' : v.moreLabel), icon(ui.all ? ICONS.up : ICONS.down, 16))
+    h('span', { class: 'grow' }, label), icon(ui.all ? ICONS.up : ICONS.down, 16))
     : null;
   const marks = v.marksNote && shown.some((l) => l.ops && l.ops.regular);
   return [
