@@ -75,7 +75,8 @@ test('правка 5: деньги на месяц (Алексею) — выво
   assert.equal(p.salary, sp('Зарплата ~300 000 придёт в конце месяца и уйдёт в остаток к 1 декабря.'));
   const ok = budgetView({ ...ALEKSEY, plan: { ...ALEKSEY.plan, have_rsd: 1680000, transfer: 0, spare: 5000, transfer_eur: null,
     salary: null } }).plan;
-  assert.deepEqual(ok.verdict, { word: 'хватает', text: 'Переводить с ПР не нужно', value: sp('сверху 5 000 RSD'), tone: 'good' });
+  // X1 (критика 29.11, P1): подлежащее названо, «останется» вместо «сверху», без зелёного
+  assert.deepEqual(ok.verdict, { word: 'хватает', text: sp('Наличных и карт хватает: останется 5 000 RSD.'), value: 'Переводить с ПР не нужно.', tone: '' });
   assert.deepEqual([ok.fill, ok.ratio, ok.salary], [0.25, 'нужно — 25 % того, что есть', '']);
   const dec = budgetView({ ...ALEKSEY, month: '2026-12' }).plan;
   assert.match(dec.salary, /к 1 января\.$/);

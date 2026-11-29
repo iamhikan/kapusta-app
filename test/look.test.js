@@ -101,7 +101,7 @@ test('правка 4: строка операции — плитка катег�
   assert.equal(all(t, '<svg').length, 1);
 });
 
-const PLAN = { title: 'Деньги на ноябрь', verdict: { word: 'хватает', text: 'Переводить с ПР не нужно', value: 'сверху 5 000 RSD', tone: 'good' },
+const PLAN = { title: 'Деньги на ноябрь', verdict: { word: 'не хватает', text: 'Перевести себе с ПР', value: '5 000 RSD', tone: 'warn' },
   have: { label: 'Наличные и карты на 1 ноября', value: '≈ 1 680 000', sub: '1 600 000 RSD + 680 € по курсу НБС' },
   need: { label: 'Нужно на месяц', value: '420 000' }, fill: 0.25, ratio: 'нужно — 25 % того, что есть',
   parts: ['траты в лимитах (норма) 240 000', 'жильё 180 000'], salary: '' };
@@ -109,9 +109,13 @@ const PLAN = { title: 'Деньги на ноябрь', verdict: { word: 'хва
 test('правка 5: карточка «Деньги на …» — сначала вывод, потом «есть / нужно», разбивка — под «Из чего суммы»', () => {
   const el = planCard(PLAN);
   const text = seen(el);
-  assert.ok(text.indexOf('Переводить с ПР не нужно') < text.indexOf('Наличные и карты на 1 ноября'), 'вывод выше чисел');
-  assert.ok(seen(one(el, 'pill')).includes('хватает'));
+  assert.ok(text.indexOf('Перевести себе с ПР') < text.indexOf('Наличные и карты на 1 ноября'), 'вывод выше чисел');
+  assert.ok(seen(one(el, 'pill')).includes('не хватает'));
   assert.equal(all(one(el, 'pill'), '<svg').length, 1, 'у плашки — значок, не только цвет');
+  // X1: «хватает» — словом, без плашки и зелёного (зелёный — только приход и выигрыш)
+  const ok = planCard({ ...PLAN, verdict: { word: 'хватает', text: 'Наличных и карт хватает: останется 5 000 RSD.', value: 'Переводить с ПР не нужно.', tone: '' } });
+  assert.equal(one(ok, 'pill'), null);
+  assert.ok(seen(one(ok, 'plan-word')).includes('хватает'));
   const more = one(el, '<details');
   assert.equal(seen(one(more, '<summary')), 'Из чего суммы');
   assert.equal(all(one(more, '<summary'), '<svg').length, 1, 'значок раскрытия');

@@ -158,3 +158,32 @@ test('X1-1: полоса лимита тоньше; штриховка к дор
     assert.ok(chroma(soft) < chroma(strong) * 0.75, `${theme}: тихая штриховка бледнее`);
   }
 });
+
+// ——— 2. «Деньги на месяц»: «хватает» не спорит со «сверх дохода» ———
+
+const PLAN_B = {
+  month: '2026-10', income: { rsd: 522871, set: '4 450 €' }, groups: [], savings: null, norm: 212435, free: 17386,
+  limits: { rsd: 195049, eur: 1660, rows: [] },
+  plan: { have_rsd: 3274974, have: { RSD: 1367878, EUR: 16071 }, need: 380867, parts: [{ name: 'жильё', rsd: 76374 }],
+    transfer: 0, spare: 2894107, transfer_eur: null, salary: 0 },
+};
+
+test('X1-2: «Деньги на октябрь» — «Наличных и карт хватает: останется N», без зелёной плашки и ✓; «сверху» нигде нет', () => {
+  const p = budgetView(PLAN_B).plan;
+  assert.equal(flat(p.verdict.text), 'Наличных и карт хватает: останется 2 894 107 RSD.');
+  assert.equal(p.verdict.value, 'Переводить с ПР не нужно.');
+  assert.notEqual(p.verdict.tone, 'good', 'зелёный — только приход и выигрыш');
+  const tree = moreScreen({ kind: 'budget', month: '2026-10', data: PLAN_B, open: { plan: true } }, nav(null, { health: () => OCT }));
+  const fold = all(tree, 'fold').find((f) => /Деньги на октябрь/.test(text(f)));
+  assert.equal(one(fold, 'pill'), null, 'плашки нет');
+  assert.equal(all(fold, 'good').length, 0, 'зелёного нет');
+  assert.doesNotMatch(text(one(fold, '<summary')), /✓/);
+  assert.match(text(one(fold, '<summary')), /хватает/);
+  assert.match(text(fold), /Наличных и карт хватает: останется 2 894 107 RSD\./);
+  assert.doesNotMatch(text(tree), /сверху/i, '«сверх» и «сверху» рядом не стоят');
+  assert.doesNotMatch(text(planCard(p)), /сверху|✓/);
+  // не хватает — предупреждение остаётся: перевести можно
+  const short = budgetView({ ...PLAN_B, plan: { ...PLAN_B.plan, transfer: 120000, spare: 0, transfer_eur: '1025 €' } }).plan;
+  assert.equal(short.verdict.tone, 'warn');
+  assert.ok(one(planCard(short), 'pill'));
+});
