@@ -669,3 +669,9 @@ test('Q1: позиция чека не переносит действия вб�
   assert.ok(RULES.some((r) => r.sels.includes('.item-cat::after') && /-/.test(r.decls.inset ?? '')), 'зона касания — ::after');
   assert.ok(Number.parseInt(decls('.item-cat')['min-height'], 10) < 44, 'сам чип ниже 44 px');
 });
+
+test('Q8: заголовок вопроса справки — поле внутри кольца не меньше 2 px', () => {
+  const d = decls('.help-sheet .help-item > h3');
+  assert.ok(Number.parseInt(d.padding, 10) >= 2);
+  assert.ok(Number.parseInt(decls('.help-sheet .help-item > h3:focus-visible')['outline-offset'] ?? '0', 10) >= 0);
+});

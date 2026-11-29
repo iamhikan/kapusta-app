@@ -87,8 +87,9 @@ test('Z8: экран одного дня — «К сегодня», у пери�
   assert.equal(periodHome({ kind: 'custom', from: '2026-11-29', to: '2026-11-29' }, '2026-11-29', () => {}), null);
   assert.equal(periodHome({ kind: 'month', from: '2026-10-01', to: '2026-10-31' }, '2026-11-29', () => {}).label, 'К текущему периоду');
 });
-test('Z8: «Отложить» — штриховая доля и штриховой значок, не пустой квадрат-флажок', () => {
-  assert.match(css, /\.alloc > span\[style\*="--split-5"\], \.swatch-box\[style\*="--split-5"\] \{[^}]*repeating-linear-gradient\(90deg/);
+test('Q7: «Отложить» — точечный контур и светлая заливка; штриховки нет (она значит только «сверх»)', () => {
+  assert.match(css, /\.swatch-box\[style\*="--split-5"\] \{[^}]*dotted/);
+  assert.doesNotMatch(css.match(/\.swatch-box\[style\*="--split-5"\][^}]*\}/)[0], /repeating/);
 });
 test('Z9: касание термина — не меньше 44 px при любой высоте строки', () => {
   assert.match(css, /\.term::after \{[^}]*inset: calc\(\(44px - 100%\) \/ -2\) -4px/);
