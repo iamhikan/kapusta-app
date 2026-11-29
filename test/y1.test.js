@@ -205,7 +205,7 @@ const OCT_B = {
 test('Y1-3: октябрь сверх дохода — «хватает» связан с ним одной фразой и назван подлежащим', () => {
   const h = { ...OCT, envelopes: OCT_ENV };
   const p = budgetView(OCT_B, h).plan;
-  assert.equal(flat(p.verdict.text), 'Траты вышли за доход месяца, но наличных и карт хватает: останется 2 894 107 RSD.');
+  assert.equal(flat(p.verdict.text), 'Траты вышли за доход месяца на 324 834 — их покрыли деньги на картах и наличные: осталось 2 894 107 RSD.');
   const tree = moreScreen({ kind: 'budget', month: '2026-10', data: OCT_B, open: { plan: true } }, nav({ health: () => h }));
   assert.doesNotMatch(text(tree), /Сверх дохода/);
   // доход не превышен — прежняя фраза
