@@ -10,7 +10,8 @@ import { loadOps } from './screens.js';
 export const SWIPE = 60;
 const TYPING = ['INPUT', 'TEXTAREA', 'SELECT'];
 const TABS = ['health', 'cats', 'ops'];
-const ACTIONS = { ArrowLeft: 'prev', ArrowRight: 'next', '/': 'search', '?': 'help' };
+const ACTIONS = { ArrowLeft: 'prev', ArrowRight: 'next', '/': 'search', '?': 'help', Home: 'top' };
+export const AT_TOP = 'Наверху';
 
 export function actionOf(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return null;
@@ -67,12 +68,29 @@ export function stepEntry(top, dir, d) {
 const HELP = { health: 'health', ops: 'ops', cats: 'cats', budget: 'budget', balances: 'balances', price: 'ops', basket: 'ops', days: 'cats',
   hidden: 'health' };
 
-// api: top() — верх стека, step(dir) — шаг (текст или null), help(topic), say(text)
+// L2: повторное нажатие на активную вкладку — наверх (как в iOS); экран глубже вкладки или лист — обычное переключение.
+// api: toTop() — прокрутка и фокус на заголовок (клавиатура не открывается), say(text) — диктору
+export function retap(stack, kind, api) {
+  const top = stack[stack.length - 1];
+  if (stack.length !== 1 || top.kind !== kind || isModal(top)) return false;
+  api.toTop();
+  api.say(AT_TOP);
+  return true;
+}
+
+// api: top() — верх стека, toTop(), step(dir) — шаг (текст или null), help(topic), say(text)
 export function bindKeys(doc, api) {
   doc.addEventListener('keydown', (e) => {
     const act = actionOf(e);
     const top = api.top();
     if (!act || isModal(top)) return;
+    if (act === 'top') {
+      if (!api.toTop) return;
+      e.preventDefault();
+      api.toTop();
+      api.say(AT_TOP);
+      return;
+    }
     if (act === 'prev' || act === 'next') {
       const said = api.step(act === 'prev' ? -1 : 1);
       if (said == null) return;

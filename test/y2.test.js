@@ -141,30 +141,6 @@ test('Y2: лист «Фильтры» — кошельков на виду че�
   assert.deepEqual(chips, ['все', 'счёт a', 'счёт b', 'счёт c', 'Ещё 2']);
 });
 
-// 5. «Наверх»
-test('Y2: «Наверх» — кнопка в правом нижнем углу, скрыта наверху; нажатие — к началу и в поиск', () => {
-  const calls = [];
-  const saved = globalThis.window;
-  globalThis.window = { scrollTo: (...a) => calls.push(a), matchMedia: () => ({ matches: false }) };
-  try {
-    const nav = navOf(createRecent(null));
-    const e = entryOf([op('Lidl')], '');
-    const t = opsScreen(e, nav);
-    const up = all(t, '<button').find((b) => b.classes.includes('to-top'));
-    assert.ok(up, 'кнопка есть');
-    assert.equal(up.getAttribute('aria-label'), 'Наверх, к поиску');
-    assert.notEqual(up.getAttribute('hidden'), null, 'наверху скрыта');
-    const focused = [];
-    nav.focus = (k) => focused.push(k);
-    press(up);
-    assert.equal(calls.length, 1);
-    assert.deepEqual(focused, ['title'], 'фокус — на заголовок экрана, клавиатура не открывается');
-    const ctx = opsScreen({ ...entryOf([op('Lidl')], ''), ctx: { title: 'Еда', params: {} } },
-      { ...nav, limitOf: () => null, noteOf: () => '', marksHidden: () => false, keep: null });
-    assert.ok(!all(ctx, '<button').some((b) => b.classes.includes('to-top')), 'на экране категории её нет');
-  } finally { globalThis.window = saved; }
-});
-
 // R13: заголовок дня при поиске по позициям — сумма найденных строк за день, как в итоге; чеки целиком под ним не показываем
 test('R13: поиск по позициям — в заголовке дня сумма найденных строк, не чеков целиком', () => {
   const ops = [op('Lidl', { hit: 'молоко: MLEKO 1L — 190' }), op('Maxi', { hit: 'молоко: MLEKO — 1 185' })];
@@ -184,12 +160,4 @@ test('R13: у части чеков дня суммы строки нет — в
 test('R13: поиск по месту без позиций — сумма дня как была', () => {
   const t = opsScreen(entryOf([op('Lidl'), op('Maxi')], 'lidl'), navOf(createRecent(null)));
   assert.equal(nb(seen(one(t, 'day-total'))), '10 420');
-});
-
-test('Z6: «Наверх» не закрывает столбец сумм — слева внизу, не справа', async () => {
-  const { readFileSync } = await import('node:fs');
-  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
-  const rule = css.match(/\.to-top \{[^}]*\}/)[0];
-  assert.match(rule, /left:/);
-  assert.doesNotMatch(rule, /right:/);
 });

@@ -18,7 +18,7 @@ import { fit, probe, reporter } from './theme.js';
 import { createRecent } from './recent.js';
 import { createPins } from './pins.js';
 import { monthHome, monthNames } from './monthnav.js';
-import { bindKeys, stepEntry } from './keys.js';
+import { retap, bindKeys, stepEntry } from './keys.js';
 
 // правка 7: на iOS :active у кнопок срабатывает, только если на странице есть слушатель touchstart
 document.addEventListener('touchstart', () => {}, { passive: true });
@@ -240,10 +240,23 @@ function savedPeriod() {
   return periodOf('month', today());
 }
 
+// L2: вкладка нажата повторно, или Home — к началу экрана; фокус на заголовок (поле поиска не берём: клавиатура не откроется)
+function scrollTop() {
+  const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+  const t = root.querySelector('[data-focus="title"]');
+  if (t && t.focus) t.focus({ preventScroll: true });
+}
+const say = (text) => {   // тот же текст дважды («Наверху») диктор слышит заново: зону сперва очищаем
+  const live = document.getElementById('say');
+  live.textContent = '';
+  setTimeout(() => { live.textContent = text; }, 50);
+};
+
 function tabs() {
   const current = stack[0].kind;
   const tab = (kind, label, d) => h('button', { type: 'button', class: `tab${current === kind ? ' on' : ''}`,
-    'data-focus': `tab:${kind}`, 'aria-current': current === kind ? 'page' : null, on: { click: () => switchTab(kind) } }, icon(d, 24), label);
+    'data-focus': `tab:${kind}`, 'aria-current': current === kind ? 'page' : null, on: { click: () => { if (retap(stack, kind, { toTop: () => { tap(); scrollTop(); }, say })) return; switchTab(kind); } } }, icon(d, 24), label);
   return h('nav', { class: 'tabs', 'aria-label': 'Разделы' }, tab('health', 'Здоровье', ICONS.health),
     tab('ops', 'Операции', ICONS.list), tab('cats', 'Категории', ICONS.pie));
 }
@@ -421,7 +434,7 @@ if (!tg || !tg.initData) {
   bind(document, openHelp);
   // этап F: ← / →, «/», «?» и свайп по шапке месяца; новый месяц — в живую зону
   bindKeys(document, { top: () => stack[stack.length - 1], openOps: () => switchTab('ops'), help: (topic) => openHelp(topic, null),
-    say: (text) => { document.getElementById('say').textContent = text; },
+    say, toTop: scrollTop,
     step: (dir) => stepEntry(stack[stack.length - 1], dir, { today, month, snapped: !!(snap && !cache.has(month)), load, nav,
       movePeriod: (e, d) => movePeriod(e, nav, shiftPeriod(e.period, d)), loadMore: (e) => loadMore(e, nav) }) });
   document.addEventListener('keydown', (e) => {

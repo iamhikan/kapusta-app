@@ -553,23 +553,6 @@ function marksBlock(entry, nav) {
 export const marksHint = () => term('marks', 'Значки ', h('span', { 'aria-hidden': 'true' }, '🔁 📌'),
   h('span', { class: 'sr' }, 'регулярных и обязательных трат'), ' — что значат?');
 
-// Y2: большой палец тянется вниз, а поиск — вверху: прокрутили дальше экрана — «Наверх» в правом нижнем углу; нажатие
-// возвращает к началу и ставит курсор в поиск. Метка-сторож (.top-mark) на высоте экрана: ушла из вида — кнопка видна
-function toTop(nav) {
-  const btn = h('button', { type: 'button', class: 'to-top', hidden: true, 'aria-label': 'Наверх, к поиску', 'data-focus': 'to-top',
-    on: { click: () => {
-      tap();
-      const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
-      nav.focus('title');   // Z6: фокус — на заголовок экрана; поле поиска не берём, чтобы не открывать клавиатуру
-    } } }, icon(ICONS.up, 20));
-  const mark = h('div', { class: 'top-mark', 'aria-hidden': 'true' });
-  if ('IntersectionObserver' in globalThis) {
-    new IntersectionObserver((xs) => { const x = xs.at(-1); if (x) btn.toggleAttribute('hidden', x.isIntersecting || x.boundingClientRect.top > 0); }).observe(mark);
-  }
-  return h('div', { class: 'to-top-wrap' }, mark, btn);
-}
-
 export function opsScreen(entry, nav) {
   const list = days(entry);
   // категория в строке не нужна только на экране категории, лимита, регулярной; у экрана дня (R-2) — нужна: значок
@@ -599,7 +582,7 @@ export function opsScreen(entry, nav) {
         on: { click: () => { tap(); loadOps(entry, nav, true); } } }, entry.loading ? 'Загружаю…' : 'Показать ещё') : null);
   }
   const top = entry.ctx ? [head(entry, nav), pinToggle(entry, nav)] : [entry.f.account ? accountHead(entry, nav) : null, toolbar(entry, nav)];
-  const screen = h('div', { class: 'screen with-tabs' }, top, body, entry.ctx ? null : toTop(nav),
+  const screen = h('div', { class: 'screen with-tabs' }, top, body,
     entry.sheet ? sheet(entry, nav) : null);
   const more = screen.querySelector('.more');
   if (more && 'IntersectionObserver' in globalThis) {           // долистали до конца — следующие 50 сами
@@ -635,7 +618,56 @@ async function submit(entry, nav, to) {
   if (!p || p.saving) return;
   p.saving = true;
   nav.render();
+  if (p.items) return sendMany(entry, nav, p.items.map((n) => ({ n, to })), false);
   await send(entry, nav, job(entry.data, to, { n: p.item }));
+}
+
+const POS = ['позиция', 'позиции', 'позиций'];
+// L2: несколько позиций — по одной, тем же вызовом и теми же правилами, что одиночная смена: свой id у каждой, ответ «не
+// отвечает» — в очередь (и остальные туда же, без запросов), отказ — остановка. «Отменить» возвращает все сделанные.
+// list — [{ n, to }]; задание строится перед каждым запросом из свежей карточки (прежняя категория — как её видит сервер)
+async function sendMany(entry, nav, list, undoing) {
+  const p = entry.picker;
+  const total = list.length;
+  const done = [];
+  const waiting = [];
+  let stop = null;
+  for (let i = 0; i < total; i += 1) {
+    const { n, to } = list[i];
+    const j = job(entry.data, to, { n });
+    if (waiting.length) { waiting.push(j); continue; }
+    if (p) { p.progress = i + 1; nav.render(); }
+    const r = await nav.post(jobPath(j), jobBody(j));
+    if (r.error === 'stale' || r.error === 'stranger') return nav.problem(r.error);
+    const res = result(r, j, names(entry.data));
+    if (res.kind === 'done') { entry.data = r.data.card; done.push(j); } else if (res.kind === 'queued') waiting.push(j);
+    else { stop = res; break; }
+  }
+  entry.picker = null;
+  entry.multi = null;
+  entry.changed = null;
+  nav.focus('multi');
+  const to = done.length ? done[0].toName : '';
+  const same = done.every((j) => j.toName === to);
+  if (waiting.length) {
+    let ok = true;
+    for (const j of waiting) ok = (await nav.enqueue(j)) && ok;
+    entry.notice = ok ? { tone: 'warn', text: `${done.length ? `Сменили ${done.length} из ${total}. ` : ''}Капуста не отвечает: ${plural(waiting.length, POS)} в очереди, уйдут сами при следующем открытии.` }
+      : { tone: 'bad', text: 'Капуста не отвечает, а очередь смен заполнена. Смените, когда Мак проснётся.' };
+  } else if (stop) {
+    entry.notice = { tone: 'bad', text: `Сменили ${done.length} из ${total}. ${stop.text}` };
+  } else {
+    entry.notice = { tone: 'good', text: undoing ? `Вернули ${plural(done.length, POS)}.`
+      : `Сменили ${plural(done.length, POS)} на «${to}». Остальной чек не тронут. Капуста написала в чат.` };
+  }
+  if (done.length) {
+    if (!undoing && same) {
+      entry.notice.undo = { batch: done.map((j) => ({ n: j.n, to: j.was })), label: `${plural(done.length, POS)}: → ${to}` };
+      arm(entry.notice, nav.later || setTimeout, () => nav.render());
+    }
+    nav.changed();
+  }
+  nav.render();
 }
 
 async function send(entry, nav, j, undoing = false) {
@@ -679,7 +711,9 @@ function notice(entry, nav) {
   n.busy ? 'Меняем…' : 'Повторить') : null;
   // диктор слышит итог из своей живой зоны (data-say), а не перечитывает экран; код ответа — только мелко на экране
   const undo = n.undo ? h('button', { type: 'button', class: 'link', 'data-focus': 'notice:undo', on: { click: () => {
-    tap(); const u = n.undo; delete n.undo; nav.focus(u.n == null ? 'recat' : `item:${u.n}`);
+    tap(); const u = n.undo; delete n.undo;
+    if (u.batch) { nav.focus('multi'); sendMany(entry, nav, u.batch, true); return; }
+    nav.focus(u.n == null ? 'recat' : `item:${u.n}`);
     send(entry, nav, job(entry.data, u.to, { n: u.n }), true); } } }, 'Отменить') : null;
   return h('div', { class: `offline notice ${n.tone}`, 'data-say': n.text, role: n.undo ? 'status' : null },
     h('span', { class: 'offline-text' }, n.undo ? h('span', { class: 'undo-what', style: { display: 'block' } }, n.undo.label) : null, n.text, detailNode(n.detail, isFamily(nav), { block: true })),
@@ -713,6 +747,15 @@ function apartCard(entry, nav, c) {
       + a.name.slice(1), params: { regular: a.name }, limitWord: 'В норме' })); } } },
   h('span', { class: 'grow' }, h('span', {}, h('span', { 'aria-hidden': 'true' }, a.glyph), ` ${a.word} · ${a.name}`),
     a.why ? h('span', { class: 'muted small' }, a.why) : null), icon(ICONS.right, 16))));
+}
+
+// L2: выбор нескольких позиций — одна кнопка «Сменить категорию (N)» открывает тот же лист
+function batchBar(entry, nav) {
+  const sel = entry.multi.sel;
+  if (!sel.length) return h('p', { class: 'muted small batch-hint', 'data-say': null }, 'Отметьте позиции, у которых меняется категория');
+  return h('button', { type: 'button', class: 'button batch-go', 'data-focus': 'batch-go', on: { click: () => {
+    tap(); entry.picker = { item: null, items: [...sel], q: '', chosen: null, all: false, group: null, from: 'batch-go' };
+    nav.focus('sheet'); nav.render(); } } }, `Сменить категорию (${sel.length})`);
 }
 
 function pickerSheet(entry, nav) {
@@ -753,6 +796,8 @@ function pickerSheet(entry, nav) {
   icon(ICONS.right, 16)) : null;
   return h('div', { class: 'sheet-back', on: { click: (e) => { if (e.target === e.currentTarget) close(); } } },
     h('div', { class: 'sheet', ...DIALOG, 'aria-label': v.title },
+      // L2: список прокручивается над кнопкой, а не под ней: первый экран листа не прячет строку за липкой кнопкой
+      h('div', { class: 'sheet-body' },
       h('div', { class: 'row' }, h('h2', {}, v.title),
         h('button', { type: 'button', class: 'link', 'data-focus': 'sheet:cancel', on: { click: () => { tap(); close(); } } }, 'Отмена')),
       it ? h('p', { class: 'muted small' }, [`${money(it.total)} RSD`, card.where, it.kind ? `вид «${it.kind}»` : '']
@@ -764,9 +809,10 @@ function pickerSheet(entry, nav) {
       h('label', { class: 'search' }, icon(ICONS.search, 18),
         h('input', { type: 'search', id: 'cat-q', 'data-focus': 'cat-q', placeholder: 'Найти категорию', value: p.q, 'aria-label': 'Найти категорию',
           on: { input: (e) => { p.q = e.target.value; nav.render(); } } })),
-      ...lists,
+      ...lists),
       h('button', { type: 'button', class: 'button', disabled: v.button.disabled || p.saving,
-        'data-focus': 'sheet:submit', 'data-focus-alt': 'sheet', on: { click: () => { tap(); submit(entry, nav, p.chosen); } } }, p.saving ? 'Меняем…' : v.button.label)));
+        'data-focus': 'sheet:submit', 'data-focus-alt': 'sheet', on: { click: () => { tap(); submit(entry, nav, p.chosen); } } },
+        p.saving ? (p.progress ? `Меняем… ${p.progress} из ${p.items.length}` : 'Меняем…') : v.button.label)));
 }
 
 function openTax(link) {
@@ -793,7 +839,7 @@ export function cardScreen(entry, nav) {
     const changed = entry.changed && entry.changed.n === n;
     const asLedger = eff[n] && eff[n].ledger;
     const sub = changed ? entry.changed.text : waitingItems.has(n) ? `${it.sub} · в очереди`
-      : [it.line, it.sub, asLedger ? 'категория как в записи' : ''].filter(Boolean).join(' · ');
+      : [it.line, it.sub].filter(Boolean).join(' · ');
     const kids = [h('span', { class: 'grow' }, h('span', {}, it.name),
       h('span', { class: `small ${changed ? 'good' : 'muted'}` }, sub)), h('span', { class: 'nowrap' }, it.value), icon(ICONS.right, 16)];
     if (!canItems) {   // сменить нельзя — тап сразу открывает историю цены (решение 37)
@@ -803,6 +849,15 @@ export function cardScreen(entry, nav) {
     // Z5 (критика раунда 11, узнавание: шеврон читался переходом, значок без подписи — загадкой): категория позиции — чип
     // «хозяйство ▾» (меняет категорию), «цена» со значком — история цены; строка сама ничего не открывает
     const cat = (eff[n] && eff[n].cat) || it.cat || 'категория';
+    if (entry.multi) {   // L2: «Выбрать несколько» — позиция становится флажком; чип категории и «цена» на это время скрыты
+      const on = entry.multi.sel.includes(n);
+      return h('button', { type: 'button', class: `line op item-pick${on ? ' on' : ''}`, role: 'checkbox', 'aria-checked': String(on),
+        'aria-label': `${it.name}, ${it.value}, ${cat}`, 'data-focus': `pick:${n}`,
+        on: { click: () => { tap(); entry.multi.sel = on ? entry.multi.sel.filter((x) => x !== n) : [...entry.multi.sel, n].sort((x, y) => x - y);
+          nav.focus(`pick:${n}`); nav.render(); } } },
+      h('span', { class: 'pick-box', 'aria-hidden': 'true' }, on ? icon('M5 12.5l4.5 4.5L19 7', 16) : null),
+      h('span', { class: 'grow' }, h('span', {}, it.name), h('span', { class: 'small muted' }, sub)), h('span', { class: 'nowrap' }, it.value));
+    }
     return h('div', { class: `item-row${changed ? ' changed' : ''}` },
       h('div', { class: 'line item-main' }, h('span', { class: 'grow' }, h('span', {}, it.name),
         h('span', { class: `small ${changed ? 'good' : 'muted'}` }, sub)), h('span', { class: 'nowrap' }, it.value)),
@@ -834,7 +889,14 @@ export function cardScreen(entry, nav) {
           h('span', { class: 'bal-amounts' }, h('span', {}, l.value), l.more ? h('span', { class: 'muted small' }, l.more) : null))))))]
       : null,
     // правка 3: позиция нажимается — у неё шеврон; подсказки «тап — …» в шапке чека нет
-    c.receipt ? [h('div', { class: 'section-head' }, h('h2', {}, `Чек · ${c.receipt.shop}`)),
+    c.receipt ? [h('div', { class: 'section-head' }, h('h2', {}, `Чек · ${c.receipt.shop}`),
+      canItems && c.receipt.items.length > 1 && !entry.picker ? h('button', { type: 'button', class: 'link', 'aria-pressed': String(!!entry.multi),
+        'data-focus': 'multi', on: { click: () => { tap(); entry.multi = entry.multi ? null : { sel: [] }; nav.focus('multi'); nav.render(); } } },
+      entry.multi ? 'Готово' : 'Выбрать несколько') : null),
+    entry.multi ? batchBar(entry, nav) : null,
+    // L2: «как в записи» — одна фраза над позициями, не в каждой строке (у чипа — для диктора)
+    canItems && !entry.multi && eff.some((x) => x && x.ledger)
+      ? h('p', { class: 'ledger-note muted small' }, 'Где чек не знает категорию, показана категория записи') : null,
     h('section', { class: 'card list' }, ...c.receipt.items.map(item),
       h('div', { class: 'line' }, h('b', {}, 'Итого'), h('b', {}, c.receipt.total)),
       c.receipt.url ? h('button', { type: 'button', class: 'more', 'data-focus': 'receipt-url', on: { click: () => {

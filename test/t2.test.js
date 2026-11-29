@@ -224,7 +224,7 @@ test('T2 смена: целый смешанный чек — «Все 10 поз
 test('T2 смена: лист целого чека показывает «Все 10 позиций станут …» над списком категорий', () => {
   const e = { kind: 'card', ref: 'sms:5', data: MIXED, picker: { item: null, q: '', chosen: F, all: false, group: null, from: 'recat' } };
   const sheet = one(cardScreen(e, cardNav()), 'sheet');
-  const kids = sheet.kids.filter((k) => k && k.tag);
+  const kids = one(sheet, 'sheet-body').kids.filter((k) => k && k.tag);
   const noteAt = kids.findIndex((k) => /Все 10 позиций станут «продукты»/.test(seen(k)));
   const listAt = kids.findIndex((k) => k.classes.includes('card'));
   assert.ok(noteAt >= 0, 'фраза есть');
@@ -233,7 +233,7 @@ test('T2 смена: лист целого чека показывает «Вс�
 
 test('T2 смена позиции: «и в следующих чеках с ней» — над списком категорий, не под ним', () => {
   const e = { kind: 'card', ref: 'sms:5', data: MIXED, picker: { item: 1, q: '', chosen: null, all: false, group: null, from: 'item:1' } };
-  const kids = one(cardScreen(e, cardNav()), 'sheet').kids.filter((k) => k && k.tag);
+  const kids = one(cardScreen(e, cardNav()), 'sheet-body').kids.filter((k) => k && k.tag);
   const noteAt = kids.findIndex((k) => /в следующих чеках с ней/.test(seen(k)));
   const listAt = kids.findIndex((k) => k.classes.includes('card') && !k.classes.includes('search'));
   assert.ok(noteAt >= 0 && noteAt < listAt, `фраза ${noteAt}, список ${listAt}`);

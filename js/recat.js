@@ -96,11 +96,14 @@ function often(card, all, item, current) {
     .filter((c) => !seen.has(c.account) && seen.add(c.account)).slice(0, OFTEN);
 }
 
-export function picker(card, { q = '', chosen = null, item = null, group = null } = {}) {
+export function picker(card, { q = '', chosen = null, item = null, items = null, group = null } = {}) {
   // лист выбора (холст card-picker): «Часто» — первые 5 (сервер ставит частые сверху), «сейчас» — текущая;
   // «Все категории» — в два уровня (решение 39): верхние, у категории — её подкатегории, первой — она сама;
   // поиск — по всем категориям ветки, и по подкатегориям
-  const current = item == null ? card.change.accounts : [itemCats(card)[item].account];
+  // L2: несколько позиций — «сейчас» только если у всех одна категория; последствие — «N позиций станут «…»»
+  const eff = items ? itemCats(card) : null;
+  const same = items ? [...new Set(items.map((n) => eff[n].account))] : null;
+  const current = items ? (same.length === 1 ? same : []) : item == null ? card.change.accounts : [itemCats(card)[item].account];
   const mark = (c) => ({ ...c, hint: current.includes(c.account) ? 'сейчас' : '', on: c.account === chosen,
     current: current.includes(c.account) });
   const all = card.change.choices.map(mark);
@@ -119,8 +122,9 @@ export function picker(card, { q = '', chosen = null, item = null, group = null 
   });
   const top = group && all.find((c) => c.account === group);
   return {
-    title: item == null ? `Категория: ${card.where}` : card.receipt.items[item].name,
-    often: needle ? null : item == null ? [...all.filter((c) => c.current), ...all.filter((c) => !c.current)].slice(0, OFTEN)
+    title: items ? `Категория: ${plural(items.length, POS)}` : item == null ? `Категория: ${card.where}` : card.receipt.items[item].name,
+    often: needle ? null : items ? [...all.filter((c) => c.current), ...all.filter((c) => !c.current)].slice(0, OFTEN)
+      : item == null ? [...all.filter((c) => c.current), ...all.filter((c) => !c.current)].slice(0, OFTEN)
       : often(card, all, item, current),
     all: needle ? all.filter((c) => c.name.toLowerCase().includes(needle)) : all,
     groups,
@@ -128,7 +132,8 @@ export function picker(card, { q = '', chosen = null, item = null, group = null 
     subs: top ? [{ ...top, name: `${top.name} — без подкатегории` }, ...subsOf(top.account)] : null,
     allLabel: `Все категории — ${tops.length}`,
     allOpenLabel: 'Скрыть все категории',
-    note: item == null && card.receipt ? wholeNote(card, pick) : null,
+    note: items ? (pick ? `${plural(items.length, POS)} станут «${pick.name}».` : `Выбрано: ${plural(items.length, POS)}.`)
+      : item == null && card.receipt ? wholeNote(card, pick) : null,
     button: pick && !pick.current ? { label: `Сменить на «${pick.name}»`, disabled: false }
       : { label: 'Выберите категорию', disabled: true },
   };

@@ -267,7 +267,7 @@ test('P7: шапка столбца — «к прошлому» одной ст�
   assert.match(all(scr, 'cat-row').find((r) => r.getAttribute('aria-label')).getAttribute('aria-label'), /к 1–29 октября больше на 1\s000/);
 });
 
-test('K1: чип позиции не говорит «без категории», когда ledger знает; «как в записи» — для диктора и в подписи', () => {
+test('K1: чип позиции не говорит «без категории», когда ledger знает; «как в записи» — для диктора и одной заметкой', () => {
   const D = 'Expenses:Family:Food:Drinks';
   const data = { ...DM, cats: ['напитки'], change: { accounts: [D], choices: [{ account: D, name: 'напитки' }] },
     postings: [DM.postings[0], { name: 'напитки', account: D, number: 172, currency: 'RSD' }],
@@ -278,5 +278,6 @@ test('K1: чип позиции не говорит «без категории�
   assert.ok(!seen(chip).includes('без категории'));
   assert.ok(seen(chip).includes('напитки'));
   assert.match(chip.getAttribute('aria-label'), /напитки, как в записи/);
-  assert.ok(seen(el).includes('категория как в записи'));
+  assert.ok(!seen(el).includes('категория как в записи'), 'повтор в строке убран (L2)');
+  assert.ok(seen(el).includes('показана категория записи'), 'одна заметка над позициями');
 });
