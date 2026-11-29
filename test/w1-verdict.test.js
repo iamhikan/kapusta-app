@@ -20,7 +20,7 @@ test('W1-1: норма кончилась на 0,1 % — вывод спокой
   assert.equal(verdictOf(NOV), 'Норма кончилась: сверх 258.');
   assert.equal(verdictOf(ANGELINA), verdictOf(NOV), 'Ангелине — те же слова');
   const card = summary(view(NOV));
-  assert.ok(one(card, 'zone-dot').classes.includes('warn'), 'точка зоны — как в чате');
+  assert.ok(one(card, 'zone-dot').classes.includes('soft'), 'K2: сверх меньше 1 % нормы — точка тихая, не оранжевая');
   assert.ok(one(one(card, 'verdict'), 'over-word'), '«сверх 258» — словом предупреждения');
   assert.equal(one(one(card, 'verdict'), 'term').getAttribute('data-help'), 'zone-savings');
   // узко (195 px): точка — внутри кнопки термина, перед словом; одна в строке над словом не остаётся

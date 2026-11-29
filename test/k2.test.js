@@ -53,3 +53,13 @@ test('K2-6: Бюджет сверх дохода — одна фраза про 
   const her = budgetView(B, noIncome).plan.verdict.text;
   assert.equal(flat(her), 'Траты вышли за норму месяца на 383 584 — их покрыли деньги на картах и наличные: осталось 2 894 107 RSD.');
 });
+
+// п. 7: сверх на 258 при норме 257 975 и сверх на сотни тысяч — не одна и та же оранжевая точка
+test('K2-7: точка зоны — тихая при сверх меньше 1 % нормы, оранжевая при заметном; октябрь — красная', async () => {
+  const { summary } = await import('../js/summary.js');
+  const { BIG, OCT } = await import('./w1fix.js');
+  const dot = (h) => one(summary(view(h)), 'zone-dot').classes;
+  assert.ok(dot(NOV).includes('soft') && !dot(NOV).includes('warn'));
+  assert.ok(dot(BIG).includes('warn') && !dot(BIG).includes('soft'));
+  assert.ok(dot(OCT).includes('bad'));
+});

@@ -244,7 +244,7 @@ export function zoneWord(z) {
   if (z.status === 'over') return zoneHelp(z) === 'zone-income' ? 'сверх дохода' : 'перерасход';
   return PLAIN[z.status] || OLD_WORD[z.word] || z.word;
 }
-const zoneOf = (z) => ({ word: zoneWord(z), tone: ZONE[z.status], help: zoneHelp(z) });
+const zoneOf = (z, soft = false) => ({ word: zoneWord(z), tone: soft ? 'soft' : ZONE[z.status], help: zoneHelp(z) });
 
 // редизайн U1 (ревью p48a: «вывода словами нет»): первая строка сводки — одна фраза. Слово зоны сервера — термином
 // справки, цвет — точкой; дальше — что из этого следует. R1: в норме — сначала сколько осталось, потом сколько можно в
@@ -357,8 +357,9 @@ export function view(h) {
   const rated = h.norm != null;   // решение 81: месяц без курса (до начала учёта) — нормы, плана и лимитов нет
   const plan = h.closed ? 1 : h.day / h.days;
   const rv = reserveHit(h.limits);
-  const zone = zoneOf(h.zone);
   const quiet = rated && quietOf(h);   // X1: месяц покрыл перерасход — штриховка строк сверх тише
+  // K2 (критика r14, эмоции): норма кончилась меньше чем на 1 % — точка тихая (чернила приглушённые), как слово «сверх N»
+  const zone = zoneOf(h.zone, rated && h.zone.status === 'savings' && quiet);
 
   const limits = h.limits.map((l) => {
     const share = l.limit ? l.spent / l.limit : 0;

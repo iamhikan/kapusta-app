@@ -89,7 +89,7 @@ test('сводка: первой строкой — вывод словами; �
   assert.equal(text(zone), 'Норма кончилась:');
   // этап V: зона месяца — одним знаком: цветная точка перед словом; слово — цветом текста, не цветом статуса
   const dot = one(verdict, 'zone-dot');
-  assert.ok(dot.classes.includes('warn'), 'savings — точка цвета предупреждения, как 🟠 в чате');
+  assert.ok(dot.classes.includes('soft'), 'K2: savings меньше чем на 1 % нормы — тихая точка (заметный перебор — оранжевая, как 🟠 в чате)');
   assert.equal(dot.getAttribute('aria-hidden'), 'true', 'точка — для глаз: зону говорит слово');
   assert.ok(verdict.kids.indexOf(dot) < verdict.kids.indexOf(one(verdict, 'zone-word')), 'точка — перед словом');
   assert.deepEqual(one(verdict, 'zone-word').classes, ['zone-word'], 'слово зоны — без цвета статуса');
