@@ -101,8 +101,10 @@ test('лимиты: горячие сверху, «сверх N» словами
   assert.equal(pets.over, 'сверх 2 000');
   // этап V: цвет — только у штриховки за меткой лимита. Покрыто резервом — серая штриховка (спокойно, решение 63)
   assert.equal(pets.color, 'var(--muted)');
-  const bare = { ...NOW, limits: [{ ...NOW.limits[0], state: 'over' }] };
+  const bare = { ...NOW, limits: [{ ...NOW.limits[0], state: 'over' }], zone: { status: 'fast', word: 'тратим быстрее плана' } };
   assert.equal(view(bare).limits[0].color, 'var(--over)');       // over — резерв не покрыл: чернила предупреждения
+  // X1: вывод месяца спокойный («в норме») — та же штриховка тише, слово «сверх N» — прежнее
+  assert.equal(view({ ...bare, zone: NOW.zone }).limits[0].color, 'var(--hatch-soft)');
   assert.equal(pets.fill, 4000 / 6000);                          // правка 1: сплошная часть — до лимита, дальше штриховка
   assert.equal(travel.over, '');
   // этап V: в лимите полоса одна, нейтральная; «выше плана» видно по черте плана и слышно словами диктора
@@ -302,8 +304,13 @@ const SHORT = { ...NOW, limits: [{ ...NOW.limits[0], state: 'over' }, ...NOW.lim
 test('решение 63: перерасход, который покрыл резерв, — оранжевая полоска и «покрыто резервом»; резерв кончился — красная', () => {
   const pets = view(NOW).limits.find((l) => l.name === 'питомцы');
   assert.deepEqual([pets.covered, pets.color, pets.hint, pets.over], [true, 'var(--muted)', 'покрыто резервом', sp('сверх 2 000')]);
-  for (const l of view(SHORT).limits.filter((x) => x.over)) {
+  const FAST = { ...SHORT, zone: { status: 'fast', word: 'тратим быстрее плана' } };
+  for (const l of view(FAST).limits.filter((x) => x.over)) {
     assert.deepEqual([l.covered, l.color, l.state, l.hint], [false, 'var(--over)', 'сверх лимита', undefined], l.name);
+  }
+  // X1: вывод «в норме» — штриховка тише, слово и подпись те же
+  for (const l of view(SHORT).limits.filter((x) => x.over)) {
+    assert.deepEqual([l.covered, l.color, l.state, l.hint], [false, 'var(--hatch-soft)', 'сверх лимита', undefined], l.name);
   }
   // S1: доход Алексея — под «Подробнее»; Ангелине его нет; резерв кончился — его остатка нет
   assert.ok(view(SHORT).details.map(say).includes('Если ничего не откладывать, доход месяца покроет ещё 170 000.'));

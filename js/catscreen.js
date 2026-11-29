@@ -8,7 +8,7 @@ import { barsRange, canNext, KINDS, periodEnd, periodInText, periodOf, periodSub
 import { DIALOG, failBody, loadOps, newOps, opsScreen } from './screens.js';
 import { monthNav, periodHome, periodNames } from './monthnav.js';
 import { kindButton, periodSheet } from './periodbar.js';
-import { fmt, limitVerdict } from './health.js';
+import { fmt, limitVerdict, quietOf, SOFT } from './health.js';
 import { pinControl } from './pins.js';
 
 const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -257,14 +257,16 @@ function limitOf(entry, nav) {
   const nums = known || { spent: l.spent, limit: l.limit, state: l.spent > l.limit ? 'over' : 'ok' };
   const closed = hh ? !!hh.closed : p.to < (nav.today ? nav.today() : p.to);
   return { key, spent: nums.spent, limit: nums.limit, state: nums.state, closed,
-    normGone: !!(hh && !hh.closed && hh.left != null && hh.left < 0) };
+    normGone: !!(hh && !hh.closed && hh.left != null && hh.left < 0), quiet: !!hh && quietOf(hh) };
 }
 
-// полоса лимита: сверх — до потраченного, метка лимита и штриховка; в лимите — нейтральная заливка (как в строке лимита)
+// полоса лимита: сверх — до потраченного, метка лимита и штриховка; в лимите — нейтральная заливка (как в строке лимита).
+// X1: месяц покрыл перерасход — штриховка тише (--hatch-soft), как в строке «Здоровья»; слово «Сверх N» — прежнее
 function barOf(lim) {
   const over = Math.round(lim.spent) > Math.round(lim.limit);
   if (!(lim.limit > 0)) return { fill: 0, limitAt: lim.spent > 0 ? 0 : null, color: lim.spent > 0 ? 'var(--over)' : 'var(--bar-used)' };
-  if (over) return { fill: lim.limit / lim.spent, limitAt: lim.limit / lim.spent, color: lim.state === 'covered' ? 'var(--muted)' : 'var(--over)' };
+  if (over) return { fill: lim.limit / lim.spent, limitAt: lim.limit / lim.spent,
+    color: lim.state === 'covered' ? 'var(--muted)' : lim.quiet ? SOFT : 'var(--over)' };
   return { fill: Math.max(0, Math.min(1, lim.spent / lim.limit)), limitAt: null, color: 'var(--bar-used)' };
 }
 

@@ -35,6 +35,9 @@
   --skel: color-mix(in srgb, var(--muted) 16%, transparent);
   /* полоса: одна нейтральная заливка «потрачено» на всех экранах; сверх — штриховка за меткой лимита */
   --bar-used: color-mix(in srgb, var(--fg) 45%, var(--card));
+  /* X1: штриховка сверх в месяце, который покрыл перерасход («почти ровно в норме»): тише слова «сверх N» — половина
+     чернил предупреждения с тихим цветом; к дорожке не ниже 3:1 в обеих темах (тест x1) */
+  --hatch-soft: color-mix(in srgb, var(--over) 45%, var(--muted));
   --tick: var(--fg);
   --seg-on: var(--card);     /* выбранный сегмент — карточка на дорожке */
   --tile-ink: 100%;          /* значок плитки категории: в светлой — цвет категории, в тёмной — светлее */
@@ -236,13 +239,13 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 /* 4.6 Полоса (одна на все экраны): дорожка, нейтральная заливка «потрачено», черта плана, метка лимита, штриховка сверх
    чернилами предупреждения (серой — покрыто резервом). Черты отделены от заливки кольцом цвета карточки */
 .bar { position: relative; display: block; height: 10px; border-radius: 5px; background: var(--track); }
-.bar.thin { height: 6px; border-radius: 3px; }
+.bar.thin { height: 4px; border-radius: 2px; }   /* X1: полоса строки тоньше — тревога соразмерна выводу над ней */
 .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: var(--bar-used); }
-.bar .fill.to-mark { border-radius: 3px 0 0 3px; }
+.bar .fill.to-mark { border-radius: 2px 0 0 2px; }
 .bar .fill.plan-fill { background: var(--bar-used); }
-.bar .over { position: absolute; top: 0; bottom: 0; right: 0; border-radius: 0 3px 3px 0;
-  background-color: color-mix(in srgb, currentColor 18%, transparent);
-  background-image: repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 5px); }
+.bar .over { position: absolute; top: 0; bottom: 0; right: 0; border-radius: 0 2px 2px 0;
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+  background-image: repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 4.5px); }
 .limit-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--tick);
   box-shadow: 0 0 0 1.5px var(--card); }
 .plan-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--tick);

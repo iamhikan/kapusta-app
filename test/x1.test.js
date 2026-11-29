@@ -1,0 +1,160 @@
+// Этап X1 (раунд 9, свежая критика 29.11.2026: 30/40, согласованность 2): иерархия «Здоровья», «Бюджета» и экрана
+// лимита. Вывод «Почти ровно в норме» не спорит с пятью громкими полосами; «хватает» не спорит со «сверх дохода»;
+// единица лимитов — один раз; закреплённый лимит — без булавки рядом с 📌; Ангелине — где ещё осталось.
+// Числа — w1fix.js (стенд 29.11) и придуманные.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { all, heard, one, seen } from './fakedom.js';
+import { view } from '../js/health.js';
+import { homeBody, ui } from '../js/summary.js';
+import { budgetView } from '../js/budget.js';
+import { moreScreen, planCard } from '../js/more.js';
+import { catsScreen, loadCats, newLimit } from '../js/catscreen.js';
+import { createPins, pinControl } from '../js/pins.js';
+import { limitRow } from '../js/limitrow.js';
+import { ANGELINA, BIG, BUDGET, CALM, NOV, OCT } from './w1fix.js';
+
+const flat = (s) => String(s).replace(/\s+/g, ' ').trim();
+const text = (el) => flat(seen(el));
+const numbers = (s) => (flat(s).match(/\d+(?: \d{3})*/g) || []).length;
+const nav = (pins = null, extra = {}) => {
+  const n = { pins, pushed: [], focused: [], push(e) { n.pushed.push(e); }, render() {}, focus(k) { n.focused.push(k); },
+    today: () => '2026-11-29', health: () => NOV, savePeriod() {}, ...extra };
+  return n;
+};
+const nodes = (h, n = nav()) => homeBody(view(h), h, n).flat(Infinity).filter(Boolean);
+const find = (list, cls) => list.find((x) => x.classes && x.classes.includes(cls));
+const card = (h, n) => find(nodes(h, n), 'limits-list');
+const hatchOf = (el) => { const o = one(el, 'over'); return o ? o.style.color : null; };
+const reset = () => { ui.all = false; ui.more = false; ui.pinHint = false; };
+
+// ——— 1. Тревога соразмерна выводу ———
+
+test('X1-1: месяц почти ровно в норме — штриховка лимитов сверх тише, «сверх N» — сильными чернилами; у Ангелины так же', () => {
+  reset();
+  for (const h of [NOV, ANGELINA]) {
+    const rows = all(card(h, nav()), 'limit');
+    assert.equal(rows.length, 5, 'все пять лимитов сверх на виду');
+    for (const r of rows) {
+      assert.equal(hatchOf(r), 'var(--hatch-soft)', text(r));
+      const w = one(r, 'over-word');
+      assert.ok(w && !w.classes.includes('calm'), `${text(r)}: «сверх N» — чернилами предупреждения`);
+    }
+  }
+  // строки 🔁 📌 сверх нормы в том же месяце — тоже тише
+  ui.all = true;
+  const reg = all(card(NOV, nav()), 'limit').find((r) => r.getAttribute('data-focus') === 'regular:банк');
+  assert.equal(hatchOf(reg), 'var(--hatch-soft)');
+  reset();
+});
+
+test('X1-1: месяц сверх дохода или норма кончилась заметно — штриховка прежняя; покрыто резервом — серая, слово спокойное', () => {
+  reset();
+  for (const h of [OCT, BIG]) {
+    const hot = all(card(h, nav()), 'limit').filter((r) => one(r, 'over'));
+    assert.ok(hot.length);
+    hot.forEach((r) => assert.equal(hatchOf(r), 'var(--over)', text(r)));
+  }
+  const pets = all(card(CALM, nav()), 'limit').find((r) => r.getAttribute('data-focus') === 'limit:питомцы');
+  assert.equal(hatchOf(pets), 'var(--muted)');
+  assert.ok(one(pets, 'over-word').classes.includes('calm'));
+});
+
+test('X1-1: «Бюджет» и экран лимита — та же штриховка, что в строке «Здоровья»', async () => {
+  const b = { ...BUDGET, limits: { ...BUDGET.limits, rows: [...BUDGET.limits.rows, { name: 'красота', rsd: 5876, set: '50 €', hot: null, off_norm: false }] } };
+  const env = { key: 'коммуналка', label: 'коммуналка', kind: 'mandatory', basis: 'обычно за месяц', spent: 13491, limit: 12045,
+    norm: 12045, carry: 0, over: 1446 };
+  const beauty = (h) => budgetView(b, h).limits.rows.find((r) => r.key === 'красота').gauge;
+  assert.equal(beauty({ ...NOV, envelopes: [env] }).color, 'var(--hatch-soft)');
+  assert.equal(beauty(BIG).color, 'var(--over)');
+  const flat2 = (h) => budgetView(b, h).groups.flatMap((g) => g.rows).find((r) => r.name === 'коммуналка').gauge;
+  assert.equal(flat2({ ...NOV, envelopes: [env] }).color, 'var(--hatch-soft)', '📌 сверх нормы — тоже тише');
+  assert.equal(flat2({ ...BIG, envelopes: [env] }).color, 'var(--over)');
+  // экран лимита
+  const OWN = { from: '2026-11-01', to: '2026-11-30', end: '2026-11-29', scope: 'scale', cat: 'Expenses:Family:Beauty', total: 53342,
+    prev: null, name: 'красота', limit: { name: 'красота', own: true, limit: 5876, spent: 53342 },
+    cats: [{ key: 'Expenses:Family:Beauty', name: 'красота', rsd: 53342, share: 1, exact: true, prev: 4000 }], top: [] };
+  const screen = async (h) => {
+    const n = nav(createPins(null), { get: async () => ({ data: OWN }), health: () => h });
+    const e = newLimit('2026-11', 'красота', 'Красота');
+    await loadCats(e, n);
+    return catsScreen(e, n);
+  };
+  const calm = one(await screen(NOV), 'limit-head');
+  assert.equal(hatchOf(calm), 'var(--hatch-soft)');
+  assert.ok(one(one(calm, 'verdict'), 'over-word'), '«Сверх 47 466» — словом предупреждения');
+  assert.equal(hatchOf(one(await screen(BIG), 'limit-head')), 'var(--over)');
+});
+
+// CSS: полосы тоньше; штриховка к дорожке — не ниже 3:1 в обеих темах; тихая — бледнее прежней
+const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const block = (sel) => {
+  const out = {};
+  for (const m of css.matchAll(/([^{}@]+)\{([^{}]*)\}/g)) {
+    if (!m[1].split(',').map((s) => s.trim()).includes(sel)) continue;
+    for (const d of m[2].split(';')) {
+      const i = d.indexOf(':');
+      if (i > 0) out[d.slice(0, i).trim()] = d.slice(i + 1).trim();
+    }
+  }
+  return out;
+};
+const THEMES = { light: block(':root'), dark: { ...block(':root'), ...block(':root[data-scheme="dark"]') } };
+function resolve(v, vars) {
+  for (let i = 0; i < 20 && v.includes('var('); i += 1) {
+    v = v.replace(/var\((--[\w-]+)(?:,\s*((?:[^()]|\([^()]*\))*))?\)/, (_, name, fb) => vars[name] ?? fb.trim());
+  }
+  return v;
+}
+function split(s) {
+  const out = [];
+  let depth = 0;
+  let cur = '';
+  for (const c of s) {
+    if (c === ',' && !depth) { out.push(cur.trim()); cur = ''; continue; }
+    if (c === '(') depth += 1;
+    if (c === ')') depth -= 1;
+    cur += c;
+  }
+  return out.concat(cur.trim());
+}
+function color(v, current = [0, 0, 0, 1]) {
+  v = v.trim();
+  if (v === 'transparent') return [0, 0, 0, 0];
+  if (v === 'currentColor') return current;
+  if (v.startsWith('#')) return [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)).concat(1);
+  const m = v.match(/^color-mix\(in srgb,\s*(.+)\)$/);
+  if (!m) throw new Error(`не цвет: ${v}`);
+  const [[a, pa], [b, pb]] = split(m[1]).map((s) => {
+    const pm = s.match(/^(.*?)\s+(\d+(?:\.\d+)?)%$/);
+    return pm ? [color(pm[1], current), Number(pm[2]) / 100] : [color(s, current), null];
+  });
+  const wa = pa ?? 1 - pb;
+  const wb = pb ?? 1 - wa;
+  const alpha = a[3] * wa + b[3] * wb;
+  if (!alpha) return [0, 0, 0, 0];
+  return [0, 1, 2].map((i) => (a[i] * a[3] * wa + b[i] * b[3] * wb) / alpha).concat(alpha);
+}
+const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+const lum = (c) => c.slice(0, 3).map((x) => x / 255).map((s) => (s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4))
+  .reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+const chroma = (c) => Math.max(...c.slice(0, 3)) - Math.min(...c.slice(0, 3));
+
+test('X1-1: полоса лимита тоньше; штриховка к дорожке ≥ 3:1 в обеих темах; тихая штриховка бледнее «сверх»', () => {
+  assert.ok(parseFloat(block('.bar.thin').height) <= 4, `полоса в строке — ${block('.bar.thin').height}`);
+  const hatch = block('.bar .over');
+  for (const [theme, vars] of Object.entries(THEMES)) {
+    const card = color(resolve('var(--card)', vars));
+    const track = over(color(resolve('var(--track)', vars)), card);
+    for (const ink of ['--over', '--hatch-soft', '--muted']) {
+      const stripe = color(resolve(`var(${ink})`, vars));
+      const gap = over(color(resolve(hatch['background-color'] || 'transparent', vars), stripe), track);
+      assert.ok(ratio(stripe, gap) >= 3, `${theme}, ${ink}: ${ratio(stripe, gap).toFixed(2)}:1 к дорожке`);
+    }
+    const strong = color(resolve('var(--over)', vars));
+    const soft = color(resolve('var(--hatch-soft)', vars));
+    assert.ok(chroma(soft) < chroma(strong) * 0.75, `${theme}: тихая штриховка бледнее`);
+  }
+});

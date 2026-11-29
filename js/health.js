@@ -240,6 +240,24 @@ const zoneOf = (z) => ({ word: zoneWord(z), tone: ZONE[z.status], help: zoneHelp
 // Норма кончилась меньше чем на NEAR нормы — спокойно и соразмерно: «Почти ровно в норме: сверх 258.» (было «Норма
 // кончилась» над месяцем сверх на 0,1 %); точка и тема справки — по статусу fin, как были
 const NEAR = 0.01;
+const nearOf = (h, n) => h.zone.status === 'savings' && h.norm > 0 && n < h.norm * NEAR;
+
+// X1 (критика 29.11, иерархия: «Почти ровно в норме» над пятью громкими оранжевыми полосами): вывод месяца спокойный —
+// «в норме» или «почти ровно в норме» (норма кончилась меньше чем на NEAR): месяц покрыл перерасход лимитов. Тогда
+// штриховка строк сверх — тихими чернилами (--hatch-soft), а слово «сверх N» — прежними: строки на виду, тревога
+// соразмерна выводу. «Тратим быстрее плана», норма кончилась заметно, сверх дохода, перерасход — штриховка прежняя
+// (--over). Покрыто резервом (state covered) — серая, как было
+export function quietOf(h) {
+  if (!h || h.norm == null || h.left == null || !h.zone) return false;
+  if (h.zone.status === 'ok') return h.left >= 0;
+  if (h.left >= 0) return false;
+  const room = diff(h.norm, h.spent);
+  return nearOf(h, room < 0 ? -room : -h.left);
+}
+// цвет штриховки строки сверх: state сервера, в спокойном месяце — тише
+export const SOFT = 'var(--hatch-soft)';
+const hatchOf = (state, quiet) => (state === 'over' && quiet ? SOFT : COLOR[state]);
+
 function verdictOf(h, zone) {
   const head = (tail, word = zone.word) => ({ text: upper(word), help: zone.help, tone: zone.tone, tail });
   if (h.norm == null) return [head('.')];
@@ -252,7 +270,7 @@ function verdictOf(h, zone) {
       return zone.help === 'zone-income' ? [head(':'), ' траты ', over(`выше нормы на ${fmt(n)}`), '.']
         : [head(':'), ' ', over(`сверх нормы на ${fmt(n)}`), '.'];
     }
-    const near = h.zone.status === 'savings' && h.norm > 0 && n < h.norm * NEAR;
+    const near = nearOf(h, n);
     return [head(':', near ? 'почти ровно в норме' : zone.word), ' ', over(overBy(n)), '.'];
   }
   const left = fmt(Math.max(0, room));
@@ -342,6 +360,7 @@ export function view(h) {
   const plan = h.closed ? 1 : h.day / h.days;
   const rv = reserveHit(h.limits);
   const zone = zoneOf(h.zone);
+  const quiet = rated && quietOf(h);   // X1: месяц покрыл перерасход — штриховка строк сверх тише
 
   const limits = h.limits.map((l) => {
     const share = l.limit ? l.spent / l.limit : 0;
@@ -351,7 +370,7 @@ export function view(h) {
     // решение 82: подпись — label, в «Операции» — key (имя budget.yaml)
     const row = { key: l.key, name: l.label, ops: { limit: l.key }, spent: fmt(l.spent), limit: fmt(l.limit),
       over: l.over && overOf(l) ? overBy(overOf(l)) : '', fill: limitAt ?? Math.max(0, Math.min(1, share)), limitAt,
-      color: COLOR[l.state], state: h.closed && l.state === 'ok' ? 'в лимите' : SAY[l.state], covered: calm,
+      color: hatchOf(l.state, quiet), state: h.closed && l.state === 'ok' ? 'в лимите' : SAY[l.state], covered: calm,
       // R1: в пределах лимита идущего месяца — сколько ещё можно («можно ли ещё на X»); у резерва — что он покрыл.
       // S1: room — то же число для короткого списка «Ещё можно потратить»; разница — из показанных чисел
       left: !h.closed && !l.eaten && l.spent <= l.limit ? `осталось ${fmt(Math.max(0, diff(l.limit, l.spent)))}` : '',
@@ -374,7 +393,7 @@ export function view(h) {
     // делает с «Потрачено». Основа суммы («обычно за месяц», конверт) — на экране регулярной
     glyph: r.kind === 'mandatory' ? '📌' : '🔁',
     spent: fmt(r.spent), limit: fmt(r.limit), over: overBy(overOf(r)), fill: r.limit / r.spent,
-    limitAt: r.limit / r.spent, color: COLOR.over, state: '', heat: r.limit ? r.spent / r.limit : Infinity }));
+    limitAt: r.limit / r.spent, color: hatchOf('over', quiet), state: '', heat: r.limit ? r.spent / r.limit : Infinity }));
   // T1 (критика A3, P2: два порядка): один порядок строк — по доле израсходованного, сверх лимита — выше; закреплённые
   // ставит первыми pins.js (order). Регулярная — строкой того же списка, по своей доле
   limits.push(...regulars);

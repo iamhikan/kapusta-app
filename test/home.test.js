@@ -180,7 +180,9 @@ test('строка лимита сверх: «сверх N» — словом п
   assert.equal(shown(one(row, 'over-word')), 'сверх 47 466');
   assert.ok(!classesOf(row).includes('bad'), 'число «потрачено» и строка — без красного');
   assert.equal(one(row, 'fill').style.background, 'var(--bar-used)');
-  assert.equal(one(row, 'over').style.color, 'var(--over)');
+  // X1: «почти ровно в норме» — штриховка тише; «сверх N» — чернилами предупреждения
+  assert.equal(one(row, 'over').style.color, 'var(--hatch-soft)');
+  assert.ok(!one(row, 'over-word').classes.includes('calm'));
   assert.equal(flat(heard(row)), 'Красота: 53 342 из 5 876, сверх на 47 466');
   const body2 = one(row, 'limit-body').kids;
   assert.ok(body2.indexOf(one(row, 'limit-note')) > body2.indexOf(one(row, 'bar')), 'слово — под полосой, у штриховки');

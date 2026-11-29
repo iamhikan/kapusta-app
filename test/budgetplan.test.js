@@ -50,7 +50,8 @@ test('лимит в «Бюджете» — план и сколько потра
     ['43 275', '52 886', 'осталось 9 611', '450 € в месяц']);
   assert.equal(food.gauge.focus, 'limit:продукты');
   const beauty = rows.find((r) => r.key === 'красота').gauge;
-  assert.deepEqual([beauty.over, beauty.left, beauty.color], ['сверх 47 466', '', 'var(--over)']);
+  // X1: «почти ровно в норме» — штриховка тише, как в строке «Здоровья»
+  assert.deepEqual([beauty.over, beauty.left, beauty.color], ['сверх 47 466', '', 'var(--hatch-soft)']);
   // скрытый лимит — потрачено из «Здоровья» (hidden), пометка — как была
   const edu = rows.find((r) => r.key === 'образование').gauge;
   assert.deepEqual([edu.spent, edu.hint], ['5 000', '170 € в месяц · скрытый, виден от 90 %']);
