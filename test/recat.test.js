@@ -2,7 +2,7 @@
 // категорию, которую видела, и id нажатия; Мак молчит — смена ждёт в очереди CloudStorage. Числа в тестах придуманы.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { body, category, flush, job, picker, path, queue, result, QUEUE } from '../js/recat.js';
+import { body, category, flush, itemCats, job, picker, path, queue, result, QUEUE } from '../js/recat.js';
 
 const H = 'Expenses:Family:Household';
 const E = 'Expenses:Family:Electronics';
@@ -222,4 +222,55 @@ test('все категории — в два уровня (решение 39): 
   assert.equal(picker(RCPT, { item: 1, chosen: ALC }).groups.find((g) => g.account === F).hint, 'выбрано: алкоголь');
   assert.deepEqual(picker(CARD, { q: 'алк' }).all.map((c) => c.name), ['алкоголь']);   // поиск — и по подкатегориям
   assert.equal(picker(CARD, { q: 'алк' }).groups, null);
+});
+
+// K1: чек, где архив чеков знает не всё — «без категории» в позиции, а ledger знает
+const DR = 'Expenses:Family:Food:Drinks';
+const SM = 'Expenses:Family:Food:Supermarket';
+const UN = 'Expenses:Family:Uncategorized';
+const CH2 = [['продукты', F], ['супермаркеты', SM], ['напитки', DR], ['алкоголь', ALC], ['банк', 'Expenses:Family:Bank'],
+  ['путешествия', 'Expenses:Family:Travel'], ['хозяйство', H], ['сладкое', 'Expenses:Family:Food:Sweets']]
+  .map(([name, account]) => ({ name, account }));
+const COLA = { ...CARD, ref: 'sms:c', where: 'Maxi', cats: ['супермаркеты', 'напитки'],
+  change: { accounts: [SM, DR], choices: CH2 },
+  postings: [{ account: 'Assets:Family:UniCredit:RSD', name: 'UniCredit', number: -664.68 },
+    { account: SM, name: 'супермаркеты', number: 499.69 }, { account: DR, name: 'напитки', number: 164.99 }],
+  similar: [{ ref: 'sms:p', where: 'Maxi', cats: ['супермаркеты', 'напитки', 'сладкое'] }],
+  receipt: { number: 'R1', items: [
+    { name: 'Coca-Cola Zero', kind: 'кола', total: 164.99, account: UN, cat: 'без категории' },
+    { name: 'Jabuka', kind: 'яблоки', total: 34.32, account: UN, cat: 'без категории' },
+    { name: 'Spagete', kind: 'макароны', total: 79.99, account: UN, cat: 'без категории' },
+    { name: 'Tortilja', kind: 'соленья', total: 169.99, account: SM, cat: 'супермаркеты' }] } };
+
+test('K1: позиция «без категории» в архиве берёт категорию из проводки ledger — по сумме; «как в записи»', () => {
+  const e = itemCats(COLA);
+  assert.deepEqual(e.map((x) => [x.account, x.cat, x.ledger]), [
+    [DR, 'напитки', true], [SM, 'супермаркеты', true], [SM, 'супермаркеты', true], [SM, 'супермаркеты', false]]);
+});
+
+test('K1: одна расходная категория в записи — её получают все позиции без категории', () => {
+  const one = { ...COLA, postings: [COLA.postings[0], { account: SM, name: 'супермаркеты', number: 449 }] };
+  assert.deepEqual(itemCats(one).slice(0, 3).map((x) => x.cat), ['супермаркеты', 'супермаркеты', 'супермаркеты']);
+});
+
+test('K1: ledger не знает (нет проводок расходов) — остаётся «без категории»', () => {
+  const none = { ...COLA, postings: [COLA.postings[0]] };
+  assert.equal(itemCats(none)[0].cat, 'без категории');
+  assert.equal(itemCats(none)[0].ledger, false);
+});
+
+test('K1: выбор для позиции — текущая из ledger «сейчас»; «Часто»: свои, затем та же ветка, без Банка и Путешествий', () => {
+  const v = picker(COLA, { item: 0 });
+  assert.equal(v.often[0].name, 'напитки');
+  assert.equal(v.often[0].hint, 'сейчас');
+  const names = v.often.map((c) => c.name);
+  assert.ok(names.length <= 5);
+  assert.ok(!names.includes('банк') && !names.includes('путешествия'), names.join());
+  assert.ok(names.includes('супермаркеты') && names.includes('сладкое'), 'использованные у этого магазина и ветка Food');
+});
+
+test('K1: у позиции без своей ветки чужие категории не добавляются', () => {
+  const v = picker({ ...COLA, receipt: { ...COLA.receipt, items: [{ ...COLA.receipt.items[0], account: H, cat: 'хозяйство' }] } }, { item: 0 });
+  assert.deepEqual(v.often.map((c) => c.name).slice(0, 1), ['хозяйство']);
+  assert.ok(!v.often.some((c) => c.name === 'банк'));
 });

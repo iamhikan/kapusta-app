@@ -45,13 +45,62 @@ function wholeNote(card, pick) {
   return `${all} станут «${pick.name}».${mixed ? ` Сейчас: ${now}.` : ''}`;
 }
 
+// K1: категория позиции чека. В архиве чеков бывает «Uncategorized», а ledger категорию знает: берём её из проводок
+// записи. Одна расходная категория — она; несколько — проводка с суммой позиции (за вычетом позиций с известной
+// категорией), иначе — крупнейшая из оставшихся (главная категория записи). ledger: true — «как в записи»
+const UNKNOWN = (it) => (!it.account && !it.cat) || /:Uncategorized$/.test(it.account || '') || it.cat === 'без категории' || it.cat === 'неразобранное';
+const cents = (n) => Math.round(Math.abs(n) * 100);
+
+export function itemCats(card) {
+  const items = card.receipt ? card.receipt.items : [];
+  const spend = (card.postings || []).filter((p) => /^Expenses:/.test(p.account || '') && p.number > 0 && p.account !== 'Expenses:Family:Uncategorized');
+  const left = new Map();
+  for (const p of spend) left.set(p.account, { name: p.name, rest: (left.get(p.account)?.rest || 0) + cents(p.number) });
+  for (const it of items) if (!UNKNOWN(it) && left.has(it.account)) left.get(it.account).rest -= cents(it.total);
+  const out = items.map((it) => (UNKNOWN(it) ? null : { account: it.account, cat: it.cat, ledger: false }));
+  const give = (i, account) => { out[i] = { account, cat: left.get(account).name, ledger: true }; left.get(account).rest -= cents(items[i].total); };
+  if (left.size === 1) {
+    items.forEach((it, i) => { if (!out[i]) give(i, [...left.keys()][0]); });
+  } else if (left.size > 1) {
+    items.forEach((it, i) => {
+      if (out[i]) return;
+      const exact = [...left].find(([, v]) => v.rest === cents(it.total));
+      if (exact) give(i, exact[0]);
+    });
+    items.forEach((it, i) => {
+      if (out[i]) return;
+      const main = [...left].sort((a, b) => b[1].rest - a[1].rest)[0];
+      if (main[1].rest > 0) give(i, main[0]);
+    });
+  }
+  return items.map((it, i) => out[i] || { account: it.account, cat: it.cat, ledger: false });
+}
+
+const branchOf = (account) => account.split(':').slice(0, 3).join(':');
+
 const parentOf = (account) => account.split(':').slice(0, -1).join(':');
+
+// K1: «Часто» для позиции — не семейный список: текущая (ledger), затем что брали для такой позиции и в этом магазине
+// (другие позиции чека, прошлые записи магазина), затем остальные той же ветки; не больше пяти
+function often(card, all, item, current) {
+  const eff = itemCats(card);
+  const mine = card.receipt.items[item];
+  const byName = new Map(all.map((c) => [c.name, c]));
+  const used = [];
+  card.receipt.items.forEach((it, i) => { if (i !== item && (it.kind && it.kind === mine.kind) && !eff[i].ledger) { const c = all.find((x) => x.account === eff[i].account); if (c) used.push(c); } });
+  for (const s of card.similar || []) if (s.where === card.where) for (const n of s.cats || []) if (byName.has(n)) used.push(byName.get(n));
+  const branch = new Set(current.map(branchOf));
+  const same = all.filter((c) => branch.has(branchOf(c.account)));
+  const seen = new Set();
+  return [...all.filter((c) => c.current), ...used.filter((c) => branch.has(branchOf(c.account))), ...same]
+    .filter((c) => !seen.has(c.account) && seen.add(c.account)).slice(0, OFTEN);
+}
 
 export function picker(card, { q = '', chosen = null, item = null, group = null } = {}) {
   // лист выбора (холст card-picker): «Часто» — первые 5 (сервер ставит частые сверху), «сейчас» — текущая;
   // «Все категории» — в два уровня (решение 39): верхние, у категории — её подкатегории, первой — она сама;
   // поиск — по всем категориям ветки, и по подкатегориям
-  const current = item == null ? card.change.accounts : [card.receipt.items[item].account];
+  const current = item == null ? card.change.accounts : [itemCats(card)[item].account];
   const mark = (c) => ({ ...c, hint: current.includes(c.account) ? 'сейчас' : '', on: c.account === chosen,
     current: current.includes(c.account) });
   const all = card.change.choices.map(mark);
@@ -71,7 +120,8 @@ export function picker(card, { q = '', chosen = null, item = null, group = null 
   const top = group && all.find((c) => c.account === group);
   return {
     title: item == null ? `Категория: ${card.where}` : card.receipt.items[item].name,
-    often: needle ? null : [...all.filter((c) => c.current), ...all.filter((c) => !c.current)].slice(0, OFTEN),
+    often: needle ? null : item == null ? [...all.filter((c) => c.current), ...all.filter((c) => !c.current)].slice(0, OFTEN)
+      : often(card, all, item, current),
     all: needle ? all.filter((c) => c.name.toLowerCase().includes(needle)) : all,
     groups,
     groupTitle: top ? top.name.charAt(0).toUpperCase() + top.name.slice(1) : '',

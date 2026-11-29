@@ -8,7 +8,7 @@ import { GLYPHS } from './catcolor.js';
 import { shiftMonth } from './health.js';
 import { canNext, periodEnd, periodInText, periodOf, periodTitle, shiftPeriod } from './period.js';
 import { loadOf, lost, offline } from './snapshot.js';
-import { body as jobBody, category, job, path as jobPath, picker, result } from './recat.js';
+import { body as jobBody, category, itemCats, job, path as jobPath, picker, result } from './recat.js';
 import { itemPrice } from './shop.js';
 import { FX, gaugeOf } from './regular.js';
 import { helpButton, term } from './help.js';
@@ -785,10 +785,12 @@ export function cardScreen(entry, nav) {
   const canItems = !!entry.data.change;
   const spend = entry.data.kind === 'spend';
   const waitingItems = new Set(nav.queued(entry.data.ref).filter((j) => j.n != null).map((j) => j.n));
+  const eff = itemCats(entry.data);   // K1: категория позиции — из чека, а «без категории» в архиве — из проводок записи
   const item = (it, n) => {
     const changed = entry.changed && entry.changed.n === n;
+    const asLedger = eff[n] && eff[n].ledger;
     const sub = changed ? entry.changed.text : waitingItems.has(n) ? `${it.sub} · в очереди`
-      : [it.line, it.sub].filter(Boolean).join(' · ');
+      : [it.line, it.sub, asLedger ? 'категория как в записи' : ''].filter(Boolean).join(' · ');
     const kids = [h('span', { class: 'grow' }, h('span', {}, it.name),
       h('span', { class: `small ${changed ? 'good' : 'muted'}` }, sub)), h('span', { class: 'nowrap' }, it.value), icon(ICONS.right, 16)];
     if (!canItems) {   // сменить нельзя — тап сразу открывает историю цены (решение 37)
@@ -797,12 +799,12 @@ export function cardScreen(entry, nav) {
     }
     // Z5 (критика раунда 11, узнавание: шеврон читался переходом, значок без подписи — загадкой): категория позиции — чип
     // «хозяйство ▾» (меняет категорию), «цена» со значком — история цены; строка сама ничего не открывает
-    const cat = it.cat || 'категория';
+    const cat = (eff[n] && eff[n].cat) || it.cat || 'категория';
     return h('div', { class: `item-row${changed ? ' changed' : ''}` },
       h('div', { class: 'line item-main' }, h('span', { class: 'grow' }, h('span', {}, it.name),
         h('span', { class: `small ${changed ? 'good' : 'muted'}` }, sub)), h('span', { class: 'nowrap' }, it.value)),
       h('div', { class: 'item-actions' },
-        h('button', { type: 'button', class: 'item-cat', 'data-focus': `item:${n}`, 'aria-label': `Категория «${it.name}»: ${cat}. Сменить`,
+        h('button', { type: 'button', class: 'item-cat', 'data-focus': `item:${n}`, 'aria-label': `Категория «${it.name}»: ${cat}${asLedger ? ', как в записи' : ''}. Сменить`,
           on: { click: () => { tap(); entry.picker = { item: n, q: '', chosen: null, all: false, group: null, from: `item:${n}` };
             nav.focus('sheet'); nav.render(); } } }, h('span', {}, cat), h('span', { 'aria-hidden': 'true' }, ' ▾')),
         h('button', { type: 'button', class: 'item-price', 'data-focus': `price:${n}`, 'aria-label': `История цены «${it.name}»`,
