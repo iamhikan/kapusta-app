@@ -24,7 +24,7 @@ test('решение 58: «учёба» — «образование», «кур
   // «Бюджет»: label сервер не шлёт — строка словом приложения, key — имя budget.yaml
   const b = budgetView(words({ ...BUDGET, limits: { ...BUDGET.limits, rows: [{ name: 'курсовые разницы', rsd: 5000, set: null,
     hot: 80, off_norm: true }] } }));
-  assert.deepEqual([b.limits.rows[0].name, b.limits.rows[0].key], ['обмен валюты', 'курсовые разницы']);
+  assert.deepEqual([b.limits.rows[0].name, b.limits.rows[0].key], ['Обмен валюты', 'курсовые разницы']);   // Y1: строка плана — первым словом, с заглавной
 });
 
 const BUDGET = {

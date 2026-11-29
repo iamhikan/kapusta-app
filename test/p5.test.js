@@ -34,7 +34,7 @@ const healthFlow = (pins, data = NOV) => {
   const body = homeBody(view(data), data, nav(pins)).flat(Infinity).filter(Boolean);
   return flow(body.find((x) => x.classes && x.classes.includes('limits-list')));
 };
-const CAP = '# Осталось в лимитах, но норма месяца кончилась';
+const CAP = '# Осталось в лимитах, но новая трата и здесь идёт сверх нормы';
 
 test('P5: никто не закреплён — подпись только над блоком «осталось»', () => {
   assert.deepEqual(healthFlow(pinned()), ['limit:красота', 'limit:транспорт', CAP, 'limit:продукты', 'limit:спорт', 'limit:одежда']);
@@ -62,13 +62,14 @@ test('P5: норма не кончилась — подписи «осталос
   assert.deepEqual(healthFlow(pinned(), calm).filter((x) => x.startsWith('#')), [], 'не закреплено — подписей нет');
 });
 
-test('P5: «Бюджет» — те же группы при закреплённом лимите', () => {
+// Y1 (критика раунда 10, минимализм): строк лимитов в «Бюджете» нет — закреплённые группы только на «Здоровье»
+test('P5→Y1: «Бюджет» — без строк лимитов и их групп: лимиты по плану списком без групп', () => {
   const B = { month: '2026-11', norm: 257975, free: 62886, income: null, groups: [], plan: null, savings: null,
     limits: { rsd: 100, eur: null, rows: NOV.limits.map((l) => ({ name: l.key, rsd: l.limit })) } };
   const tree = moreScreen({ kind: 'budget', month: '2026-11', data: B }, nav(pinned('продукты')));
-  const list = all(tree, 'list').find((l) => l.kids.flat(Infinity).some((k) => k && k.classes && k.classes.includes('within-head')));
-  assert.deepEqual(flow(list), ['# Закреплённые', 'limit:продукты', '# Остальные', 'limit:красота', 'limit:транспорт', CAP,
-    'limit:спорт', 'limit:одежда']);
+  assert.equal(all(tree, 'within-head').length, 0);
+  assert.equal(all(tree, 'limit').length, 0);
+  assert.equal(all(tree, 'plan-limit').length, 5);
 });
 
 // ——— находка 6: «Потрачено» и платёж больше обычного — одной фразой, словами семьи ———

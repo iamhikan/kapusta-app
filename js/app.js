@@ -114,6 +114,15 @@ const nav = {
     else if (kind === 'budget') budgets.set(data.month, data);
   },
   render: () => render(),
+  // Y1: «Как идут лимиты» из «Бюджета» — вкладка «Здоровье» того же месяца (лимиты раскрывает more.js), заголовок
+  // «Лимиты» — в окне и с фокусом
+  async healthLimits(m) {
+    stack = [{ kind: 'health', focus: 'limits' }];
+    paint.focus('limits');
+    await load(m);
+    const el = root.querySelector('[data-focus="limits"]');
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' });
+  },
   back: () => back(),                  // R-19: «К списку» и «Назад» у отказа fin
   under: () => (stack.length > 1 ? stack[stack.length - 2].kind : null),
   focus: (key, from) => paint.focus(key, from),   // from — кнопка, с которой фокус уходит (находка 9)

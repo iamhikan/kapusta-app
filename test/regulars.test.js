@@ -51,9 +51,13 @@ test('перебор регулярной — строкой в списке л�
 
 test('перебор регулярной не считается лимитом: «N лимитов из M» и резерв — только по лимитам', async () => {
   const v = view(await served({ ...HEALTH, available: undefined }));
-  assert.match(v.limitsHead[0], /^2 лимита /);
-  assert.match(v.details.at(-1)[0], /^2 регулярные траты выше обычного/);
-  assert.equal(v.reserve, '');
+  // Y1: строка над лимитами называет только лимиты
+  const said = v.limitsHead.map((p) => (typeof p === 'string' ? p : p.text)).join('');
+  assert.match(said, /^Сверх лимита: [^;.]+\.$/);
+  assert.equal(said.split(',').length, 2, 'два лимита');
+  assert.doesNotMatch(said, /связь|спортпит/);
+  assert.match(v.details.at(-1)[0], /^Регулярные траты выше обычного: вместе /);
+  assert.deepEqual(v.reserve, []);
 });
 
 test('строки нет без перебора и у прежнего сервера без regulars', async () => {
@@ -398,7 +402,7 @@ test('R-11: «Бюджет» — строка регулярной с полос
   assert.equal(flat(heard(subs)), 'Подписки: 12 610 из 20 684');
   // R1: группы — свёрнутыми разделами, в заголовке — вывод группы
   const heads = all(screen, 'fold-head').map((x) => flat(shown(x)));
-  assert.ok(heads.includes('🔁 Регулярные платежи ушло 36 422 из 47 812'), heads.join(' | '));
+  assert.ok(heads.includes('🔁 Регулярные платежи 36 422 из 47 812'), heads.join(' | '));   // Y1: «N из M», как строка лимита
   assert.ok(heads.includes('📌 Обязательные 121 290'), heads.join(' | '));
   assert.ok(all(screen, 'fold-head').every((x) => !/[🔁📌]/u.test(heard(x))));   // значок диктору не читается
   edu.handlers.click({});

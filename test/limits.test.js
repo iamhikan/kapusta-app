@@ -86,16 +86,20 @@ test('решение 82: резерв покрыл не всё — «части�
   const covered = { ...HEALTH, limits: [limit('подарки', 'подарки', 'covered', 7000, 5000), res,
     limit('банк', 'банк и страховки', 'covered', 6001, 5000)] };
   const v = view(await served(covered));
-  assert.equal(v.reserve, 'Свои траты резерва 0 и перерасход других лимитов 3\u00a0000 — вместе 3\u00a0000. Покрыл «подарки», «банк и страховки».');
+  // Y1: строками, в строке одно число
+  assert.deepEqual(v.reserve, ['Свои траты резерва — 0.', 'Покрыл перерасход других лимитов — 3\u00a0000.', 'Вместе — 3\u00a0000.',
+    'Чей перерасход: «подарки», «банк и страховки».']);
   assert.equal(v.limits.find((l) => l.note).note, 'перерасход «подарки», «банк и страховки» · резерв покрыл 3 000');
   assert.deepEqual(v.limits.filter((l) => l.over).map((l) => l.color), ['var(--muted)', 'var(--muted)']);
   const short = { ...covered, limits: covered.limits.map((l) => (l.state === 'covered' ? { ...l, state: 'over' } : l)) };
   const s = view(await served(short));
-  assert.equal(s.reserve, 'Свои траты резерва 0 и перерасход других лимитов 3\u00a0000 — вместе 3\u00a0000. Весь перерасход других — 3\u00a0001: «подарки», «банк и страховки».');   // R-10, повтор п. 8
+  assert.deepEqual(s.reserve, ['Свои траты резерва — 0.', 'Покрыл перерасход других лимитов — 3\u00a0000.', 'Вместе — 3\u00a0000.',
+    'Весь перерасход других — 3\u00a0001.', 'Чей перерасход: «подарки», «банк и страховки».']);   // R-10, повтор п. 8
   const sayIt = (parts) => parts.map((p) => (typeof p === 'string' ? p : p.text)).join('').replace(/\s+/g, ' ');
   // R1: было «Не покрыто 1 — на столько меньше осталось другим лимитам»
-  assert.equal(sayIt(s.limitsHead), '2 лимита сверх, резерв кончился.');
-  assert.equal(sayIt(s.details[0]), 'Лимиты сверх на 3 001. Резерв покрыл 3 000 и кончился: остальные 1 берутся из других лимитов.');
+  assert.equal(sayIt(s.limitsHead), 'Сверх лимита: подарки, банк и страховки; резерв покрыл 3 000 и кончился.');
+  assert.deepEqual(s.details.slice(0, 3).map(sayIt), ['Лимиты ушли сверх на 3 001.', 'Резерв покрыл 3 000 и кончился.',
+    'Остальные 1 берутся из других лимитов.']);
   // X1: вывод месяца «в норме» — штриховка тише; «тратим быстрее плана» — чернилами предупреждения
   assert.deepEqual(s.limits.filter((l) => l.over).map((l) => l.color), ['var(--hatch-soft)', 'var(--hatch-soft)']);
   const fast = view(await served({ ...short, zone: { status: 'fast', word: 'тратим быстрее плана' } }));
@@ -136,11 +140,9 @@ test('решение 82: «Скрытые лимиты» и «Бюджет» о�
   // /api/budget label не шлёт (решение 82 — только /api/health): строка — словом человека, в запрос — имя budget.yaml
   const budget = await served({ month: '2026-11', groups: [], savings: null, norm: 300000, free: 0,
     limits: { rsd: 5000, eur: 0, rows: [{ name: 'курсовые разницы', rsd: 5000, set: null, hot: 80, off_norm: true }] } });
+  // Y1: в «Бюджете» лимиты — по плану, без перехода на экран лимита (он — с «Здоровья»)
   const screen = moreScreen({ kind: 'budget', month: '2026-11', data: budget }, nav);
   assert.match(seen(screen), /Обмен валюты/);
   assert.doesNotMatch(seen(screen), /курсовые разницы/);
-  click(screen, all(screen, '<button').map((b) => b.getAttribute('data-focus')).find((k) => k && k.startsWith('limit:')));
-  await loadCats(nav.pushed.at(-1), nav);
-  assert.equal(limitOf(nav.asked.at(-1)), 'курсовые разницы');
-  assert.equal(nav.pushed.at(-1).ops.ctx.title, 'Обмен валюты');
+  assert.equal(all(screen, '<button').map((b) => b.getAttribute('data-focus')).filter((k) => k && k.startsWith('limit:')).length, 0);
 });

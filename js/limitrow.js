@@ -59,9 +59,10 @@ export function limitSay(l) {
 // полоса: в лимите — доля цветом состояния и черта плана; сверх — до метки лимита (limitAt) нейтральным «израсходовано»
 // (used; у полосы месяца — цвет зоны), дальше штриховка цвета состояния. Черта плана сверх лимита — только если её
 // просят (сводка месяца: «план на сегодня»)
-export function meter({ fill, limitAt = null, plan = null, color = 'var(--bar-green)', used = 'var(--bar-used)', thin = true }) {
+// hair — тоньше строки (Y1: компактная строка сверх в спокойном месяце)
+export function meter({ fill, limitAt = null, plan = null, color = 'var(--bar-green)', used = 'var(--bar-used)', thin = true, hair = false }) {
   const at = limitAt == null ? null : pct(limitAt);
-  return h('span', { class: thin ? 'bar thin' : 'bar', 'aria-hidden': 'true' },
+  return h('span', { class: hair ? 'bar hair' : thin ? 'bar thin' : 'bar', 'aria-hidden': 'true' },
     h('span', { class: `fill${at ? ' to-mark' : ''}`, style: { width: pct(fill), background: at ? used : color } }),
     at ? h('span', { class: 'over', style: { left: at, color } }) : null,
     at ? h('span', { class: 'limit-mark', style: { left: at } }) : null,
@@ -69,8 +70,8 @@ export function meter({ fill, limitAt = null, plan = null, color = 'var(--bar-gr
 }
 
 // полоска лимита (правка 1, ui-ux-pro-max 13.11): сверх лимита черты плана нет — лимит уже пройден. Общая с «Категориями»
-export function limitBar(l, plan = null) {
-  return meter({ fill: l.fill, limitAt: l.limitAt, plan: l.limitAt == null ? plan : null, color: l.color || 'var(--bar-green)' });
+export function limitBar(l, plan = null, hair = false) {
+  return meter({ fill: l.fill, limitAt: l.limitAt, plan: l.limitAt == null ? plan : null, color: l.color || 'var(--bar-green)', hair });
 }
 
 // строка-вывод над лимитами «Здоровья» (S1, ревью ui2 P1: была сверка из пяти чисел и «Подробнее» под ней): одна
@@ -83,7 +84,22 @@ export function limitsSummary(parts) {
 // одна строка лимита на всех экранах (T1, критика A3, P2: было три вида — полоса, короткая строка, строка «Бюджета»):
 // имя, «N из M», полоса, под ней «сверх N» или «осталось N». Закреплён — слышно диктору, на глаз — подпись группы. l — строка view().limits, скрытого лимита или gauge
 // «Бюджета»; plan — доля месяца для черты (null — без черты); open — по тапу
-export function limitRow(l, { plan = null, open }) {
+// Y1 (критика раунда 10, иерархия: спокойный вывод, потом пять полных штрихованных строк): compact — строка сверх в
+// месяце со спокойным выводом: имя и «сверх N» одной строкой, под ними тонкая тихая полоса; «N из M» — у диктора и на
+// экране лимита. Тревожный вывод — строки полные
+export function limitRow(l, { plan = null, open, compact = false }) {
+  const name = h('span', { class: 'limit-name' },
+    l.glyph ? h('span', { class: 'limit-title' }, h('span', { class: 'ellipsis' }, rowName(l.name)),
+      h('span', { class: 'limit-glyph', title: `${GLYPH_WORDS[l.glyph]} трата` }, l.glyph)) : h('span', { class: 'ellipsis' }, rowName(l.name)));
+  if (compact && l.over) {
+    return h('button', { type: 'button', class: 'limit compact', 'data-focus': l.focus || `limit:${l.name}`, on: { click: open } },
+      h('span', { class: 'limit-body' },
+        h('span', { class: 'sr' }, limitSay(l)),
+        h('span', { class: 'row', 'aria-hidden': 'true' }, name,
+          h('span', { class: `nowrap limit-sum over-word${l.covered ? ' calm' : ''}` }, l.over)),
+        limitBar(l, null, true)),
+      icon(ICONS.right, 16));
+  }
   // под полосой: «сверх N» или «осталось N» (R1: в пределах лимита — сколько ещё можно) и подпись (покрыто резервом,
   // что делает с «Потрачено», вывод резерва)
   const first = l.over ? h('span', { class: `over-word${l.covered ? ' calm' : ''}` }, l.over)
@@ -98,9 +114,7 @@ export function limitRow(l, { plan = null, open }) {
         // значок регулярной (R-9): 🔁 или 📌 после имени, как в строке «Операций» и в чате. Имя и значок — одной группой:
         // узко многоточие у имени, значок виден. X1 (критика 29.11, P3: булавка закреплённого рядом с 📌 — два значка-
         // булавки в одном списке): у закреплённого значка нет — его группа подписана «Закреплённые» (captioned в pins.js)
-        h('span', { class: 'limit-name' },
-          l.glyph ? h('span', { class: 'limit-title' }, h('span', { class: 'ellipsis' }, rowName(l.name)),
-            h('span', { class: 'limit-glyph', title: `${GLYPH_WORDS[l.glyph]} трата` }, l.glyph)) : h('span', { class: 'ellipsis' }, rowName(l.name))),
+        name,
         h('span', { class: 'nowrap limit-sum' }, h('b', {}, l.spent), h('span', { class: 'muted small' }, ` из ${l.limit}`))),
       limitBar(l, plan),
       note),

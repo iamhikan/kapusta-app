@@ -43,60 +43,57 @@ const BUDGET = {
 const ANG = { month: '2026-11', groups: BUDGET.groups.slice(0, 2), savings: null, norm: null, free: null,
   limits: BUDGET.limits, norm_parts: { norm: 257975, limits: 195089, reserve: 62886 } };
 
-test('лимит в «Бюджете» — план и сколько потрачено: «43 275 из 52 886», полоса, «осталось 9 611 · 450 €» (X1: «в месяц» — в подписи «Лимитов»)', () => {
+// Y1 (критика раунда 10, минимализм: «Бюджет» повторял лимиты «Здоровья»): в «Бюджете» лимиты — по плану (имя, евро,
+// динары месяца), свёрнуто; как идут — одной строкой на «Здоровье». Полос и «осталось N» здесь нет
+test('Y1: лимиты в «Бюджете» — по плану: «Продукты 450 € · 52 886», скрытые и вне нормы — пометкой; полос нет', () => {
   const rows = budgetView(BUDGET, HEALTH).limits.rows;
-  const food = rows.find((r) => r.key === 'продукты');
-  assert.deepEqual([food.gauge.spent, food.gauge.limit, food.gauge.left, food.gauge.hint],
-    ['43 275', '52 886', 'осталось 9 611', '450 €']);
-  assert.equal(food.gauge.focus, 'limit:продукты');
-  const beauty = rows.find((r) => r.key === 'красота').gauge;
-  // X1: «почти ровно в норме» — штриховка тише, как в строке «Здоровья»
-  assert.deepEqual([beauty.over, beauty.left, beauty.color], ['сверх 47 466', '', 'var(--hatch-soft)']);
-  // скрытый лимит — потрачено из «Здоровья» (hidden), пометка — как была
-  const edu = rows.find((r) => r.key === 'образование').gauge;
-  assert.deepEqual([edu.spent, edu.hint], ['5 000', '170 € · скрытый, виден от 90 %']);
-  // траты лимита неизвестны («Здоровья» месяца нет или лимита в нём нет) — строка как была: сумма и пометка
-  assert.equal(rows.find((r) => r.key === 'комиссии').gauge, undefined);
-  assert.equal(budgetView(BUDGET, null).limits.rows[0].gauge, undefined);
-  // итог месяца — без «осталось»
-  assert.equal(budgetView(BUDGET, { ...HEALTH, closed: true }).limits.rows[0].gauge.left, '');
+  assert.deepEqual(rows.map((r) => [r.name, r.set, flat(r.sum), r.note]), [['Продукты', '450 €', '52 886', ''],
+    ['Красота', '50 €', '5 876', ''], ['Одежда', '130 €', '15 278', ''], ['Образование', '170 €', '20 000', 'скрытый, виден от 90 %'],
+    ['Комиссии', '', '3 000', 'вне нормы']]);
+  assert.ok(rows.every((r) => r.gauge === undefined));
+  const s = screenOf(BUDGET);
+  const food = all(s, 'plan-limit')[0];
+  assert.equal(shown(food), 'Продукты 450 € · 52 886');
+  assert.equal(all(s, 'limit').length, 0);
+  assert.equal(all(s, 'bar').filter((b) => b.classes.includes('thin')).length, 0, 'полос лимитов нет');
 });
 
 const screenOf = (data, health = HEALTH, entry = {}) => moreScreen({ kind: 'budget', month: '2026-11', data, ...entry },
   { health: () => health });
 
-test('экран «Бюджета»: вывод нормы, сразу за ним лимиты с полосами; диктор слышит строку целиком', () => {
+test('Y1: экран «Бюджета»: норма и из чего она, переход к лимитам, потом куда идёт доход; диктор слышит доли', () => {
   const s = screenOf(BUDGET);
   const heads = all(s, 'section-head').map(text);
-  assert.match(heads[0], /^Лимиты/, 'первый раздел после вывода — лимиты');
-  const food = all(s, 'limit').find((b) => b.getAttribute('data-focus') === 'limit:продукты');
-  assert.equal(shown(food), 'Продукты 43 275 из 52 886 осталось 9 611 · 450 €');
-  assert.equal(flat(heard(food)), 'Продукты: 43 275 из 52 886, осталось 9 611, 450 €');
-  assert.ok(one(food, 'plan-mark'), 'черта плана на сегодня — как на «Здоровье»');
+  assert.deepEqual(heads, ['Куда идёт доход']);
+  const head = one(s, 'budget-head');
+  assert.ok(all(head, 'nav-row').some((x) => /Как идут лимиты/.test(text(x))), 'переход — в карточке нормы');
+  assert.match(flat(heard(one(s, 'alloc'))), /^Куда идёт доход: Норма — переменные траты 257 975, Обязательные 121 290/);
+  assert.deepEqual(all(s, 'share-row').map(shown), ['Норма — переменные траты 257 975', 'Отложить 58 762 · 500 €']);
+  assert.equal(heads.length, 1);
+  assert.deepEqual(all(screenOf(ANG), 'section-head').map(text), ['Платежи']);
 });
 
-test('второстепенное — свёрнуто: доход, «Деньги на месяц», группы; в заголовке свёрнутого — его вывод', () => {
+test('второстепенное — свёрнуто: лимиты по плану, группы, «Деньги на месяц»; в заголовке свёрнутого — его вывод', () => {
   const s = screenOf(BUDGET);
   const folds = all(s, 'fold');
   const said = (f) => flat(heard(one(f, '<summary')));
-  assert.deepEqual(folds.map(said), ['Доход ПР 522 980 · 4 450 €', 'Деньги на ноябрь хватает',
-    'Обязательные 121 290', 'Регулярные платежи 47 812', 'ПР 47 941']);
+  assert.deepEqual(folds.map(said), ['Лимиты по плану 1 660 € в месяц', 'Обязательные 121 290', 'Регулярные платежи 47 812',
+    'ПР 47 941', 'Деньги на ноябрь хватает']);
   for (const f of folds) assert.equal(f.getAttribute('open'), null, said(f));
-  // внутри — прежнее: доли дохода, «есть / нужно», строки групп
-  assert.ok(one(folds[0], 'alloc'));
-  assert.ok(seen(folds[1]).includes('Переводить с ПР не нужно'));
-  assert.ok(seen(folds[2]).includes('Жильё'));   // W1: имя строки — с заглавной
+  // внутри — прежнее: «есть / нужно», строки групп
+  assert.ok(seen(folds[4]).includes('Переводить с ПР не нужно'));
+  assert.ok(seen(folds[1]).includes('Жильё'));   // W1: имя строки — с заглавной
   // значок группы — только для глаз
-  const glyph = all(one(folds[2], '<summary'), '<span').find((x) => x.kids.join('').includes('📌'));
+  const glyph = all(one(folds[1], '<summary'), '<span').find((x) => x.kids.join('').includes('📌'));
   assert.equal(glyph.getAttribute('aria-hidden'), 'true');
   // раскрытое переживает перерисовку: состояние — в записи экрана
   const entry = { open: {} };
   const again = screenOf(BUDGET, HEALTH, entry);
-  all(again, 'fold')[2].handlers.toggle({ target: { open: true } });
-  assert.equal(all(screenOf(BUDGET, HEALTH, entry), 'fold')[2].getAttribute('open'), '');
+  all(again, 'fold')[1].handlers.toggle({ target: { open: true } });
+  assert.equal(all(screenOf(BUDGET, HEALTH, entry), 'fold')[1].getAttribute('open'), '');
   // Ангелине — без дохода и «Денег на месяц»
   const ang = screenOf(ANG);
-  assert.deepEqual(all(ang, 'fold').map(said), ['Обязательные 121 290', 'Регулярные платежи 47 812']);
+  assert.deepEqual(all(ang, 'fold').map(said), ['Лимиты по плану 1 660 € в месяц', 'Обязательные 121 290', 'Регулярные платежи 47 812']);
   assert.doesNotMatch(text(ang), /Доход|ПР|Отложить/);
 });
 

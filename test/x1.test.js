@@ -61,13 +61,11 @@ test('X1-1: месяц сверх дохода или норма кончила�
   assert.ok(one(pets, 'over-word').classes.includes('calm'));
 });
 
+// Y1: строк лимитов в «Бюджете» больше нет — штриховка у платежей 🔁 📌 «Бюджета» и на экране лимита
 test('X1-1: «Бюджет» и экран лимита — та же штриховка, что в строке «Здоровья»', async () => {
-  const b = { ...BUDGET, limits: { ...BUDGET.limits, rows: [...BUDGET.limits.rows, { name: 'красота', rsd: 5876, set: '50 €', hot: null, off_norm: false }] } };
+  const b = BUDGET;
   const env = { key: 'коммуналка', label: 'коммуналка', kind: 'mandatory', basis: 'обычно за месяц', spent: 13491, limit: 12045,
     norm: 12045, carry: 0, over: 1446 };
-  const beauty = (h) => budgetView(b, h).limits.rows.find((r) => r.key === 'красота').gauge;
-  assert.equal(beauty({ ...NOV, envelopes: [env] }).color, 'var(--hatch-soft)');
-  assert.equal(beauty(BIG).color, 'var(--over)');
   const flat2 = (h) => budgetView(b, h).groups.flatMap((g) => g.rows).find((r) => r.name === 'коммуналка').gauge;
   assert.equal(flat2({ ...NOV, envelopes: [env] }).color, 'var(--hatch-soft)', '📌 сверх нормы — тоже тише');
   assert.equal(flat2({ ...BIG, envelopes: [env] }).color, 'var(--over)');
@@ -179,7 +177,8 @@ test('X1-2: «Деньги на октябрь» — «Наличных и ка�
   assert.equal(all(fold, 'good').length, 0, 'зелёного нет');
   assert.doesNotMatch(text(one(fold, '<summary')), /✓/);
   assert.match(text(one(fold, '<summary')), /хватает/);
-  assert.match(text(fold), /Наличных и карт хватает: останется 2 894 107 RSD\./);
+  // Y1: октябрь сверх дохода — «хватает» связан с ним одной фразой
+  assert.match(text(fold), /Траты вышли за доход месяца, но наличных и карт хватает: останется 2 894 107 RSD\./);
   assert.doesNotMatch(text(tree), /сверху/i, '«сверх» и «сверху» рядом не стоят');
   assert.doesNotMatch(text(planCard(p)), /сверху|✓/);
   // не хватает — предупреждение остаётся: перевести можно
@@ -190,14 +189,15 @@ test('X1-2: «Деньги на октябрь» — «Наличных и ка�
 
 // ——— 3. Единица — один раз; таблица из одной строки не нужна ———
 
-test('X1-3: «Бюджет» — «€ в месяц» один раз, в подписи «Лимитов»; в строке — только сумма в евро', () => {
+// Y1: лимиты в «Бюджете» — по плану (сколько в евро), не строками «Здоровья»
+test('X1-3: «Бюджет» — «€ в месяц» один раз, в заголовке «Лимиты по плану»; в строке — только сумма в евро', () => {
   const v = budgetView(BUDGET, NOV);
   assert.equal(flat(v.limits.sub), '1 660 € в месяц');
-  const food = v.limits.rows.find((r) => r.key === 'продукты').gauge;
-  assert.equal(food.hint, '450 €');
+  const food = v.limits.rows.find((r) => r.key === 'продукты');
+  assert.equal(food.set, '450 €');
   const tree = moreScreen({ kind: 'budget', month: '2026-11', data: BUDGET }, nav());
-  const rows = all(tree, 'limit');
-  assert.ok(rows.length >= 2);
+  const rows = all(tree, 'plan-limit');
+  assert.equal(rows.length, 2);
   rows.forEach((r) => assert.doesNotMatch(text(r), /в месяц/, text(r)));
   assert.equal((text(tree).match(/в месяц/g) || []).length, 1);
 });
@@ -257,33 +257,33 @@ test('X1-4: закреплённый лимит — группой «Закре�
 
 // ——— 5. Ангелина: «можно ли ещё на X» ———
 
-const POINT = 'где ещё осталось — ниже, в лимитах';
-
-test('X1-5: спокойный вывод над лимитами сверх — вторая фраза указывает, где ещё осталось, без новых чисел', () => {
+// Y1 (критика раунда 10, P1): указатель «где ещё осталось — ниже, в лимитах» звал тратить, а экран лимита говорил «сверх
+// нормы». Норма кончилась — одна правда: любая новая трата сверх нормы; «осталось N» лимитов — справка
+test('X1-5→Y1: норма кончилась — вторая фраза без указателя и без чисел: любая новая трата сверх нормы', () => {
   const m = flat(view(ANGELINA).means);
-  assert.equal(m, `Лимиты ушли сверх на 93 184, но резерв и остатки других лимитов покрыли почти всё; ${POINT}.`);
-  assert.equal(numbers(m), 1, 'новых чисел нет');
+  assert.equal(m, 'Любая новая трата уже идёт сверх нормы, даже если в её лимите ещё осталось.');
+  assert.equal(numbers(m), 0, 'чисел нет');
   assert.equal(flat(view(NOV).means), m);
-  assert.equal(flat(budgetView(BUDGET, ANGELINA).means), m, '«Бюджет» — той же фразой');
-  // большой перерасход, сверх дохода, закрытый месяц — без указателя: «можно» не обещаем
-  for (const h of [BIG, OCT, { ...NOV, closed: true }]) assert.doesNotMatch(view(h).means || '', /где ещё осталось/);
+  for (const h of [BIG, ANGELINA, NOV]) assert.doesNotMatch(view(h).means || '', /где ещё осталось/);
+  // закрытый месяц — тратить нечего
+  assert.equal(view({ ...NOV, closed: true }).means, '');
 });
 
-test('X1-5: «Где ещё осталось» — одним нажатием: свёрнутый список раскрывается, видно «осталось N» у лимитов в пределах', () => {
+test('X1-5→Y1: «Все лимиты» — одним нажатием: свёрнутый список раскрывается, «осталось N» — под подписью про норму', () => {
   reset();
   const n = nav();
   const more = all(card(ANGELINA, n), 'more')[0];
-  assert.match(text(more), /^Где ещё осталось/);
-  assert.match(text(more), /все 13 лимитов и 3 траты сверх нормы/);
+  assert.match(text(more), /^Все лимиты 13 лимитов и 3 траты сверх нормы$/);
   assert.equal(all(card(ANGELINA, n), 'limit-left').length, 0, 'свёрнуто — строк «осталось» нет');
   more.handlers.click({});
   const left = all(card(ANGELINA, n), 'limit-left').map(text);
   assert.ok(left.includes('осталось 9 611'), left.join(', '));
   assert.ok(left.length >= 6);
-  // закрытый месяц — «осталось» нет: кнопка прежняя, «Показать все»
+  assert.equal(text(one(card(ANGELINA, n), 'within-head')), 'Осталось в лимитах, но новая трата и здесь идёт сверх нормы');
+  // закрытый месяц — «осталось» нет: кнопка та же
   reset();
   const closed = { ...NOV, closed: true };
-  assert.match(text(all(card(closed, nav()), 'more')[0]), /^Показать все: 13 лимитов/);
+  assert.match(text(all(card(closed, nav()), 'more')[0]), /^Все лимиты 13 лимитов/);
   reset();
 });
 
