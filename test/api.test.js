@@ -69,7 +69,7 @@ test('отказ fin — его словами, без «Повторить» (R
   assert.deepEqual(screen('refused', 'месяц ещё не начался'), { title: 'Капуста не может это показать', icon: 'warn',
     text: 'Месяц ещё не начался.', retry: false, link: null, tabs: true, detail: null });
   assert.deepEqual(screen('fault', 'HTTP 503 · ledger не грузится'), { title: 'Здоровье не загрузилось', icon: 'warn',
-    text: 'Капуста ответила ошибкой. Нажмите «Повторить». Если не пройдёт, подождите минуту.', retry: true, link: null,
+    text: 'Мак ответил ошибкой при загрузке «Здоровья». Нажмите «Повторить» через минуту. Если не пройдёт, закройте Капусту и откройте её из чата заново.', retry: true, link: null,
     tabs: true, detail: 'HTTP 503 · ledger не грузится' });
   assert.equal(screen('down', 'HTTP 502 · mac.tail0.ts.net').detail, 'HTTP 502 · mac.tail0.ts.net');
 });

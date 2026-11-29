@@ -119,6 +119,10 @@ const WHAT = { ops: ['Операции', 'не загрузились'], cats: [
   basket: ['Покупки', 'не загрузились'], budget: ['Бюджет', 'не загрузился'], days: ['Траты по дням', 'не загрузились'],
   card: ['Операция', 'не загрузилась'], balances: ['Остатки', 'не загрузились'], health: ['Здоровье', 'не загрузилось'] };
 
+// Z7: что загружалось — в родительном падеже, для «ошибкой при загрузке …»
+const OF = { ops: 'операций', cats: 'категорий', price: 'цен', basket: 'покупок', budget: 'бюджета', days: 'трат по дням',
+  card: 'операции', balances: 'остатков', health: '«Здоровья»' };
+export const loadOf = (kind) => OF[kind] || 'данных';
 export const lost = (kind) => (WHAT[kind] ? WHAT[kind].join(' ') : 'Данные не загрузились');
 
 export function offline(kind, hasSnap) {
