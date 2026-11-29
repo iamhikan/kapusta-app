@@ -682,3 +682,30 @@ test('Q9: окно ≤ 240 px — «?» в строке названия, наз
   assert.equal(decls('.month > .month-title > .month-unit', 195)['grid-row'], '1');
   assert.equal(decls('.marks-hint', 320).display, undefined);
 });
+
+// R13: окно 195 px (200 % текста) — подписи вкладок не касаются друг друга, название месяца не касается стрелки
+test('R13: у вкладок при ≤ 240 px подпись мельче и поля по краям; ячейка может сжиматься', () => {
+  const t = decls('.tab', 195);
+  assert.ok(parseFloat(t['font-size']) <= 10, 'подпись вкладки ≤ 10 px');
+  assert.ok(t['padding'] || t['padding-inline'], 'поля по краям ячейки');
+  assert.equal(decls('.tab')['min-width'], '0');
+});
+test('R13: у названия месяца при ≤ 240 px есть зазор до стрелок', () => {
+  const g = decls('.month-unit', 195)['gap'];
+  assert.ok(g && g !== '0', 'зазор между названием и стрелкой');
+});
+
+// R13: позиция чека — имя и чип рядом (зазор space-1), между позициями больше
+test('R13: у позиции чека нет минимальной высоты строки имени; чип подтянут к имени; снизу отступ позиции', () => {
+  assert.equal(decls('.item-row > .item-main')['min-height'], '0');
+  assert.equal(decls('.item-row > .item-actions')['margin-top'], 'calc(var(--space-1) - 8px)');
+  assert.equal(decls('.item-row')['padding-bottom'], 'var(--space-2)');
+});
+
+// R13: строка «Категория» при 320 px — значение сжимается и переносится, «Сменить» не прижата к нему
+test('R13: у «Сменить» в строке-значении отступ слева и нет сжатия; значение может сжиматься; ключ уже при ≤ 339 px', () => {
+  assert.equal(decls('.line.kv > .link')['flex-shrink'], '0');
+  assert.match(decls('.line.kv > .link')['padding-left'], /space-2/);
+  assert.equal(decls('.line.kv > .grow')['min-width'], '0');
+  assert.equal(decls('.kv-key', 320)['flex-basis'], '64px');
+});
