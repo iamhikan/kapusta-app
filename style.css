@@ -1059,3 +1059,4 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .cat-chip { display: inline-block; padding: 0 var(--space-2); border-radius: 999px; border: 1px solid color-mix(in srgb, var(--muted) 45%, transparent); }
 /* M5: подложка цвета карточки под подписью нормы */
 .chart .norm-label { paint-order: stroke; stroke: var(--card, var(--surface, #fff)); stroke-width: 3px; stroke-linejoin: round; }
+.pick-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); }

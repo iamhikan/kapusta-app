@@ -860,7 +860,7 @@ export function cardScreen(entry, nav) {
       h('span', { class: 'pick-box', 'aria-hidden': 'true' }, on ? icon('M5 12.5l4.5 4.5L19 7', 16) : null),
       // M3: категория позиции видна и при выборе — серым чипом, без нажатия
       h('span', { class: 'grow' }, h('span', {}, it.name), h('span', { class: 'small muted pick-sub' },
-        h('span', { class: 'cat-chip' }, cat), sub ? ` · ${sub}` : '')), h('span', { class: 'nowrap' }, it.value));
+        h('span', { class: 'cat-chip' }, cat), sub ? h('span', {}, sub) : null)), h('span', { class: 'nowrap' }, it.value));
     }
     return h('div', { class: `item-row${changed ? ' changed' : ''}` },
       h('div', { class: 'line item-main' }, h('span', { class: 'grow' }, h('span', {}, it.name),

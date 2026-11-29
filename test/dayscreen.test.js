@@ -43,7 +43,7 @@ test('R2: экран дня из «По дням» — крупно число �
     to: '2026-11-11' }, { total: 107763, count: 9, days: [{ date: '2026-11-11', sum: 107763, plain: 31238, spent: 31238 }] });
   assert.equal(v.sum, sp('31 238'));
   assert.equal(v.note, 'столько ушло в «Потрачено за месяц»');
-  assert.equal(v.sub, sp('всего за день 107 763 · 9 записей'));
+  assert.equal(v.sub, sp('с регулярными и обязательными за день ушло 107 763 · 9 записей'));
   assert.equal(v.period, 'Ноябрь 2026', 'дата дня — в заголовке, подпись — месяц');
   // прежний сервер без spent — без этой части
   const old = headView({ title: '11 ноября', days: true, month: '2026-11', period: { kind: 'custom', from: '2026-11-11', to: '2026-11-11' },
