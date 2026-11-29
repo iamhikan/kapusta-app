@@ -164,3 +164,19 @@ test('Y2: «Наверх» — кнопка в правом нижнем угл�
     assert.ok(!all(ctx, '<button').some((b) => b.classes.includes('to-top')), 'на экране категории её нет');
   } finally { globalThis.window = saved; }
 });
+
+// R13: заголовок дня при поиске по позициям — сумма найденных строк за день, как в итоге; чеки целиком под ним не показываем
+test('R13: поиск по позициям — в заголовке дня сумма найденных строк, не чеков целиком', () => {
+  const ops = [op('Lidl', { hit: 'молоко: MLEKO 1L — 190' }), op('Maxi', { hit: 'молоко: MLEKO — 1 185' })];
+  const t = opsScreen(entryOf(ops, 'молоко'), navOf(createRecent(null)));
+  assert.equal(nb(seen(one(t, 'day-total'))), '1 375');
+});
+test('R13: у части чеков дня суммы строки нет — в заголовке дня суммы нет вовсе', () => {
+  const ops = [op('Lidl', { hit: 'молоко: MLEKO 1L — 190' }), op('Maxi', { hit: 'молоко: MLEKO' })];
+  const t = opsScreen(entryOf(ops, 'молоко'), navOf(createRecent(null)));
+  assert.equal(one(t, 'day-total'), null);
+});
+test('R13: поиск по месту без позиций — сумма дня как была', () => {
+  const t = opsScreen(entryOf([op('Lidl'), op('Maxi')], 'lidl'), navOf(createRecent(null)));
+  assert.equal(nb(seen(one(t, 'day-total'))), '10 420');
+});

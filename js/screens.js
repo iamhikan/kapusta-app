@@ -195,9 +195,11 @@ function glyphs(text) {
     .map((p) => (SAY[p] ? [h('span', { 'aria-hidden': 'true', title: SAY[p] }, p), h('span', { class: 'sr' }, ` ${SAY[p]} `)] : p));
 }
 
-function dayHead(d, dayScreen = false, year = null) {
+function dayHead(d, dayScreen = false, year = null, lines = undefined) {
   // U3: в списке у дня одно число. Экран дня из «По дням» — ещё «без регулярных и обязательных N» словами (справка day-total)
-  const total = !d.sum || dayScreen ? null : h('span', { class: 'day-total' }, dayTotal(d));
+  // R13: поиск по позициям — число дня только из найденных строк (как итог поиска); нет суммы строки у чека — числа нет
+  const shown = lines === undefined ? dayTotal(d) : lines === null ? '' : money(lines);
+  const total = !d.sum || dayScreen || !shown ? null : h('span', { class: 'day-total' }, shown);
   const extra = dayScreen ? dayExtra(d) : null;
   // заголовок h2 под h1 экрана: диктор переходит по дням (повтор 2 ревью p48a, находка 6; был простой текст)
   // R2: на экране дня дата и сумма дня уже в шапке — здесь дата только диктору (заголовок h2 для перехода по дням)
@@ -366,11 +368,16 @@ export function found(entry, nav) {
 // Z4: сумма найденных строк — только когда загружены все операции и у каждой есть позиция с суммой («… — 190»)
 function hitSum(pages) {
   if (pages.at(-1).next) return null;
-  const ops = pages.flatMap((p) => p.days.flatMap((d) => d.ops)).filter((o) => o.kind === 'spend' && !o.correction);
+  return hitOps(pages.flatMap((p) => p.days.flatMap((d) => d.ops)));
+}
+function hitOps(all) {
+  const ops = all.filter((o) => o.kind === 'spend' && !o.correction);
   const nums = ops.map((o) => { const m = /\s[—–-]\s(-?\d[\d\s.,]*)\s*$/.exec(o.hit || ''); return m ? Number(m[1].replace(/\s/g, '').replace(',', '.')) : NaN; });
   if (!nums.length || nums.some((n) => !Number.isFinite(n))) return null;
   return { count: nums.length, sum: nums.reduce((t, n) => t + n, 0) };
 }
+// R13: сумма найденных строк за один день (день целиком в ответе); null — у какого-то чека суммы строки нет
+const hitDay = (d) => { const r = hitOps(d.ops); return r ? r.sum : null; };
 
 // X2: сумма итога по грамматике знаков: траты — число, деньги пришли — «возврат +N» словами; смесь — оба числа.
 // Смесь видна, только когда загружены все операции (нет next); иначе — чистый итог ответа
@@ -567,6 +574,7 @@ export function opsScreen(entry, nav) {
   // метки стоит после неё (R-3)
   const params = (entry.ctx && entry.ctx.params) || {};
   const last = entry.pages[entry.pages.length - 1];
+  const itemSearch = !!entry.f.q && !entry.ctx && entry.pages.some((p) => p.days.some((d) => d.ops.some((o) => o.hit)));
   let body;
   if (entry.error && !entry.pages.length) {
     body = failBody('ops', entry, nav, () => loadOps(entry, nav));
@@ -578,7 +586,7 @@ export function opsScreen(entry, nav) {
   } else {
     // «Обмен валюты»: день выигрыша или потери — цвет итога даёт класс дня (style.css)
     body = h('div', { class: 'stack' }, marksBlock(entry, nav), ...list.map((d) => h('div', { class: d.fx ? `day ${d.sum < 0 ? 'gain' : 'loss'}` : 'day' },
-      dayHead(d, !!(entry.ctx && entry.ctx.days), entry.wide ? nav.today().slice(0, 4) : null),
+      dayHead(d, !!(entry.ctx && entry.ctx.days), entry.wide ? nav.today().slice(0, 4) : null, itemSearch ? hitDay(d) : undefined),
       h('section', { class: 'card list' }, ...d.ops.map((op, i) => opLine(opRow(op, { inCategory: !!(params.cat || params.limit || params.regular),
         account: entry.ctx ? '' : entry.f.account, bare: !!params.regular }), nav,
         { expanded: entry.expanded, key: groupKey(d, i, op) }))))),
