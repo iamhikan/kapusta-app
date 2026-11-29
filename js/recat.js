@@ -82,12 +82,13 @@ const parentOf = (account) => account.split(':').slice(0, -1).join(':');
 
 // K1: «Часто» для позиции — не семейный список: текущая (ledger), затем что брали для такой позиции и в этом магазине
 // (другие позиции чека, прошлые записи магазина), затем остальные той же ветки; не больше пяти
-function often(card, all, item, current) {
+function often(card, all, sel, current) {
+  // M2: одна позиция или несколько — один путь; «такие же» — по виду любой из выбранных
   const eff = itemCats(card);
-  const mine = card.receipt.items[item];
+  const kinds = new Set(sel.map((n) => card.receipt.items[n].kind).filter(Boolean));
   const byName = new Map(all.map((c) => [c.name, c]));
   const used = [];
-  card.receipt.items.forEach((it, i) => { if (i !== item && (it.kind && it.kind === mine.kind) && !eff[i].ledger) { const c = all.find((x) => x.account === eff[i].account); if (c) used.push(c); } });
+  card.receipt.items.forEach((it, i) => { if (!sel.includes(i) && it.kind && kinds.has(it.kind) && !eff[i].ledger) { const c = all.find((x) => x.account === eff[i].account); if (c) used.push(c); } });
   for (const s of card.similar || []) if (s.where === card.where) for (const n of s.cats || []) if (byName.has(n)) used.push(byName.get(n));
   const branch = new Set(current.map(branchOf));
   const same = all.filter((c) => branch.has(branchOf(c.account)));
@@ -102,8 +103,8 @@ export function picker(card, { q = '', chosen = null, item = null, items = null,
   // поиск — по всем категориям ветки, и по подкатегориям
   // L2: несколько позиций — «сейчас» только если у всех одна категория; последствие — «N позиций станут «…»»
   const eff = items ? itemCats(card) : null;
-  const same = items ? [...new Set(items.map((n) => eff[n].account))] : null;
-  const current = items ? (same.length === 1 ? same : []) : item == null ? card.change.accounts : [itemCats(card)[item].account];
+  // M2: у выбранных разные текущие категории — «сейчас» у каждой
+  const current = items ? [...new Set(items.map((n) => eff[n].account))] : item == null ? card.change.accounts : [itemCats(card)[item].account];
   const mark = (c) => ({ ...c, hint: current.includes(c.account) ? 'сейчас' : '', on: c.account === chosen,
     current: current.includes(c.account) });
   const all = card.change.choices.map(mark);
@@ -123,18 +124,19 @@ export function picker(card, { q = '', chosen = null, item = null, items = null,
   const top = group && all.find((c) => c.account === group);
   return {
     title: items ? `Категория: ${plural(items.length, POS)}` : item == null ? `Категория: ${card.where}` : card.receipt.items[item].name,
-    often: needle ? null : items ? [...all.filter((c) => c.current), ...all.filter((c) => !c.current)].slice(0, OFTEN)
+    often: needle ? null : items ? often(card, all, items, current)
       : item == null ? [...all.filter((c) => c.current), ...all.filter((c) => !c.current)].slice(0, OFTEN)
-      : often(card, all, item, current),
+      : often(card, all, [item], current),
     all: needle ? all.filter((c) => c.name.toLowerCase().includes(needle)) : all,
     groups,
     groupTitle: top ? top.name.charAt(0).toUpperCase() + top.name.slice(1) : '',
     subs: top ? [{ ...top, name: `${top.name} — без подкатегории` }, ...subsOf(top.account)] : null,
     allLabel: `Все категории — ${tops.length}`,
     allOpenLabel: 'Скрыть все категории',
-    note: items ? (pick ? `${plural(items.length, POS)} станут «${pick.name}».` : `Выбрано: ${plural(items.length, POS)}.`)
+    note: items ? (pick ? `${plural(items.length, POS)} ${items.length === 1 ? 'станет' : 'станут'} «${pick.name}» — и в следующих чеках с ${items.length === 1 ? 'ней' : 'ними'}.`
+      : `Отмеченные позиции сменят категорию — и в следующих чеках с ними.`)
       : item == null && card.receipt ? wholeNote(card, pick) : null,
-    button: pick && !pick.current ? { label: `Сменить на «${pick.name}»`, disabled: false }
+    button: pick && !(items ? items.every((n) => eff[n].account === pick.account) : pick.current) ? { label: `Сменить на «${pick.name}»`, disabled: false }
       : { label: 'Выберите категорию', disabled: true },
   };
 }

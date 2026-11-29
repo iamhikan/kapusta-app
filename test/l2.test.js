@@ -151,8 +151,8 @@ test('L2-5: лист для нескольких — «N позиций стан
   const c = FIVE();
   const v = picker(c, { items: [1, 2, 3], chosen: F });
   assert.equal(v.title, 'Категория: 3 позиции');
-  assert.equal(v.note, '3 позиции станут «продукты».');
-  assert.equal(picker(c, { items: [1, 2, 3] }).note, 'Выбрано: 3 позиции.');
+  assert.equal(v.note, '3 позиции станут «продукты» — и в следующих чеках с ними.');
+  assert.match(picker(c, { items: [1, 2, 3] }).note, /Отмеченные позиции сменят категорию/);
   assert.deepEqual(v.button, { label: 'Сменить на «продукты»', disabled: false });
   const same = picker(c, { items: [0, 4], chosen: H });
   assert.equal(same.button.disabled, true, 'все уже в этой категории');
