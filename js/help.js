@@ -95,6 +95,8 @@ const TOPICS = [
     a: 'Клавиша / ставит курсор в поиск «Операций» с любого экрана. Недавние запросы видны под полем, нажмите на нужный.' },
   { id: 'keys-help', group: 'keys', q: 'Как открыть справку экрана?',
     a: 'Кнопка ? в шапке открывает раздел этого экрана. На компьютере то же делает клавиша ?.' },
+  { id: 'keys-back', group: 'keys', q: 'Как вернуться на экран выше с клавиатуры?',
+    a: 'Esc или Alt+←: назад на экран выше. На телефоне то же делает кнопка «Назад» или жест от края экрана.' },
   { id: 'keys-pin', group: 'keys', q: 'Как держать нужный лимит наверху?',
     a: 'Закрепить можно любой лимит: откройте его и нажмите «Закрепить». Закреплённые лимиты стоят первыми на «Здоровье» и в «Бюджете».' },
   { id: 'keys-open', group: 'keys', q: 'Что делает кнопка «Открыть в Капусте» под ответом бота?',
@@ -127,6 +129,7 @@ const DO = {
   'keys-swipe': 'проведите пальцем вправо по шапке с названием месяца.',
   'keys-search': 'откройте «Операции» и нажмите на недавний запрос под полем поиска.',
   'keys-help': 'нажмите ? в шапке; в справке введите слово в поле поиска.',
+  'keys-back': 'нажмите Esc: откроется предыдущий экран.',
   'keys-pin': 'откройте лимит и нажмите «Закрепить».',
   'keys-open': 'нажмите кнопку под ответом бота: нужный экран откроется сразу.',
 };
@@ -232,7 +235,18 @@ export function reveal(root, topic) {
   const target = box ? box.querySelector(pick ? 'h3' : 'summary') : root.querySelector('.help-head h2');
   if (!target) return;
   target.focus({ preventScroll: true });
-  if (box && box.scrollIntoView) box.scrollIntoView({ block: 'start' });
+  if (box) scrollBelowHead(root, box);
+}
+
+// X3: лист сам прокручивается, шапка липнет сверху и на узком экране бывает в две строки. Высоту шапки меряем, а не
+// угадываем: верх карточки-цели встаёт на GAP под низом шапки (критика раунда 9: заголовок прятался под шапкой)
+const GAP = 8;
+export function scrollBelowHead(root, box) {
+  const sheet = root.querySelector('.help-sheet');
+  const head = root.querySelector('.help-head');
+  if (!sheet || !head || !box.getBoundingClientRect) return box.scrollIntoView && box.scrollIntoView({ block: 'start' });
+  const delta = box.getBoundingClientRect().top - head.getBoundingClientRect().bottom - GAP;
+  sheet.scrollTop = Math.max(0, sheet.scrollTop + delta);
 }
 
 // закрыли лист — фокус на ту же кнопку: n-ю среди кнопок с этим data-help

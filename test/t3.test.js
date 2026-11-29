@@ -169,3 +169,31 @@ test('кольцо фокуса в листе справки — по форме
   assert.match(css, /\.help-body\s*\{[^}]*padding/);
   assert.match(css, /\.help-sheet :focus-visible[^{]*\{[^}]*border-radius/);
 });
+
+// X3 (критика раунда 9: справка открывалась с карточкой под липкой шапкой): прокрутка считается по высоте шапки
+test('reveal: заголовок ответа — под липкой шапкой листа, а не под ней', () => {
+  const q = { focus() {} };
+  const pick = { querySelector: () => q, getBoundingClientRect: () => ({ top: 300 }) };
+  const head = { getBoundingClientRect: () => ({ top: 100, bottom: 260, height: 160 }) };
+  const sheet = { scrollTop: 50, getBoundingClientRect: () => ({ top: 100 }) };
+  const root = { querySelector: (sel) => ({ '[data-help-pick="over"]': pick, '.help-sheet': sheet, '.help-head': head })[sel] || null };
+  reveal(root, 'over');
+  // карточка была на 40 px ниже низа шапки (300 − 260); должна встать на отступ 8 px под шапкой
+  assert.equal(sheet.scrollTop, 50 + 40 - 8);
+});
+
+test('reveal: карточка выше шапки — прокрутка возвращается вверх, не уходит в минус', () => {
+  const q = { focus() {} };
+  const pick = { querySelector: () => q, getBoundingClientRect: () => ({ top: 120 }) };
+  const head = { getBoundingClientRect: () => ({ top: 100, bottom: 330, height: 230 }) };   // шапка в две строки на 195 px
+  const sheet = { scrollTop: 10, getBoundingClientRect: () => ({ top: 100 }) };
+  const root = { querySelector: (sel) => ({ '[data-help-pick="over"]': pick, '.help-sheet': sheet, '.help-head': head })[sel] || null };
+  reveal(root, 'over');
+  assert.equal(sheet.scrollTop, 0);
+});
+
+test('справка: группа «Быстрые клавиши» называет Esc и Alt+←', () => {
+  const t = topicsFor({ family: false }).find((x) => x.group === 'keys' && /Esc/.test(x.a));
+  assert.ok(t);
+  assert.match(t.a, /Alt\+←/);
+});
