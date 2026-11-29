@@ -139,7 +139,7 @@ export function budgetView(b, health = null) {
       rows: lim.rows.map((r) => ({ key: r.name, name: rowName(LABEL[r.name] ?? r.name), set: r.set || '', sum: fmt(r.rsd),
         note: [r.hot != null ? `скрытый, виден от ${r.hot} %` : '', r.off_norm ? 'вне нормы' : ''].filter(Boolean).join(' · ') })),
     },
-    plan: b.plan ? planView(b.plan, word, b.month, !!(health && health.available && health.available.left < 0)) : null,
+    plan: b.plan ? planView(b.plan, word, b.month, overOf(health)) : null,
   };
 }
 
@@ -160,7 +160,16 @@ function normOf(p) {
 // двумя числами рядом и полосой «нужно из того, что есть»; разбивка — под «Из чего суммы» (было: четыре абзаца)
 // Y1 (критика раунда 10: «Сверх дохода … 383 584» и «хватает» спорили): траты месяца вышли за доход (over) — «хватает»
 // связан с этим одной фразой, подлежащее названо
-function planView(p, word, month, over = false) {
+// K2 (критика r14, эмоции: «Сверх дохода» и тут же «хватает»): насколько траты вышли за доход (Алексей) или, без дохода,
+// за норму (Ангелина) — одной фразой с «хватает»; не вышли — null
+function overOf(h) {
+  if (!h) return null;
+  if (h.available && h.available.left < 0) return { what: 'доход', n: -h.available.left };
+  if (!h.available && h.norm != null && h.left < 0) return { what: 'норму', n: Math.max(1, diff(h.spent, h.norm)) };
+  return null;
+}
+
+function planView(p, word, month, over = null) {
   const m = Number(month.slice(5));
   const have = Object.fromEntries(Object.entries(p.have).filter(([, v]) => v));   // динары первыми, как в остатках
   const share = p.have_rsd > 0 ? p.need / p.have_rsd : 1;
@@ -171,7 +180,8 @@ function planView(p, word, month, over = false) {
         tone: 'warn' }
       // X1 (критика 29.11, P1: зелёное «✓ хватает … сверху N» рядом с «Сверх дохода … N»): подлежащее названо, остаток —
       // «останется» («сверху» и «сверх» — почти одно слово с разным смыслом), без зелёного: он — только приход и выигрыш
-      : { word: 'хватает', text: `${over ? 'Траты вышли за доход месяца, но наличных' : 'Наличных'} и карт хватает: останется ${fmt(p.spare)} RSD.`,
+      : { word: 'хватает', text: over ? `Траты вышли за ${over.what} месяца на ${fmt(over.n)}\u00a0— их покрыли деньги на картах и наличные: осталось ${fmt(p.spare)} RSD.`
+          : `Наличных и карт хватает: останется ${fmt(p.spare)} RSD.`,
         value: 'Переводить с ПР не нужно.', tone: '' },
     // решение 60: имя — как у итога на «Здоровье», дата — явно (fin plan считает на утро 1-го, «Здоровье» — сейчас);
     // итог «≈» по курсу НБС, слагаемые через «+» — в разбивке (ревью: «1 752 566» над «175 362 RSD» — как опечатка)

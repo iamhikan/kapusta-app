@@ -267,6 +267,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .zone-dot.fast { background: var(--zone-fast); }
 .zone-dot.warn { background: var(--over); }
 .zone-dot.bad { background: var(--bad); }
+.zone-dot.soft { background: var(--hatch-soft); }   /* K2: норма кончилась меньше чем на 1 % */
 .zone-dot.muted { background: var(--muted); }
 
 /* 4.8 Термин со справкой: тихо — цвет и шрифт фразы, тонкое точечное подчёркивание цветом подсказки; ярче — только
@@ -1036,3 +1037,5 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   .chip-full { display: none; }
   .chip-short { display: inline; }
 }
+/* K2 */
+.day-verdict { margin: 0; font-weight: 600; color: var(--ink); text-wrap: pretty; }

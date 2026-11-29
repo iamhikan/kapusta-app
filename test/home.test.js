@@ -89,7 +89,7 @@ test('сводка: первой строкой — вывод словами; �
   assert.equal(text(zone), 'Норма кончилась:');
   // этап V: зона месяца — одним знаком: цветная точка перед словом; слово — цветом текста, не цветом статуса
   const dot = one(verdict, 'zone-dot');
-  assert.ok(dot.classes.includes('warn'), 'savings — точка цвета предупреждения, как 🟠 в чате');
+  assert.ok(dot.classes.includes('soft'), 'K2: savings меньше чем на 1 % нормы — тихая точка (заметный перебор — оранжевая, как 🟠 в чате)');
   assert.equal(dot.getAttribute('aria-hidden'), 'true', 'точка — для глаз: зону говорит слово');
   assert.ok(verdict.kids.indexOf(dot) < verdict.kids.indexOf(one(verdict, 'zone-word')), 'точка — перед словом');
   assert.deepEqual(one(verdict, 'zone-word').classes, ['zone-word'], 'слово зоны — без цвета статуса');
@@ -164,7 +164,7 @@ test('лимиты: над списком — одна строка-вывод (
   const line = (h) => text(one(box(h), 'limits-line'));
   // Y1 (иерархия): строка называет лимиты сверх и что покрыл резерв — между выводом и строками
   assert.equal(line(NOV), 'Сверх лимита: 5 лимитов; резерв покрыл 43 324, '
-    + 'остатки других лимитов — 54 536.');
+    + 'другие лимиты потратили меньше на 54 536.');
   assert.equal(line(CALM), 'Сверх лимита: 1 лимит; резерв покрыл всё.');
   assert.equal(one(box(NOV), '<details'), null);
   // цвет — только у слов «Сверх лимита»

@@ -20,7 +20,7 @@ test('W1-1: норма кончилась на 0,1 % — вывод спокой
   assert.equal(verdictOf(NOV), 'Норма кончилась: сверх 258.');
   assert.equal(verdictOf(ANGELINA), verdictOf(NOV), 'Ангелине — те же слова');
   const card = summary(view(NOV));
-  assert.ok(one(card, 'zone-dot').classes.includes('warn'), 'точка зоны — как в чате');
+  assert.ok(one(card, 'zone-dot').classes.includes('soft'), 'K2: сверх меньше 1 % нормы — точка тихая, не оранжевая');
   assert.ok(one(one(card, 'verdict'), 'over-word'), '«сверх 258» — словом предупреждения');
   assert.equal(one(one(card, 'verdict'), 'term').getAttribute('data-help'), 'zone-savings');
   // узко (195 px): точка — внутри кнопки термина, перед словом; одна в строке над словом не остаётся
@@ -34,14 +34,14 @@ test('W1-1: норма кончилась на 0,1 % — вывод спокой
 });
 
 // Y1 (критика раунда 10, P1): под выводом — одна правда без чисел (новая трата уже сверх нормы); сверка перерасхода
-// лимитов — строкой над лимитами («резерв покрыл N, остатки других лимитов — почти всё остальное»)
+// лимитов — строкой над лимитами («резерв покрыл N, другие лимиты потратили меньше почти на всё остальное»)
 test('W1-1→Y1: под выводом — одна фраза без чисел; сверка — строкой над лимитами', () => {
   assert.equal(meansOf(NOV), 'Любая новая трата — уже сверх нормы.');
   assert.equal(meansOf(ANGELINA), meansOf(NOV), 'её видит и Ангелина');
   assert.equal(meansOf(BIG), meansOf(NOV));
   const head = (h) => view(h).limitsHead.map((p) => (typeof p === 'string' ? p : p.text)).join('').replace(/\s+/g, ' ');
-  assert.match(head(NOV), /резерв покрыл 43 324, остатки других лимитов — 54 536\.$/);
-  assert.match(head(BIG), /резерв покрыл 43 324, остатки других лимитов — \d[\d\u00a0 ]*\.$/);
+  assert.match(head(NOV), /резерв покрыл 43 324, другие лимиты потратили меньше на 54 536\.$/);
+  assert.match(head(BIG), /резерв покрыл 43 324, другие лимиты потратили меньше на \d[\d\u00a0 ]*\.$/);
   for (const h of [NOV, ANGELINA, BIG, OCT, CALM]) {
     const m = meansOf(h);
     if (m) assert.ok(numbers(m) <= 2, `${m}: не больше двух чисел`);

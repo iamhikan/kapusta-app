@@ -158,7 +158,7 @@ export function limitsHeadOf(h, { plain = false } = {}) {
     if (!rv.short) return [...head, ...res, ' покрыл всё.'];
     const link = linkOf(h, rv, regs);
     // Q2: число вместо оборота «почти всё остальное» — те же слагаемые, что под «Подробнее»
-    return [...head, ...res, ` покрыл ${fmt(rv.res.eaten)}`, link && link.u > 0 ? `, остатки других лимитов — ${fmt(link.u)}.` : ' и кончился.'];
+    return [...head, ...res, ` покрыл ${fmt(rv.res.eaten)}`, link && link.u > 0 ? `, другие лимиты потратили меньше на ${fmt(link.u)}.` : ' и кончился.'];
   }
   return regs.length ? [`Все лимиты в пределах, но ${count(regs.length, REGS)} выше обычного.`] : ['Все лимиты в пределах.'];
 }
@@ -177,7 +177,7 @@ function detailsOf(h, rv) {
   if (link) {
     // Q2 (ревью раунда 12: «93 184 − 43 324 = 258» не сходилось): все слагаемые, по числу в строке, в порядке вычитания
     lines.push([`Лимиты ушли сверх на ${fmt(link.n)}.`], [`Резерв покрыл ${fmt(link.r)} и кончился.`]);
-    if (link.u > 0) lines.push([`Остатки других лимитов покрыли ${fmt(link.u)}.`]);
+    if (link.u > 0) lines.push([`Другие лимиты потратили меньше на ${fmt(link.u)}.`]);
     if (link.g > 0) lines.push([`Регулярные платежи выше обычного: +${fmt(link.g)}.`]);
     lines.push(['Итого месяц ', over(`сверх нормы на ${fmt(link.k)}`), '.']);
   } else if (hot.length) {
@@ -244,7 +244,7 @@ export function zoneWord(z) {
   if (z.status === 'over') return zoneHelp(z) === 'zone-income' ? 'сверх дохода' : 'перерасход';
   return PLAIN[z.status] || OLD_WORD[z.word] || z.word;
 }
-const zoneOf = (z) => ({ word: zoneWord(z), tone: ZONE[z.status], help: zoneHelp(z) });
+const zoneOf = (z, soft = false) => ({ word: zoneWord(z), tone: soft ? 'soft' : ZONE[z.status], help: zoneHelp(z) });
 
 // редизайн U1 (ревью p48a: «вывода словами нет»): первая строка сводки — одна фраза. Слово зоны сервера — термином
 // справки, цвет — точкой; дальше — что из этого следует. R1: в норме — сначала сколько осталось, потом сколько можно в
@@ -357,8 +357,9 @@ export function view(h) {
   const rated = h.norm != null;   // решение 81: месяц без курса (до начала учёта) — нормы, плана и лимитов нет
   const plan = h.closed ? 1 : h.day / h.days;
   const rv = reserveHit(h.limits);
-  const zone = zoneOf(h.zone);
   const quiet = rated && quietOf(h);   // X1: месяц покрыл перерасход — штриховка строк сверх тише
+  // K2 (критика r14, эмоции): норма кончилась меньше чем на 1 % — точка тихая (чернила приглушённые), как слово «сверх N»
+  const zone = zoneOf(h.zone, rated && h.zone.status === 'savings' && quiet);
 
   const limits = h.limits.map((l) => {
     const share = l.limit ? l.spent / l.limit : 0;

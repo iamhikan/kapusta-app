@@ -5,7 +5,7 @@ import { balanceRow, shiftMonth, view } from './health.js';
 import { h, icon, tap, ICONS, tg } from './dom.js';
 import { homeBody } from './summary.js';
 import { cardScreen, loadCard, loadOps, monthHead, newOps, opsScreen, problemScreen } from './screens.js';
-import { catsScreen, loadCats, movePeriod, newCats } from './catscreen.js';
+import { catsScreen, loadCats, movePeriod, newCats, newCatsTab } from './catscreen.js';
 import { isPeriod, periodOf, shiftPeriod } from './period.js';
 import { familyWords, keepView, onSnapshot, restore, save, snapView, viewOf } from './snapshot.js';
 import { isMore, loadMore, moreScreen } from './more.js';
@@ -207,7 +207,7 @@ function switchTab(tab) {
     stack = [{ kind: 'health' }];
     load(month);
   } else if (tab === 'cats') {
-    if (!catsTab) catsTab = newCats(savedPeriod());
+    if (!catsTab) catsTab = newCatsTab(savedPeriod());
     stack = [catsTab];
     if (!catsTab.data) loadCats(catsTab, nav); else render();
   } else {

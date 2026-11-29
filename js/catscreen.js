@@ -13,6 +13,10 @@ import { pinControl } from './pins.js';
 
 const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+// K2 (критика r14, Ангелина): вкладку «Категории» человек открывает сам — первой «В лимитах», то же число, что «Здоровье»
+// (386 431 против 258 233 путало). Ссылка из бота (start.js) идёт через newCats: там «Все траты», как в чате (fin spent)
+export const newCatsTab = (period) => newCats(period, null, '', 'scale');
+
 export function newCats(period, cat = null, title = '', scope = 'all') {
   return { kind: 'cats', period, cat, title, scope, data: null, bars: null, error: null, sheet: false, scroll: 0 };
 }
@@ -343,7 +347,8 @@ export function catsScreen(entry, nav) {
   const data = entry.data;
   const v = data ? catsView(data) : null;
   const lim = data ? limitOf(entry, nav) : null;
-  const sub = periodSub(entry.period, today, data && data.prev);
+  // K2: у экрана лимита сравнения нет — подпись без «к 1–29 октября»
+  const sub = periodSub(entry.period, today, lim ? null : data && data.prev);
   let body;
   if (entry.error && !data) {
     body = failBody('cats', entry, nav, () => loadCats(entry, nav));
