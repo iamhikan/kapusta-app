@@ -198,7 +198,8 @@ function glyphs(text) {
 function dayHead(d, dayScreen = false, year = null, lines = undefined) {
   // U3: в списке у дня одно число. Экран дня из «По дням» — ещё «без регулярных и обязательных N» словами (справка day-total)
   // R13: поиск по позициям — число дня только из найденных строк (как итог поиска); нет суммы строки у чека — числа нет
-  const shown = lines === undefined ? dayTotal(d) : lines === null ? '' : money(lines);
+  // A13: сумма найденных строк — целые динары и слово «найдено» (без копеек, не путать с суммой чеков ниже)
+  const shown = lines === undefined ? dayTotal(d) : lines === null ? '' : `найдено\u00a0${money(Math.round(lines))}`;
   const total = !d.sum || dayScreen || !shown ? null : h('span', { class: 'day-total' }, shown);
   const extra = dayScreen ? dayExtra(d) : null;
   // заголовок h2 под h1 экрана: диктор переходит по дням (повтор 2 ревью p48a, находка 6; был простой текст)

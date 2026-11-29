@@ -169,7 +169,12 @@ test('Y2: «Наверх» — кнопка в правом нижнем угл�
 test('R13: поиск по позициям — в заголовке дня сумма найденных строк, не чеков целиком', () => {
   const ops = [op('Lidl', { hit: 'молоко: MLEKO 1L — 190' }), op('Maxi', { hit: 'молоко: MLEKO — 1 185' })];
   const t = opsScreen(entryOf(ops, 'молоко'), navOf(createRecent(null)));
-  assert.equal(nb(seen(one(t, 'day-total'))), '1 375');
+  assert.equal(nb(seen(one(t, 'day-total'))), 'найдено 1 375');
+});
+test('A13: сумма найденных строк в заголовке дня — целые динары с подписью, без копеек', () => {
+  const ops = [op('Lidl', { hit: 'молоко: MLEKO 1L — 189,99' })];
+  const t = opsScreen(entryOf(ops, 'молоко'), navOf(createRecent(null)));
+  assert.equal(nb(seen(one(t, 'day-total'))), 'найдено 190');
 });
 test('R13: у части чеков дня суммы строки нет — в заголовке дня суммы нет вовсе', () => {
   const ops = [op('Lidl', { hit: 'молоко: MLEKO 1L — 190' }), op('Maxi', { hit: 'молоко: MLEKO' })];
