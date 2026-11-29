@@ -38,3 +38,31 @@ test('R-21: черта нормы меньше нуля — «норма −20 �
   const c = curve({ norm: -20000, spent: 242036, forecast: 300000, days: 30, closed: false, curve: [[1, 1000], [26, 242036]] });
   assert.equal(c.normLabel, 'норма −20 тыс.');
 });
+
+// M5 (раунд 16): подпись нормы не лежит на линии трат — слева, справа или под чертой; всегда с подложкой
+const hits = (c, t) => {
+  const pts = c.line.split(' ').map((p) => p.split(',').map(Number));
+  const x0 = t.anchor === 'end' ? t.x - 84 : t.x;
+  const box = { x0, x1: x0 + 84, y0: t.y - 11, y1: t.y + 2 };
+  for (let i = 1; i < pts.length; i += 1) {
+    for (let k = 0; k <= 20; k += 1) {
+      const x = pts[i - 1][0] + ((pts[i][0] - pts[i - 1][0]) * k) / 20;
+      const y = pts[i - 1][1] + ((pts[i][1] - pts[i - 1][1]) * k) / 20;
+      if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) return true;
+    }
+  }
+  return false;
+};
+test('M5: кривая пересекает черту нормы у левого края — подпись уходит вправо и не задевает линию', () => {
+  const h = { days: 30, closed: true, norm: 212000, spent: 300000, forecast: null,
+    curve: [[1, 5000], [2, 150000], [3, 215000], [4, 230000], [20, 260000], [30, 300000]] };
+  const c = curve(h);
+  assert.ok(c.normText, 'место подписи названо');
+  assert.equal(hits(c, c.normText), false);
+  assert.equal(c.normText.anchor, 'end');
+});
+test('M5: линия далеко от подписи — подпись у левого края, как была', () => {
+  const t = curve(NOW).normText;
+  assert.equal(t.anchor, 'start');
+  assert.equal(t.x, BOX.left + 4);
+});

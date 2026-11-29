@@ -15,7 +15,17 @@ export function curve(h) {
   const last = h.curve.at(-1) || [1, 0];
   const grid = [];
   for (let v = 0; v < max; v += step) grid.push({ y: y(v), label: v ? `${Math.round(v / 1000)} тыс.` : '0' });
+  // M5: подпись нормы — слева над чертой; задевает линию трат — справа, затем под чертой
+  const near = (x0, y0, y1) => { for (let i = 1; i < pts.length; i += 1) for (let k = 0; k <= 20; k += 1) {
+    const px = pts[i - 1][0] + ((pts[i][0] - pts[i - 1][0]) * k) / 20;
+    const py = pts[i - 1][1] + ((pts[i][1] - pts[i - 1][1]) * k) / 20;
+    if (px >= x0 && px <= x0 + 84 && py >= y0 && py <= y1) return true; } return false; };
+  const nY = y(h.norm);
+  const spots = [{ x: BOX.left + 4, y: nY - 5, anchor: 'start' }, { x: BOX.right - 4, y: nY - 5, anchor: 'end' },
+    { x: BOX.left + 4, y: nY + 13, anchor: 'start' }, { x: BOX.right - 4, y: nY + 13, anchor: 'end' }];
+  const normText = spots.find((t) => !near(t.anchor === 'end' ? t.x - 84 : t.x, t.y - 11, t.y + 2)) || spots[0];
   return {
+    normText,
     grid,
     days: [1, 10, 20, h.days].map((d) => ({ x: x(d), label: String(d) })),
     normY: y(h.norm),

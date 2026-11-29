@@ -362,7 +362,10 @@ export function headView(ctx, body) {
       note: refund ? 'возврат: вернули больше, чем потратили' : 'столько ушло в «Потрачено за месяц»', tone: refund ? 'good' : '', fill: null, bar: null,
       incomeNote: (day.ops || []).some((o) => o.kind === 'income') ? 'доход в траты дня не входит' : '',
       verdict: dayVerdict(ctx.dayPlan, day.ops),
-      sub: [Math.round(body.total) !== Math.round(spent) ? `всего за день ${fmt(body.total)}` : '', records(body.count)].filter(Boolean).join(' · '),
+      // M4: второе число — подписано; при доходе дня — «если считать доход», знак словом, как «+» у возврата
+      sub: [Math.round(body.total) !== Math.round(spent)
+        ? ((day.ops || []).some((o) => o.kind === 'income') ? `если считать доход, за день ${body.total < 0 ? 'пришло' : 'ушло'} ${fmt(Math.abs(body.total))}`
+          : `всего за день ${body.total < 0 ? '+' : ''}${fmt(Math.abs(body.total))}`) : '', records(body.count)].filter(Boolean).join(' · '),
       basis: '' };
   }
   return {

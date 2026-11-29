@@ -858,7 +858,9 @@ export function cardScreen(entry, nav) {
         on: { click: () => { tap(); entry.multi.sel = on ? entry.multi.sel.filter((x) => x !== n) : [...entry.multi.sel, n].sort((x, y) => x - y);
           nav.focus(`pick:${n}`); nav.render(); } } },
       h('span', { class: 'pick-box', 'aria-hidden': 'true' }, on ? icon('M5 12.5l4.5 4.5L19 7', 16) : null),
-      h('span', { class: 'grow' }, h('span', {}, it.name), h('span', { class: 'small muted' }, sub)), h('span', { class: 'nowrap' }, it.value));
+      // M3: категория позиции видна и при выборе — серым чипом, без нажатия
+      h('span', { class: 'grow' }, h('span', {}, it.name), h('span', { class: 'small muted pick-sub' },
+        h('span', { class: 'cat-chip' }, cat), sub ? ` · ${sub}` : '')), h('span', { class: 'nowrap' }, it.value));
     }
     return h('div', { class: `item-row${changed ? ' changed' : ''}` },
       h('div', { class: 'line item-main' }, h('span', { class: 'grow' }, h('span', {}, it.name),

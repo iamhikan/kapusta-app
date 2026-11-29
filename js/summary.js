@@ -71,7 +71,7 @@ function chart(c) {
       text({ x: left - 6, y: g.y + 3.5, 'text-anchor': 'end', class: 'tick' }, g.label)]),
     ...c.days.map((d) => text({ x: d.x, y: BOX.height - 6, 'text-anchor': 'middle', class: 'tick' }, d.label)),
     line({ x1: left, x2: right, y1: c.normY, y2: c.normY, class: 'norm' }),
-    text({ x: left + 4, y: c.normY - 5, class: 'tick' }, c.normLabel),
+    text({ x: c.normText.x, y: c.normText.y, 'text-anchor': c.normText.anchor, class: 'tick norm-label' }, c.normLabel),
     line({ x1: c.plan.from.x, y1: c.plan.from.y, x2: c.plan.to.x, y2: c.plan.to.y, class: 'plan' }),
     h('svg:polygon', { points: c.area, class: 'area' }),
     h('svg:polyline', { points: c.line, class: 'spent' }),

@@ -1055,3 +1055,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   .toolbar .chip-btn[data-focus="transfers"] { flex: 0 0 auto; padding-inline: var(--space-3); gap: 6px; }
   .toolbar .chip-btn[data-focus="transfers"] > svg { display: inline-block; }
 }
+/* M3: категория позиции при выборе — серый чип без нажатия */
+.cat-chip { display: inline-block; padding: 0 var(--space-2); border-radius: 999px; background: color-mix(in srgb, var(--muted) 14%, transparent); }
+/* M5: подложка цвета карточки под подписью нормы */
+.chart .norm-label { paint-order: stroke; stroke: var(--card, var(--surface, #fff)); stroke-width: 3px; stroke-linejoin: round; }
