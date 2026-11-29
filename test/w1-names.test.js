@@ -29,11 +29,10 @@ test('W1-4: строка лимита — имя с заглавной (как �
 
 test('W1-4: строки «Бюджета» — имена с заглавной: лимиты, обязательные, регулярные, ПР', () => {
   const screen = budgetScreen(NOV);
-  // строки с полосой (limitRow) — имя в .ellipsis; без полосы — первым словом строки .line
+  // строки с полосой (limitRow) — имя в .ellipsis; без полосы — первым словом строки .line (Y1: лимиты по плану — тоже)
   const names = all(screen, 'ellipsis').map((e) => seen(e));
-  for (const n of ['Продукты', 'Одежда']) assert.ok(names.includes(n), `${n}: ${names.join(', ')}`);
   const lines = all(screen, 'line').map((l) => text(l));
-  for (const n of ['Жильё', 'Кредит РФ', 'Коммуналка', 'Обмен валюты', 'ПР бухгалтер']) {
+  for (const n of ['Продукты', 'Одежда', 'Жильё', 'Кредит РФ', 'Коммуналка', 'Обмен валюты', 'ПР бухгалтер']) {
     assert.ok(lines.some((l) => l.startsWith(n)), `${n}: ${lines.join(' | ')}`);
   }
   assert.ok(!names.concat(lines).some((s) => /^(продукты|одежда|жильё|кредит|коммуналка|обмен)/.test(s)), 'строчных имён нет');

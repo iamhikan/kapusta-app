@@ -50,12 +50,12 @@ export function summary(v, data = null) {
 // переживает перерисовку. Сказать нечего — null
 function more(v, data) {
   const chartOn = v.curve.chart && data;
-  if (!v.details.length && !v.pace && !chartOn) return null;
+  if (!v.details.length && !v.pace.length && !chartOn) return null;
   const legend = (cls, word) => h('span', { class: 'legend-item' }, h('span', { class: `swatch ${cls}` }), word);
   return h('details', { class: 'sum-more month-more', open: ui.more, on: { toggle: (e) => { ui.more = !!e.target.open; } } },
     h('summary', { 'data-focus': 'month-more' }, h('span', {}, 'Подробнее'), icon(ICONS.down, 16)),
     ...v.details.map((parts) => h('p', {}, ...words(parts))),
-    v.pace ? h('p', {}, v.pace) : null,
+    ...v.pace.map((line) => h('p', {}, line)),   // Y1: строками, в строке одно число
     chartOn ? h('div', { class: 'curve-body' }, chart(curve(data)),
       h('div', { class: 'legend muted small' }, legend('spent', 'траты'), legend('plan', 'план'),
         data.closed ? null : legend('forecast', 'прогноз'))) : null);
@@ -129,15 +129,16 @@ function limits(v, data, nav) {
   let free = room;
   const first = own.filter((l) => must(l) || free-- > 0);
   const shown = ui.all ? rows : first;
+  // Y1 (рабочая память): из чего резерв — короткими строками, в строке одно число
   const more = (l) => h('details', { class: 'row-more', open: ui.reserve, on: { toggle: (e) => { ui.reserve = !!e.target.open; } } },
     h('summary', { 'data-focus': 'reserve-more' }, h('span', { class: 'grow' }, 'Из чего резерв'), icon(ICONS.down, 16)),
-    h('p', { class: 'small muted' }, l.detail));
-  // раскрыть — последней строкой под уже открытыми лимитами, там же и свернуть (Алексей 11.11.2026). X1 (критика 29.11,
-  // Ангелина: «можно ли ещё на X»): под строками сверх спрятаны лимиты с «осталось N» — кнопка называет ответ, «Где ещё
-  // осталось», и под ним — что раскроется; на неё же указывает вторая фраза вывода
-  const hidesLeft = !ui.all && rows.some((l) => l.left && !first.includes(l));
-  const label = ui.all ? 'Свернуть' : hidesLeft
-    ? [h('span', { class: 'more-main' }, 'Где ещё осталось'), ' ', h('span', { class: 'more-sub small' }, v.moreSub)] : v.moreLabel;
+    ...l.detail.map((line) => h('p', { class: 'small muted' }, line)));
+  // раскрыть — последней строкой под уже открытыми лимитами, там же и свернуть (Алексей 11.11.2026); под ним — что
+  // раскроется. Y1 (критика раунда 10, P1: «Где ещё осталось» звал тратить, когда норма кончилась): пока норма не
+  // кончилась и под кнопкой спрятаны «осталось N» — кнопка называет ответ, «Где ещё осталось»; иначе — «Все лимиты»
+  const hidesLeft = !ui.all && !v.normGone && rows.some((l) => l.left && !first.includes(l));
+  const label = ui.all ? 'Свернуть' : [h('span', { class: 'more-main' }, hidesLeft ? 'Где ещё осталось' : 'Все лимиты'), ' ',
+    h('span', { class: 'more-sub small' }, hidesLeft ? `все ${v.moreSub}` : v.moreSub)];
   const toggle = rows.length > first.length
     ? h('button', { class: 'more', type: 'button', 'aria-expanded': String(ui.all), 'data-focus': 'limits-more',
       on: { click: () => { tap(); ui.all = !ui.all; nav.render(); } } },
@@ -145,12 +146,15 @@ function limits(v, data, nav) {
     : null;
   const marks = v.marksNote && shown.some((l) => l.ops && l.ops.regular);
   return [
-    h('div', { class: 'section-head' }, h('h2', {}, 'Лимиты')),
+    // Y1: «Как идут лимиты» из «Бюджета» ведёт сюда — заголовок с ключом фокуса
+    h('div', { class: 'section-head' }, h('h2', { 'data-focus': 'limits', tabindex: '-1' }, 'Лимиты')),
     limitsSummary(v.limitsHead),
     glyphLegend(shown.map((l) => l.glyph || '')),
     h('section', { class: 'card list limits-list' },
       ...captioned(shown, { normGone: v.normGone, isLeft: (l) => !!l.left, leftLabel: v.leftLabel,
-        draw: (l) => [limitRow(l, { plan: data.closed ? null : v.plan, open: opsOf(l, data, nav) }), l.detail ? more(l) : null] }).flat(),
+        // Y1 (иерархия): вывод месяца спокойный — строка сверх компактная (имя, «сверх N», тонкая тихая полоса)
+        draw: (l) => [limitRow(l, { plan: data.closed ? null : v.plan, open: opsOf(l, data, nav), compact: v.calm && !!l.over }),
+          l.detail && l.detail.length ? more(l) : null] }).flat(),
       toggle),
     marks ? h('p', { class: 'note-text muted small marks-note' }, v.marksNote) : null,
     pinHint(nav),

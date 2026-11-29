@@ -501,7 +501,6 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 
 /* 5.2 «Бюджет»: вывод нормы, доли дохода, «Деньги на …», группы и лимиты */
 .budget-parts { color: var(--muted); text-wrap: pretty; }
-.income-row .stat { font-size: var(--text-l); }
 .alloc { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; }
 .alloc > span { display: block; min-width: 2px; }
 .plan-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
@@ -769,10 +768,6 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .folds .fold-body > .stack-0, .folds .fold-body > .plan-cols, .folds .fold-body > .bar, .folds .fold-body > span,
 .folds .fold-body > details { margin: 0 var(--row-x); }
 .fold-note { padding: 0 var(--row-x); }
-/* доход в карточке нормы: раскрытие без своих полей — по краю текста карточки */
-.budget-head .fold > summary { padding: var(--space-1) 0; min-height: 44px; }
-.budget-head .fold-head b { font-size: var(--text-l); font-weight: 600; }
-.budget-head .fold-body { padding-bottom: 0; }
 /* текст 200 % (окно 195 px): заголовок раскрытия — имя во всю ширину, вывод строкой ниже справа, шеврон — сбоку */
 @media (max-width: 319px) {
   .fold > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); row-gap: 2px; }
@@ -803,8 +798,6 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   margin-top: calc(-1 * var(--space-2)); }
 .pin-hint > p { flex: 1 1 200px; text-wrap: pretty; }
 .pin-hint > .link { font-weight: 600; }
-/* «Бюджет»: вывод первым, норма — строкой под ним */
-.budget-norm { font-size: var(--text-m); font-weight: 600; text-wrap: pretty; }
 /* ошибка: шаг и техническая строка — каждая своей строкой */
 .detail .step, .detail .tech { display: block; }
 .detail .tech { margin-top: var(--space-1); overflow-wrap: anywhere; }
@@ -959,3 +952,36 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .to-top:active { background-color: var(--press); }
 .to-top:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .to-top { transition: none; } }
+/* Y1 */
+/* «Здоровье», спокойный вывод: строка сверх — компактная: имя и «сверх N» одной строкой, под ними тонкая тихая полоса */
+.limit.compact { min-height: 48px; }
+.limit.compact .limit-body { gap: 6px; }
+.limit.compact .limit-sum { font-size: var(--text-s); }
+.bar.hair { height: 3px; border-radius: 1.5px; }
+.bar.hair .limit-mark { top: -3px; bottom: -3px; }
+/* «Бюджет» — план месяца. Вывод нормы — на всю ширину: «pretty» переносил его на полстроки */
+.budget-head .verdict { text-wrap: wrap; }
+/* лимиты по плану и переход «Как идут лимиты» — строками внутри карточки нормы, по краю её текста */
+.budget-limits { margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); border-top: 1px solid var(--line); }
+.budget-limits .fold-body > .list > * { padding-left: var(--row-x); padding-right: var(--row-x); }
+.budget-limits .plan-limit { padding: 6px var(--row-x); min-height: 36px; }
+.plan-limit > .nowrap b { font-weight: 600; }
+.go-limits .nav-sub { display: block; }
+/* куда идёт доход: доход и полоса долей — шапкой карточки, доли — строками; цвет доли — квадратом перед именем */
+.income-head { padding: var(--space-4) var(--row-x) var(--space-3); }
+.income-line { display: flex; align-items: baseline; gap: var(--space-3); }
+.income-line b { font-size: var(--text-l); font-weight: 600; }
+.fold-name { display: flex; flex-direction: row; align-items: center; gap: var(--space-2); min-width: 0; text-align: left; }
+.fold-name > .swatch-box { flex: none; }
+.fold-sum { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.folds .fold > summary > .fold-sum { color: var(--fg); font-size: var(--text-m); }
+.share-row { min-height: var(--row-min); }
+.share-row > .fold-name { font-size: var(--text-m); }
+/* 200 % текста (окно 195 px): сумма доли — строкой ниже справа, как у раскрытий */
+@media (max-width: 319px) {
+  .fold > summary > .fold-sum { align-items: flex-end; }
+  .income-line { flex-wrap: wrap; }
+  .income-line > .nowrap { margin-left: auto; white-space: normal; }
+  .fold-sum > .nowrap { white-space: normal; }   /* «38 649 из 47 812» — перенос перед «из», не за край */
+  .limit .row > .limit-sum { white-space: normal; text-align: right; }
+}

@@ -25,9 +25,10 @@ test('W1-3: в сводке «Здоровья» один термин — сл�
 });
 
 
-test('W1-3: в карточке вывода «Бюджета» один термин — слово зоны; без вывода — «Норма»', () => {
+// Y1: вывода месяца в «Бюджете» нет — его вывод — сама норма, один термин «Норма»
+test('W1-3→Y1: в карточке вывода «Бюджета» один термин — «Норма», с «Здоровьем» и без', () => {
   const head = one(budgetScreen(NOV), 'budget-head');
-  assert.deepEqual(terms(head), ['zone-savings']);
+  assert.deepEqual(terms(head), ['norm']);
   assert.equal(text(one(head, 'budget-parts')), 'Это лимиты 195 089 и резерв 62 886.');
-  assert.deepEqual(terms(one(budgetScreen(null), 'budget-head')), ['norm'], '«Здоровья» ещё нет — вывод — сама норма');
+  assert.deepEqual(terms(one(budgetScreen(null), 'budget-head')), ['norm'], '«Здоровья» ещё нет — так же');
 });

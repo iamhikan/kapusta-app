@@ -32,12 +32,12 @@ test('«Здоровье»: строки сверх нормы — без под
   assert.equal(bank.hint, undefined);   // число — на плашке «сверх 406»
   assert.equal(v.limits.find((l) => l.name === 'коммуналка').hint, undefined);
   assert.equal(v.marksNote, 'Платёж 🔁 или 📌 больше обычного: в «Потрачено за месяц» идёт только то, на сколько он больше.');
-  assert.equal(v.moreLabel, 'Показать все: 1 лимит и 3 траты сверх нормы');
+  assert.equal(v.moreSub, '1 лимит и 3 траты сверх нормы');   // Y1: под «Все лимиты»
   const one = view({ ...HEALTH, regulars: HEALTH.regulars.slice(0, 1) });
-  assert.equal(one.moreLabel, 'Показать все: 1 лимит и 1 трата сверх нормы');
+  assert.equal(one.moreSub, '1 лимит и 1 трата сверх нормы');
   const many = view({ ...HEALTH, regulars: [...HEALTH.regulars, { ...HEALTH.regulars[2], key: 'подписки', label: 'подписки' },
     { ...HEALTH.regulars[2], key: 'спортпит', label: 'спортпит' }] });
-  assert.equal(many.moreLabel, 'Показать все: 1 лимит и 5 трат сверх нормы');
+  assert.equal(many.moreSub, '1 лимит и 5 трат сверх нормы');
   assert.doesNotMatch(plain(v), OLD);
 });
 

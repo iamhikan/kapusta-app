@@ -8,11 +8,11 @@ import { budgetView } from './budget.js';
 import { daysView } from './days.js';
 import { failBody, newOps, TITLE } from './screens.js';
 import { newLimit } from './catscreen.js';
-import { captioned, order } from './pins.js';
 import { monthHome, monthNames, monthNav } from './monthnav.js';
 import { shiftMonth } from './health.js';
 import { dayLabel, monthTitle } from './ops.js';
-import { GLYPH_WORDS, glyphLegend, limitRow, limitsSummary, rowName, term, words } from './limitrow.js';
+import { GLYPH_WORDS, limitRow, rowName, term, words } from './limitrow.js';
+import { ui as healthUi } from './summary.js';
 import { balancesBody } from './balances.js';
 
 const PATHS = {
@@ -141,56 +141,59 @@ function budgetBody(entry, nav) {
     r.deal.rate ? h('span', { class: 'muted small' }, r.deal.rate) : null),
   h('span', { class: 'nowrap' }, r.sum), icon(ICONS.right, 16));
   const pct = (x) => `${(x * 100).toFixed(1)}%`;
-  // R1 (ревью ui2: минимализм 2, «Бюджет» ≈ 2 860 px): второстепенное — свёрнуто, в заголовке свёрнутого — его вывод
-  // (сумма, «хватает»). Раскрытое переживает перерисовку: «Здоровье» месяца догружается — экран рисуется ещё раз
+  // R1 (ревью ui2: минимализм 2): второстепенное — свёрнуто, в заголовке свёрнутого — его вывод (сумма, «хватает»).
+  // Раскрытое переживает перерисовку: «Здоровье» месяца догружается — экран рисуется ещё раз
   const opened = entry.open || (entry.open = {});
   const fold = (key, summary, ...body) => h('details', { class: 'fold', open: !!opened[key],
     on: { toggle: (e) => { opened[key] = !!e.target.open; } } },
-  h('summary', { class: `fold-head${key === 'income' ? ' income-row' : ''}`, 'data-focus': `fold:${key}` }, ...summary,
-    icon(ICONS.down, 16)), h('div', { class: 'fold-body' }, ...body));
-  // куда идёт доход (только Алексею, решение 11): доход — в заголовке, полоса долей и подписи — раскрытием
-  // этап V: подпись числа — не термин (справка о доходе — кнопкой «?»)
-  const income = v.income ? fold('income', [h('span', { class: 'grow' }, v.income.label),
-    h('span', { class: 'nowrap' }, h('b', {}, v.income.value), v.income.set ? h('span', { class: 'muted small nowrap' }, ` · ${v.income.set}`) : null)],
-  h('div', { class: 'alloc', role: 'img', 'aria-label': v.alloc.map((a) => `${a.name} ${a.sum}`).join(', ') },
-    ...v.alloc.map((a) => h('span', { style: { width: pct(a.share), background: a.color } }))),
-  h('div', { class: 'list' }, ...v.alloc.map((a) => h('div', { class: 'line flush' },
-    h('span', { class: 'legend-item' }, h('span', { class: 'swatch-box', style: { background: a.color } }), a.name),
-    h('span', { class: 'nowrap' }, a.sum))))) : null;
-  // редизайн U1: первой карточкой — норма на переменные траты и из чего она; у Алексея под ним — доход. S1: над нормой —
-  // вывод месяца (слово зоны и что с лимитами); его нет — вывод — сама норма
+  h('summary', { class: 'fold-head', 'data-focus': `fold:${key}` }, ...summary, icon(ICONS.down, 16)), h('div', { class: 'fold-body' }, ...body));
+  // доля дохода — квадрат её цвета перед именем (у Ангелины долей нет — квадрата нет)
+  const swatch = (color) => (color ? h('span', { class: 'swatch-box', 'aria-hidden': 'true', style: { background: color } }) : null);
+  const named = (color, ...kids) => h('span', { class: 'grow fold-name' }, swatch(color), h('span', {}, ...kids));
+
+  // Y1 (критика раунда 10, минимализм: «Бюджет» повторял вывод «Здоровья» и его лимиты): своя работа — план месяца.
+  // 1. Норма и из чего она; как идут лимиты — одной строкой-переходом на «Здоровье» (там строки, вывод и экраны
+  // лимитов); лимиты по плану — свёрнуто: имя, сумма в евро и в динарах месяца
+  const goLimits = () => { tap(); healthUi.all = true; if (nav.healthLimits) nav.healthLimits(entry.month); };
+  const planRow = (r) => h('div', { class: 'line flush plan-limit' },
+    h('span', { class: 'grow' }, h('span', {}, r.name), r.note ? h('span', { class: 'muted small' }, r.note) : null),
+    h('span', { class: 'nowrap' }, r.set ? h('b', {}, r.set) : null, h('span', { class: 'muted small' }, `${r.set ? ' · ' : ''}${r.sum}`)));
+  const limits = v.limits.count ? [
+    fold('limits', [h('span', { class: 'grow' }, 'Лимиты по плану'), h('span', { class: 'muted small nowrap' }, v.limits.sub)],
+      h('div', { class: 'list' }, ...v.limits.rows.map(planRow))),
+    h('button', { type: 'button', class: 'line op nav-row go-limits', 'data-focus': 'go-limits', on: { click: goLimits } },
+      h('span', { class: 'grow' }, h('span', { class: 'nav-title' }, 'Как идут лимиты'),
+        h('span', { class: 'nav-sub small muted' }, 'на «Здоровье»: сколько потрачено в каждом')), icon(ICONS.right, 16))] : [];
+  // W1: в карточке один термин — «Норма» (вывода месяца здесь нет). Y1: фраза на всю ширину, число с RSD — неразрывно
   const top = v.norm ? h('section', { class: 'card pad stack budget-head' },
-    v.verdict ? h('p', { class: 'verdict' }, ...words(v.verdict)) : null,
-    v.means ? h('p', { class: 'means' }, v.means) : null,
-    // тире — в конце строки, не в начале следующей (неразрывный пробел перед ним)
-    // W1 (критика 29.11): в карточке один термин — слово зоны; вывода нет — «Норма» (она и есть вывод)
-    h('p', { class: v.verdict ? 'budget-norm' : 'verdict' }, v.verdict ? 'Норма' : term('Норма', 'norm'), ' на переменные траты\u00a0— ',
-      h('span', { class: 'nowrap' }, `${v.norm.sum} RSD`)),
+    h('p', { class: 'verdict' }, term('Норма', 'norm'), ' на переменные траты — ', h('span', { class: 'nowrap' }, `${v.norm.sum} RSD`), '.'),
     v.norm.parts ? h('p', { class: 'budget-parts small' }, ...words(v.norm.parts)) : null,
-    income ? [h('div', { class: 'sep' }), income] : null)
-    : income ? h('section', { class: 'card pad stack budget-head' }, income) : null;
-  // R1 (узнавание): у лимита — план и сколько потрачено или осталось, полосой, как на «Здоровье»; трат не знаем — сумма
-  // T1 (критика A3, P2): лимит — тот же экран, что с «Здоровья» (js/catscreen.js, newLimit); строки — в том же порядке
-  const openLimit = (r) => open(nav, newLimit(entry.month, r.key, r.name.charAt(0).toUpperCase() + r.name.slice(1)));
-  const limit = (r) => (r.gauge ? limitRow({ ...r.gauge, pinned: !!r.pinned }, { plan: v.limits.plan, open: () => openLimit(r) })
-    : h('button', { type: 'button', class: 'line op', 'data-focus': `limit:${r.name}`, on: { click: () => openLimit(r) } },
-      h('span', { class: 'grow' }, h('span', {}, rowName(r.name)), r.note ? h('span', { class: 'muted small' }, r.note) : null),
-      h('span', { class: 'nowrap' }, r.sum), icon(ICONS.right, 16)));
-  // значок группы (📌, 🔁) — как метка в «Операциях», диктору не читается
-  const group = (g) => fold(`group:${g.name}`, [h('span', { class: 'grow' },
-    h('span', {}, g.glyph ? h('span', { 'aria-hidden': 'true', title: `${GLYPH_WORDS[g.glyph]} трата` }, `${g.glyph} `) : null, g.name)), h('span', { class: 'muted small' }, g.sum)],
+    limits.length ? h('div', { class: 'list budget-limits' }, ...limits) : null) : null;
+
+  // 2. Доход и куда он идёт (только Алексею, решение 11): полоса долей, под ней — сами доли одним списком: норма,
+  // 📌 обязательные, 🔁 регулярные, ПР — раскрытием со своими строками, «Отложить». Ангелине — те же группы без долей
+  const group = (g) => fold(`group:${g.name}`, [named(g.color,
+    g.glyph ? h('span', { 'aria-hidden': 'true', title: `${GLYPH_WORDS[g.glyph]} трата` }, `${g.glyph}\u00a0`) : null, g.name),
+  h('span', { class: 'fold-sum' }, h('span', { class: 'nowrap' }, g.sum),
+    g.over ? h('span', { class: 'over-word small nowrap' }, g.over) : null)],
   h('div', { class: 'list' }, ...g.rows.map((r) => (r.gauge ? gauged(r) : r.deal ? deal(r) : r.regular ? regular(r) : row(rowName(r.name), r.sum, r.note)))),
   g.sub ? h('p', { class: 'fold-note muted small' }, g.sub) : null,
   g.marks ? h('p', { class: 'fold-note muted small marks-note' }, g.marks) : null);
-  const plan = v.plan ? fold('plan', [h('span', { class: 'grow' }, v.plan.title), pill(v.plan.verdict)], ...planBody(v.plan)) : null;
+  const share = (x) => h('div', { class: 'line share-row' }, named(x.color, x.name),
+    h('span', { class: 'nowrap' }, x.sum, x.set ? h('span', { class: 'muted small' }, ` · ${x.set}`) : null));
+  const incomeHead = v.income ? h('div', { class: 'income-head stack-s' },
+    h('div', { class: 'income-line' }, h('span', { class: 'grow' }, v.income.label),
+      h('span', { class: 'nowrap' }, h('b', {}, v.income.value), v.income.set ? h('span', { class: 'muted small' }, ` · ${v.income.set}`) : null)),
+    h('div', { class: 'alloc', role: 'img', 'aria-label': `Куда идёт доход: ${v.alloc.map((a) => `${a.name} ${a.sum}`).join(', ')}` },
+      ...v.alloc.map((a) => h('span', { style: { width: pct(a.share), background: a.color } })))) : null;
+  const parts = h('section', { class: 'card list folds plan-parts' }, incomeHead,
+    v.normShare ? share(v.normShare) : null, ...v.groups.map(group), v.savings ? share(v.savings) : null);
+  // 3. Деньги на месяц (только Алексею)
+  const plan = v.plan ? h('section', { class: 'card list folds' },
+    fold('plan', [h('span', { class: 'grow' }, v.plan.title), pill(v.plan.verdict)], ...planBody(v.plan))) : null;
   return [budgetHead(entry, nav, v.title, v.sub), top,
-    h('div', { class: 'section-head' }, h('h2', {}, v.limits.title),
-      h('span', { class: 'muted small' }, v.limits.sub)),
-    limitsSummary(v.limitsHead),
-    // P6 (ревью, согласованность): пояснение 🔁 📌 — над списком, как на «Здоровье» и в «Операциях»
-    glyphLegend(v.limits.rows.map((r) => (r.gauge && r.gauge.glyph) || '')),   // P7: у складок значок и слово рядом — легенды не нужно
-    limitsCard(v, order(v.limits.rows, nav.pins ? nav.pins.list : []), limit),
-    plan || v.groups.length ? h('section', { class: 'card list folds' }, plan, ...v.groups.map(group)) : null];
+    v.income ? h('div', { class: 'section-head' }, h('h2', {}, 'Куда идёт доход')) : v.groups.length ? h('div', { class: 'section-head' }, h('h2', {}, 'Платежи')) : null,
+    v.income || v.groups.length ? parts : null, plan];
 }
 
 function daysBody(entry, nav) {
@@ -232,17 +235,11 @@ export function daysScreenCellCtx(c, scale) {
 function hiddenBody(entry, nav) {
   const v = nav.healthView(entry.month);
   if (!v || !v.hidden) return [head('Скрытые лимиты', '', 'health'), h('div', { class: 'empty' }, h('h2', {}, 'Скрытых лимитов нет'))];
-  return [head('Скрытые лимиты', `${v.title} · в градуснике — только у порога`, 'health'),
+  return [head('Скрытые лимиты', `${v.title} · в списке лимитов — только у порога`, 'health'),
     // T1: скрытый лимит — тот же экран лимита, что с «Здоровья» и из «Бюджета»
     h('section', { class: 'card list' }, ...v.hidden.rows.map((l) => limitRow(l, { open: () => open(nav,
       newLimit(entry.month, l.ops.limit, l.name.charAt(0).toUpperCase() + l.name.slice(1))) }))),
-    h('p', { class: 'note-text muted small' }, 'Лимит дошёл до порога — он в общем списке «Здоровья» и в градуснике.')];
-}
-
-// лимиты «Бюджета» (T1): строки по порядку; норма кончилась — над первой строкой «осталось N» подпись, как на «Здоровье»
-function limitsCard(v, rows, limit) {
-  return h('section', { class: 'card list' }, ...captioned(rows, { normGone: v.normGone, isLeft: (r) => !!(r.gauge && r.gauge.left),
-    leftLabel: v.leftLabel, draw: limit }));
+    h('p', { class: 'note-text muted small' }, 'Лимит дошёл до порога — он в общем списке лимитов «Здоровья».')];
 }
 
 const WARN = ['M12 7v6', 'M12 17h.01'];

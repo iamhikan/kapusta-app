@@ -134,7 +134,7 @@ test('строка лимита: диктор слышит имя, потрач�
 
 test('скрытый лимит (без состояния полоски): «образование: 1 000 из 20 000» и порог словами', () => {
   const row = view(NOW).hidden.rows[0];
-  assert.equal(heard(limitRow(row, { open() {} })).replace(/\s+/g, ' '), 'Образование: 1 000 из 20 000, в градуснике — от 90 % лимита');
+  assert.equal(heard(limitRow(row, { open() {} })).replace(/\s+/g, ' '), 'Образование: 1 000 из 20 000, в списке лимитов — от 90 % лимита');
 });
 
 const nav = {
@@ -149,7 +149,8 @@ test('«Скрытые лимиты» и «Бюджет»: в строках с�
     rows: [{ name: 'жильё', rsd: 90000, note: '(770 €)' }] }], savings: null, norm: 200000,
   limits: { rsd: 41000, eur: 350, rows: [{ name: 'продукты', rsd: 38000, set: '320 €', hot: null, off_norm: false },
     { name: 'комиссии', rsd: 3000, set: null, hot: 80, off_norm: true }] }, free: 0, plan: null };
-  assertHeard(moreScreen({ kind: 'budget', month: '2026-11', data: budget }, nav), 2);
+  // Y1: в «Бюджете» строк лимитов нет — переход «Как идут лимиты» слышен целиком
+  assertHeard(moreScreen({ kind: 'budget', month: '2026-11', data: budget }, nav), 1);
 });
 
 test('«История цены» и «По товарам»: в строках слышны цена, магазин и дата', () => {

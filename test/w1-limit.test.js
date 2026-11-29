@@ -13,12 +13,13 @@ test('W1-5: экран лимита — норма месяца кончилас
   const l = { spent: 43275, limit: 52886, state: 'ok' };
   const gone = limitVerdict(l, { normGone: true });
   const say = (parts) => flat(parts.map((p) => (typeof p === 'string' ? p : p.text)).join(''));
+  // Y1 (критика раунда 10, P1): правда — первой и жирным, остаток лимита — справкой той же фразой
   assert.equal(say(gone.verdict),
-    'В лимите осталось 9 611, но норма месяца кончилась: новая трата здесь уже идёт сверх нормы.');
+    'Новая трата здесь уже идёт сверх нормы: норма месяца кончилась, в лимите осталось 9 611.');
   assert.equal(gone.means, '', 'второй фразы, которая спорит с первой, нет');
   // ответ на «можно ли ещё» — жирным, оговорка о норме — той же фразой, обычным начертанием: вывод не в три жирные строки
   const p = { kids: words(gone.verdict), classes: [] };
-  assert.equal(flat(seen(one(p, 'verdict-soft'))), 'но норма месяца кончилась: новая трата здесь уже идёт сверх нормы.');
+  assert.equal(flat(seen(one(p, 'verdict-soft'))), 'норма месяца кончилась, в лимите осталось 9 611.');
   const fine = limitVerdict(l, { normGone: false });
   assert.equal(flat(fine.verdict.join('')), 'Осталось 9 611 до конца месяца.');
   assert.equal(fine.means, '');

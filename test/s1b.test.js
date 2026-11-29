@@ -54,27 +54,23 @@ const BUDGET = {
   plan: null,
 };
 
-// T1 (критика A3, согласованность): вывод «Бюджета» — та же фраза, что на «Здоровье»; что с лимитами — над лимитами
-test('S1: «Бюджет» начинается выводом — та же фраза, что на «Здоровье»; норма — следом; что с лимитами — над ними', () => {
+// Y1 (критика раунда 10, минимализм: «Бюджет» повторял вывод «Здоровья»): у «Бюджета» своя работа — план; первым —
+// норма и из чего она, с «Здоровьем» и без него одинаково; вывода месяца, его точки и строки над лимитами нет
+test('S1→Y1: «Бюджет» начинается нормой — своим выводом плана; вывода месяца «Здоровья» здесь нет', () => {
   const screenOf = (health) => moreScreen({ kind: 'budget', month: '2026-11', data: BUDGET }, { health: () => health });
-  const head = one(screenOf(NOV), 'budget-head');
-  const ps = head.kids.filter((k) => k && k.tag === 'p');
-  assert.equal(text(ps[0]), 'Почти ровно в норме: сверх 258.');
-  assert.ok(ps[0].classes.includes('verdict'));
-  assert.equal(all(ps[0], 'term')[0].getAttribute('data-help'), 'zone-savings');
-  assert.ok(one(ps[0], 'zone-dot').classes.includes('warn'));
-  assert.ok(ps[1].classes.includes('means'));
-  assert.equal(text(ps[2]), 'Норма на переменные траты — 257 975 RSD');
-  assert.equal(text(one(screenOf(NOV), 'limits-sum')), '5 лимитов сверх, резерв кончился.');
+  for (const h of [NOV, null, { ...CALM, limits: [L('продукты', 5000, 25000, 'ok')] }]) {
+    const head = one(screenOf(h), 'budget-head');
+    const ps = head.kids.filter((k) => k && k.tag === 'p');
+    assert.equal(text(ps[0]), 'Норма на переменные траты — 257 975 RSD.');
+    assert.ok(ps[0].classes.includes('verdict'));
+    assert.equal(all(ps[0], 'term')[0].getAttribute('data-help'), 'norm');
+    assert.equal(one(head, 'zone-dot'), null);
+    assert.equal(one(head, 'means'), null);
+    assert.equal(one(screenOf(h), 'limits-sum'), null);
+  }
   // ключи фокуса терминов на экране — по одному
   const keys = all(screenOf(NOV), 'term').map((t) => t.getAttribute('data-focus'));
   assert.deepEqual(keys, [...new Set(keys)]);
-  // «Здоровья» месяца ещё нет — вывода нет, норма — первой строкой
-  const bare = one(screenOf(null), 'budget-head');
-  assert.equal(text(bare.kids.find((k) => k && k.tag === 'p')), 'Норма на переменные траты — 257 975 RSD');
-  assert.equal(one(bare, 'zone-dot'), null);
-  const calm = one(screenOf({ ...CALM, limits: [L('продукты', 5000, 25000, 'ok')] }), 'budget-head');
-  assert.equal(text(one(calm, 'verdict')), 'В норме: осталось 120 000, можно ~6 000 в день до конца месяца.');
 });
 
 // ——— 5. Справка: у каждого слова зоны — свой ответ; новые ответы под новый вид ———
