@@ -37,7 +37,7 @@ test('Y1-1: норма кончилась — вторая фраза говор
   reset();
   for (const h of [NOV, ANGELINA, BIG]) {
     const v = view(h);
-    assert.match(v.means, /новая трата уже идёт сверх нормы/i, h.view);
+    assert.match(v.means, /новая трата — уже сверх нормы/i, h.view);
     assert.doesNotMatch(v.means, /осталось —|где ещё|ниже, в лимитах/);
     const page = home(h).map(text).join(' ');
     assert.doesNotMatch(page, /Где ещё осталось|ниже, в лимитах|можно/i, 'приглашения тратить нет');
@@ -83,18 +83,18 @@ test('Y1-1: норма не кончилась — ответ «можно ~N в
 // ——— 2. Иерархия: вывод → одна строка «Сверх лимита: …» → строки ———
 
 test('Y1-2: строка над лимитами называет лимиты сверх и что покрыл резерв', () => {
-  assert.equal(say(view(NOV).limitsHead), 'Сверх лимита: красота, транспорт, питомцы, здоровье, дом и хозяйство; '
+  assert.equal(say(view(NOV).limitsHead), 'Сверх лимита: 5 лимитов; '
     + 'резерв покрыл 43 324, остатки других лимитов — почти всё остальное.');
   assert.equal(say(view(ANGELINA).limitsHead), say(view(NOV).limitsHead));
   // заметно сверх нормы: остатки покрыли большую часть остального
   assert.match(say(view(BIG).limitsHead), /резерв покрыл 43 324, остатки других лимитов — большую часть остального\.$/);
   // резерв сам сверх (октябрь): только имена
-  assert.equal(say(view(OCT).limitsHead), 'Сверх лимита: путешествия, одежда, резерв, продукты.');
+  assert.equal(say(view(OCT).limitsHead), 'Сверх лимита: 4 лимита.');
   // резерв покрыл всё — спокойно
-  assert.equal(say(view(CALM).limitsHead), 'Сверх лимита: питомцы; резерв покрыл всё.');
-  // много имён — первые четыре и «и ещё N»
+  assert.equal(say(view(CALM).limitsHead), 'Сверх лимита: 1 лимит; резерв покрыл всё.');
+  // Z2: имён нет — лимиты сверх всегда стоят строками под этой
   const lots = { ...OCT, limits: ['а', 'б', 'в', 'г', 'д', 'е', 'ж'].map((k, i) => L(k, 9000 - i * 100, 1000, 'over')) };
-  assert.equal(say(view(lots).limitsHead), 'Сверх лимита: а, б, в, г и ещё 3.');
+  assert.equal(say(view(lots).limitsHead), 'Сверх лимита: 7 лимитов.');
   // «Сверх лимита» — словом предупреждения и термином справки
   const head = view(NOV).limitsHead[0];
   assert.equal(head.over, true);

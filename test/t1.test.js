@@ -80,19 +80,19 @@ test('T1: слово зоны — простыми словами по стат�
   const v = (h) => text(one(summary(view(h), h), 'verdict'));
   const m = (h) => text(one(summary(view(h), h), 'means'));
   // W1: сверх на 0,1 % нормы — «почти ровно»; на 1 % и больше — «норма кончилась»
-  assert.equal(v(NOV), 'Почти ровно в норме: сверх 258.');
+  assert.equal(v(NOV), 'Норма кончилась: сверх 258.');
   assert.equal(v({ ...NOV, spent: 288233, left: -30257 }), 'Норма кончилась: сверх 30 258.');
-  assert.equal(v(ANGELINA), 'Почти ровно в норме: сверх 258.', 'Ангелине — те же слова');
+  assert.equal(v(ANGELINA), 'Норма кончилась: сверх 258.', 'Ангелине — те же слова');
   assert.doesNotMatch(flat(seen(summary(view(ANGELINA), ANGELINA))), /отложенн/i);
   // Y1: норма кончилась — вторая фраза одна для всех статусов: любая новая трата уже сверх нормы
   const bare = { ...NOV, limits: NOV.limits.filter((l) => !l.eaten) };
-  assert.equal(m(bare), 'Любая новая трата уже идёт сверх нормы, даже если в её лимите ещё осталось.');
+  assert.equal(m(bare), 'Любая новая трата — уже сверх нормы.');
   const income = { ...bare, zone: { status: 'over', word: 'сверх дохода' } };
   assert.equal(v(income), 'Сверх дохода: траты выше нормы на 258.');
-  assert.equal(m(income), 'Любая новая трата уже идёт сверх нормы, даже если в её лимите ещё осталось.');
+  assert.equal(m(income), 'Любая новая трата — уже сверх нормы.');
   const over = { ...bare, zone: { status: 'over', word: 'перерасход' } };
   assert.equal(v(over), 'Перерасход: сверх нормы на 258.');
-  assert.equal(m(over), 'Любая новая трата уже идёт сверх нормы, даже если в её лимите ещё осталось.');
+  assert.equal(m(over), 'Любая новая трата — уже сверх нормы.');
   assert.equal(v(CALM), 'В норме: осталось 120 000, можно ~6 000 в день до конца месяца.');
   assert.equal(v({ ...CALM, zone: { status: 'fast', word: 'тратим быстрее плана' } }),
     'Тратим быстрее плана: осталось 120 000, можно ~6 000 в день до конца месяца.');

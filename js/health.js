@@ -144,12 +144,7 @@ const upFirst = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // перерасход сходится с итогом месяца (linkOf) — какую долю остального взяли остатки других лимитов, словами. Ничего сверх
 // — «Все лимиты в пределах» (и регулярные выше обычного, если есть). Лимитов нет (месяц без нормы) — null. Цвет и термин —
 // у «Сверх лимита»; «резерв» — термином; plain — без терминов
-const NAMES = 5;
-function namesOf(rows) {
-  const names = [...rows].sort((a, b) => b.spent / b.limit - a.spent / a.limit).map((l) => l.label);
-  if (names.length <= NAMES) return names.join(', ');
-  return `${names.slice(0, NAMES - 1).join(', ')} и ещё ${names.length - NAMES + 1}`;
-}
+const LIMS = ['лимит', 'лимита', 'лимитов'];   // Z2: имена не повторяем — те же лимиты стоят строками под этой (сверх всегда на виду)
 function restOf({ n, r, u, g }) {
   const rest = n + g - r;
   if (!(rest > 0)) return '';
@@ -163,7 +158,7 @@ export function limitsHeadOf(h, { plain = false } = {}) {
   const regs = h.regulars || [];
   const help = (id) => (plain ? {} : { help: id });
   if (hot.length) {
-    const head = [over('Сверх лимита', { ...help('over'), calm: !!rv && !rv.short }), `: ${namesOf(hot)}`];
+    const head = [over('Сверх лимита', { ...help('over'), calm: !!rv && !rv.short }), `: ${count(hot.length, LIMS)}`];
     if (!rv) return [...head, '.'];
     const res = ['; ', { text: 'резерв', ...help('reserve') }];
     if (!rv.short) return [...head, ...res, ' покрыл всё.'];
@@ -301,8 +296,7 @@ function verdictOf(h, zone) {
       return zone.help === 'zone-income' ? [head(':'), ' траты ', over(`выше нормы на ${fmt(n)}`), '.']
         : [head(':'), ' ', over(`сверх нормы на ${fmt(n)}`), '.'];
     }
-    const near = nearOf(h, n);
-    return [head(':', near ? 'почти ровно в норме' : zone.word), ' ', over(overBy(n)), '.'];
+    return [head(':'), ' ', over(overBy(n)), '.'];
   }
   const left = fmt(Math.max(0, room));
   if (!h.closed && h.per_day != null) return [head(':'), ` осталось ${left}, можно ~${fmt(h.per_day)} в день до конца месяца.`];
@@ -318,7 +312,7 @@ function verdictOf(h, zone) {
 // любая новая трата уже сверх нормы, даже там, где в лимите ещё осталось; «осталось N» лимита — справка, не разрешение.
 // Сверка перерасхода лимитов — строкой над лимитами (limitsHeadOf), слагаемые — под «Подробнее». Норма не кончилась —
 // второй фразы нет: ответ «можно ~N в день» уже в выводе. Закрытый месяц — тратить уже нечего
-export const NEW_OVER = 'Любая новая трата уже идёт сверх нормы, даже если в её лимите ещё осталось.';
+export const NEW_OVER = 'Любая новая трата — уже сверх нормы.';
 function meansOf(h) {
   if (h.left == null || h.left >= 0 || h.closed) return '';
   return NEW_OVER;

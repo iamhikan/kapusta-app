@@ -61,9 +61,9 @@ test('S1: вывод — одна фраза с одним числом; вто�
   reset();
   const card = summary(view(NOV), NOV);
   // T1 (критика A3, язык): слово зоны — простыми словами; вторая фраза — без «отложить»
-  assert.equal(text(one(card, 'verdict')), 'Почти ровно в норме: сверх 258.');
+  assert.equal(text(one(card, 'verdict')), 'Норма кончилась: сверх 258.');
   // Y1 (критика раунда 10, P1): вторая фраза — одна правда без чисел; сверка — строкой над лимитами
-  assert.equal(text(one(card, 'means')), 'Любая новая трата уже идёт сверх нормы, даже если в её лимите ещё осталось.');
+  assert.equal(text(one(card, 'means')), 'Любая новая трата — уже сверх нормы.');
   assert.equal(one(card, 'facts'), null, 'фактов с подписями в сводке нет');
   // видно сразу (без «Подробнее»): одно «насколько плохо» — «сверх 258»; доход, темп и сверка — свёрнуты
   const open = card.kids.filter((k) => k && k.tag && !k.classes.includes('month-more'));
@@ -72,8 +72,8 @@ test('S1: вывод — одна фраза с одним числом; вто�
   assert.doesNotMatch(visible, /доход|прогноз|18 703|58 504/i);
   const means = (h) => text(one(summary(view(h), h), 'means'));
   const bare = { ...NOV, limits: NOV.limits.filter((l) => !l.eaten) };   // сверки нет — что значит для оставшихся дней
-  assert.equal(means({ ...bare, zone: { status: 'over', word: 'сверх дохода' } }), 'Любая новая трата уже идёт сверх нормы, даже если в её лимите ещё осталось.');
-  assert.equal(means({ ...bare, zone: { status: 'over', word: 'перерасход' } }), 'Любая новая трата уже идёт сверх нормы, даже если в её лимите ещё осталось.');
+  assert.equal(means({ ...bare, zone: { status: 'over', word: 'сверх дохода' } }), 'Любая новая трата — уже сверх нормы.');
+  assert.equal(means({ ...bare, zone: { status: 'over', word: 'перерасход' } }), 'Любая новая трата — уже сверх нормы.');
 });
 
 test('S1: под одним «Подробнее» в сводке — сверка чисел, доход (только Алексею) и темп месяца с кривой', () => {
@@ -146,16 +146,16 @@ test('S1: каждая показанная разница — разница п
 test('S1→Y1: над лимитами — одна строка: какие лимиты сверх и что покрыл резерв; термины — сверх и резерв', () => {
   reset();
   const head = (h) => find(nodes(h), 'limits-sum');
-  assert.equal(text(head(NOV)), 'Сверх лимита: красота, транспорт, питомцы, здоровье, дом и хозяйство; резерв покрыл 43 324, '
+  assert.equal(text(head(NOV)), 'Сверх лимита: 5 лимитов; резерв покрыл 43 324, '
     + 'остатки других лимитов — почти всё остальное.');
   assert.equal((text(head(NOV)).match(/\d[\d\s]*\d/g) || []).length, 1, 'одно число');
   assert.equal(one(head(NOV), '<details'), null, 'раскрытия над лимитами нет: подробности — в сводке');
   assert.deepEqual(terms(head(NOV)), ['over', 'reserve']);
   assert.equal(text(one(head(NOV), 'over-word')), 'Сверх лимита');
-  assert.equal(text(head(CALM)), 'Сверх лимита: питомцы; резерв покрыл всё.');
+  assert.equal(text(head(CALM)), 'Сверх лимита: 1 лимит; резерв покрыл всё.');
   assert.ok(one(head(CALM), 'over-word').classes.includes('calm'), 'всё покрыто — спокойно');
   const bare = { ...CALM, limits: [L('питомцы', 6000, 4000, 'over'), L('продукты', 5000, 25000, 'ok')] };
-  assert.equal(text(head(bare)), 'Сверх лимита: питомцы.');
+  assert.equal(text(head(bare)), 'Сверх лимита: 1 лимит.');
   const fine = { ...CALM, limits: [L('продукты', 5000, 25000, 'ok')] };
   assert.equal(text(head(fine)), 'Все лимиты в пределах.');
   assert.equal(text(head({ ...fine, regulars: [REG('банк', 4661, 2535)] })), 'Все лимиты в пределах, но 1 регулярная трата выше обычного.');

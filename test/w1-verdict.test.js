@@ -17,7 +17,7 @@ const meansOf = (h) => { const m = one(summary(view(h)), 'means'); return m ? te
 // ——— 1. Вывод и лимиты не спорят размером ———
 
 test('W1-1: норма кончилась на 0,1 % — вывод спокойный и соразмерный; цвет зоны — по fin (точка та же)', () => {
-  assert.equal(verdictOf(NOV), 'Почти ровно в норме: сверх 258.');
+  assert.equal(verdictOf(NOV), 'Норма кончилась: сверх 258.');
   assert.equal(verdictOf(ANGELINA), verdictOf(NOV), 'Ангелине — те же слова');
   const card = summary(view(NOV));
   assert.ok(one(card, 'zone-dot').classes.includes('warn'), 'точка зоны — как в чате');
@@ -25,10 +25,10 @@ test('W1-1: норма кончилась на 0,1 % — вывод спокой
   assert.equal(one(one(card, 'verdict'), 'term').getAttribute('data-help'), 'zone-savings');
   // узко (195 px): точка — внутри кнопки термина, перед словом; одна в строке над словом не остаётся
   assert.ok(one(one(card, 'verdict'), 'term').kids[0].classes.includes('zone-dot'));
-  assert.equal(text(one(one(card, 'verdict'), 'term')), 'Почти ровно в норме:');
+  assert.equal(text(one(one(card, 'verdict'), 'term')), 'Норма кончилась:');
   // граница — 1 % нормы: 2 579 — ещё «почти ровно», 2 580 — уже «норма кончилась»
   const by = (n) => verdictOf({ ...NOV, spent: NOV.norm + n, left: -n });
-  assert.equal(by(2579), 'Почти ровно в норме: сверх 2 579.');
+  assert.equal(by(2579), 'Норма кончилась: сверх 2 579.');
   assert.equal(by(2580), 'Норма кончилась: сверх 2 580.');
   assert.equal(verdictOf(BIG), 'Норма кончилась: сверх 30 258.');
 });
@@ -36,7 +36,7 @@ test('W1-1: норма кончилась на 0,1 % — вывод спокой
 // Y1 (критика раунда 10, P1): под выводом — одна правда без чисел (новая трата уже сверх нормы); сверка перерасхода
 // лимитов — строкой над лимитами («резерв покрыл N, остатки других лимитов — почти всё остальное»)
 test('W1-1→Y1: под выводом — одна фраза без чисел; сверка — строкой над лимитами', () => {
-  assert.equal(meansOf(NOV), 'Любая новая трата уже идёт сверх нормы, даже если в её лимите ещё осталось.');
+  assert.equal(meansOf(NOV), 'Любая новая трата — уже сверх нормы.');
   assert.equal(meansOf(ANGELINA), meansOf(NOV), 'её видит и Ангелина');
   assert.equal(meansOf(BIG), meansOf(NOV));
   const head = (h) => view(h).limitsHead.map((p) => (typeof p === 'string' ? p : p.text)).join('').replace(/\s+/g, ' ');
@@ -58,7 +58,7 @@ test('W1-1: октябрь (перерасход большой, резерва-
   assert.equal(meansOf(OCT), null, 'закрытый месяц без сверки — второй фразы нет');
   assert.doesNotMatch(text(summary(view(OCT))), /почти|покрыли/);
   // идущий месяц сверх дохода без сверки — что значит для оставшихся дней
-  assert.equal(meansOf({ ...OCT, closed: false, day: 29, days: 31 }), 'Любая новая трата уже идёт сверх нормы, даже если в её лимите ещё осталось.');
+  assert.equal(meansOf({ ...OCT, closed: false, day: 29, days: 31 }), 'Любая новая трата — уже сверх нормы.');
 });
 
 // ——— 2. Слово зоны не повторяется ———

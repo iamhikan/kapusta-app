@@ -84,9 +84,9 @@ test('сводка: первой строкой — вывод словами; �
   const verdict = one(card, 'verdict');
   assert.equal(card.kids.find((k) => k && k.tag), verdict, 'вывод — первым в карточке');
   // S1: 258 233 − 257 975; T1: слово зоны — простое; W1: 0,1 % нормы — спокойно и соразмерно
-  assert.equal(text(verdict), 'Почти ровно в норме: сверх 258.');
+  assert.equal(text(verdict), 'Норма кончилась: сверх 258.');
   const zone = all(verdict, 'term').find((t) => t.getAttribute('data-help') === 'zone-savings');   // R1: тема — статуса fin
-  assert.equal(text(zone), 'Почти ровно в норме:');
+  assert.equal(text(zone), 'Норма кончилась:');
   // этап V: зона месяца — одним знаком: цветная точка перед словом; слово — цветом текста, не цветом статуса
   const dot = one(verdict, 'zone-dot');
   assert.ok(dot.classes.includes('warn'), 'savings — точка цвета предупреждения, как 🟠 в чате');
@@ -164,9 +164,9 @@ test('лимиты: над списком — одна строка-вывод (
   const box = (h) => limitsSummary(view(h).limitsHead);
   const line = (h) => text(one(box(h), 'limits-line'));
   // Y1 (иерархия): строка называет лимиты сверх и что покрыл резерв — между выводом и строками
-  assert.equal(line(NOV), 'Сверх лимита: красота, транспорт, питомцы, здоровье, дом и хозяйство; резерв покрыл 43 324, '
+  assert.equal(line(NOV), 'Сверх лимита: 5 лимитов; резерв покрыл 43 324, '
     + 'остатки других лимитов — почти всё остальное.');
-  assert.equal(line(CALM), 'Сверх лимита: питомцы; резерв покрыл всё.');
+  assert.equal(line(CALM), 'Сверх лимита: 1 лимит; резерв покрыл всё.');
   assert.equal(one(box(NOV), '<details'), null);
   // цвет — только у слов «Сверх лимита»
   assert.deepEqual(all(box(NOV), 'over-word').map(text), ['Сверх лимита']);

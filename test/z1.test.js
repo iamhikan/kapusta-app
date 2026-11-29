@@ -57,3 +57,14 @@ test('Z1: общий лимит из нескольких категорий —
   assert.match(text(tree), /Самые дорогие.*Wolt.*Lala/);
   assert.deepEqual(all(tree, 'cat-row').filter((r) => r.getAttribute('data-focus')).length, 2);
 });
+
+import { topicsFor } from '../js/help.js';
+test('Z8: «можно в день» и «можно ли потратить» — «Что делать» для кончившейся нормы', () => {
+  for (const family of [false, true]) {
+    for (const id of ['can-spend', 'per-day']) {
+      const t = topicsFor({ family }).find((x) => x.id === id);
+      assert.match(t.do, /отложите необязательное до 1-го числа; обязательные платежи идут как шли/, id);
+      assert.doesNotMatch(t.do, /—/);
+    }
+  }
+});

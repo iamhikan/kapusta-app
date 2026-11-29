@@ -54,7 +54,7 @@ test('перебор регулярной не считается лимитом
   // Y1: строка над лимитами называет только лимиты
   const said = v.limitsHead.map((p) => (typeof p === 'string' ? p : p.text)).join('');
   assert.match(said, /^Сверх лимита: [^;.]+\.$/);
-  assert.equal(said.split(',').length, 2, 'два лимита');
+  assert.equal(said, 'Сверх лимита: 2 лимита.', 'два лимита');
   assert.doesNotMatch(said, /связь|спортпит/);
   assert.match(v.details.at(-1)[0], /^Регулярные траты выше обычного: вместе /);
   assert.deepEqual(v.reserve, []);
