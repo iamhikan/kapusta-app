@@ -130,7 +130,8 @@ export function budgetView(b, health = null) {
       : b.norm_parts ? normOf(b.norm_parts) : null,
     limits: {
       title: `Лимиты — ${fmt(lim.rsd)}`,
-      sub: lim.eur ? `${fmt(lim.eur)} €` : '',
+      // X1 (критика 29.11, минимализм: «· 50 € в месяц» в каждой строке): единица — один раз, в подписи «Лимитов»
+      sub: lim.eur ? `${fmt(lim.eur)} € в месяц` : '',
       rows: lim.rows.map((r) => limitOf(r, health)),
       // R1: черта плана на сегодня у полос лимитов — как на «Здоровье»
       plan: health && !health.closed && health.days ? health.day / health.days : null,
@@ -159,7 +160,7 @@ function limitOf(r, health) {
     fill: limitAt ?? (l.limit > 0 ? Math.max(0, Math.min(1, l.spent / l.limit)) : 0), limitAt,
     // X1: месяц покрыл перерасход («почти ровно в норме») — штриховка тише, как в строке «Здоровья»
     color: (quietOf(health) && over > 0 && l.state !== 'covered' ? SOFT : STATE_COLOR[l.state]) || (over > 0 ? 'var(--over)' : 'var(--bar-used)'), state: '',
-    hint: [r.set ? `${r.set} в месяц` : '', ...marks].filter(Boolean).join(' · ') } };
+    hint: [r.set || '', ...marks].filter(Boolean).join(' · ') } };   // X1: «в месяц» — в подписи «Лимитов»
 }
 
 // из чего норма — фразой: «Это лимиты 195 089 и резерв 62 886.»; лимиты больше нормы — словом предупреждения, без

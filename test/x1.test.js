@@ -187,3 +187,40 @@ test('X1-2: «Деньги на октябрь» — «Наличных и ка�
   assert.equal(short.verdict.tone, 'warn');
   assert.ok(one(planCard(short), 'pill'));
 });
+
+// ——— 3. Единица — один раз; таблица из одной строки не нужна ———
+
+test('X1-3: «Бюджет» — «€ в месяц» один раз, в подписи «Лимитов»; в строке — только сумма в евро', () => {
+  const v = budgetView(BUDGET, NOV);
+  assert.equal(flat(v.limits.sub), '1 660 € в месяц');
+  const food = v.limits.rows.find((r) => r.key === 'продукты').gauge;
+  assert.equal(food.hint, '450 €');
+  const tree = moreScreen({ kind: 'budget', month: '2026-11', data: BUDGET }, nav());
+  const rows = all(tree, 'limit');
+  assert.ok(rows.length >= 2);
+  rows.forEach((r) => assert.doesNotMatch(text(r), /в месяц/, text(r)));
+  assert.equal((text(tree).match(/в месяц/g) || []).length, 1);
+});
+
+test('X1-3: экран лимита — подкатегория одна (сама категория) — таблицы нет; две и больше — есть', async () => {
+  const base = { from: '2026-11-01', to: '2026-11-30', end: '2026-11-29', scope: 'scale', prev: null, top: [] };
+  const one1 = { ...base, cat: 'Expenses:Family:Beauty', total: 53342, name: 'красота',
+    limit: { name: 'красота', own: true, limit: 5876, spent: 53342 },
+    cats: [{ key: 'Expenses:Family:Beauty', name: 'красота', rsd: 53342, share: 1, exact: true, prev: 4000 }] };
+  const two = { ...one1, cats: [{ key: 'Expenses:Family:Beauty:Hair', name: 'парикмахер', rsd: 40000, share: 0.75, exact: true },
+    { key: 'Expenses:Family:Beauty', name: 'красота', rsd: 13342, share: 0.25, exact: true }] };
+  const screen = async (data) => {
+    const n = nav(createPins(null), { get: async () => ({ data }) });
+    const e = newLimit('2026-11', `красота-${data.cats.length}`, 'Красота');
+    await loadCats(e, n);
+    return catsScreen(e, n);
+  };
+  const single = await screen({ ...one1, limit: { ...one1.limit, name: 'красота-1' } });
+  assert.ok(one(single, 'limit-head'));
+  assert.equal(one(single, 'cats'), null, 'одна строка, равная самому лимиту, — таблицы нет');
+  assert.equal(all(single, 'cat-row').length, 0);
+  assert.ok(all(single, 'link').some((x) => /Все операции/.test(text(x))), 'операции — по ссылке в шапке');
+  const pair = await screen({ ...two, limit: { ...two.limit, name: 'красота-2' } });
+  assert.ok(one(pair, 'cats'));
+});
+

@@ -327,9 +327,11 @@ export function catsScreen(entry, nav) {
       h('section', { class: 'card', style: { height: '190px' } }), h('section', { class: 'card', style: { height: '320px' } }));
   } else if (lim) {
     // T1: экран лимита — вывод, полоса, «Закрепить», потом то же, что у категории; трат нет — так и сказано
+    // X1 (критика 29.11, минимализм): таблица из одной строки — та же категория, что и лимит, — не нужна: её сумма —
+    // в шапке, операции — «Все операции» там же
     body = [limitHead(entry, nav, lim), pinControl(lim.key, entry, nav), v.empty
       ? h('p', { class: 'note-text muted small limit-empty' }, `За ${periodInText(entry.period)} трат «${entry.title.toLowerCase()}» нет.`)
-      : [extra(entry, nav), list(entry, nav, v), ...top(nav, v)]];
+      : [extra(entry, nav), v.rows.length > 1 ? list(entry, nav, v) : null, ...top(nav, v)]];
   } else if (v.empty) {
     // холст 6.3: пустой период — «трат нет» и переход к прошлому периоду
     const prev = shiftPeriod(entry.period, -1);

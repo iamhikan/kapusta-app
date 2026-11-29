@@ -43,18 +43,18 @@ const BUDGET = {
 const ANG = { month: '2026-11', groups: BUDGET.groups.slice(0, 2), savings: null, norm: null, free: null,
   limits: BUDGET.limits, norm_parts: { norm: 257975, limits: 195089, reserve: 62886 } };
 
-test('лимит в «Бюджете» — план и сколько потрачено: «43 275 из 52 886», полоса, «осталось 9 611 · 450 € в месяц»', () => {
+test('лимит в «Бюджете» — план и сколько потрачено: «43 275 из 52 886», полоса, «осталось 9 611 · 450 €» (X1: «в месяц» — в подписи «Лимитов»)', () => {
   const rows = budgetView(BUDGET, HEALTH).limits.rows;
   const food = rows.find((r) => r.key === 'продукты');
   assert.deepEqual([food.gauge.spent, food.gauge.limit, food.gauge.left, food.gauge.hint],
-    ['43 275', '52 886', 'осталось 9 611', '450 € в месяц']);
+    ['43 275', '52 886', 'осталось 9 611', '450 €']);
   assert.equal(food.gauge.focus, 'limit:продукты');
   const beauty = rows.find((r) => r.key === 'красота').gauge;
   // X1: «почти ровно в норме» — штриховка тише, как в строке «Здоровья»
   assert.deepEqual([beauty.over, beauty.left, beauty.color], ['сверх 47 466', '', 'var(--hatch-soft)']);
   // скрытый лимит — потрачено из «Здоровья» (hidden), пометка — как была
   const edu = rows.find((r) => r.key === 'образование').gauge;
-  assert.deepEqual([edu.spent, edu.hint], ['5 000', '170 € в месяц · скрытый, виден от 90 %']);
+  assert.deepEqual([edu.spent, edu.hint], ['5 000', '170 € · скрытый, виден от 90 %']);
   // траты лимита неизвестны («Здоровья» месяца нет или лимита в нём нет) — строка как была: сумма и пометка
   assert.equal(rows.find((r) => r.key === 'комиссии').gauge, undefined);
   assert.equal(budgetView(BUDGET, null).limits.rows[0].gauge, undefined);
@@ -70,8 +70,8 @@ test('экран «Бюджета»: вывод нормы, сразу за ни
   const heads = all(s, 'section-head').map(text);
   assert.match(heads[0], /^Лимиты/, 'первый раздел после вывода — лимиты');
   const food = all(s, 'limit').find((b) => b.getAttribute('data-focus') === 'limit:продукты');
-  assert.equal(shown(food), 'Продукты 43 275 из 52 886 осталось 9 611 · 450 € в месяц');
-  assert.equal(flat(heard(food)), 'Продукты: 43 275 из 52 886, осталось 9 611, 450 € в месяц');
+  assert.equal(shown(food), 'Продукты 43 275 из 52 886 осталось 9 611 · 450 €');
+  assert.equal(flat(heard(food)), 'Продукты: 43 275 из 52 886, осталось 9 611, 450 €');
   assert.ok(one(food, 'plan-mark'), 'черта плана на сегодня — как на «Здоровье»');
 });
 
