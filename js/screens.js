@@ -311,7 +311,9 @@ function accountHead(entry, nav) {
 function toolbar(entry, nav) {
   const f = entry.f;
   const chip = (key, label, on, click, d) => h('button', { type: 'button', class: `chip-btn${on ? ' on' : ''}`,
-    'aria-pressed': String(!!on), 'data-focus': key, on: { click: () => { tap(); click(); } } }, d ? icon(d, 14) : null, label);
+    'aria-pressed': String(!!on), 'data-focus': key, ...(Array.isArray(label) ? { 'aria-label': label[0] } : {}),
+  on: { click: () => { tap(); click(); } } }, d ? icon(d, 14) : null, ...(Array.isArray(label) ? [h('span', { class: 'chip-full' }, label[0]),
+    h('span', { class: 'chip-short', 'aria-hidden': 'true' }, label[1])] : [label]));
   // снятый фильтр пропадает из ряда — фокус на «Фильтры»
   const off = (key) => () => { f[key] = key === 'flag' ? false : ''; nav.focus('filters'); loadOps(entry, nav); };
   const active = filters(nav.accounts()).flatMap((g) => g.chips.filter(([, v]) => v && f[g.key] === v)
@@ -338,7 +340,7 @@ function toolbar(entry, nav) {
     chip('filters', 'Фильтры', false, () => { entry.sheet = true; nav.focus('sheet'); nav.render(); entry.draft = entry.draft || { ...entry.f }; liveCount(entry, nav); }, ICONS.filter)),
     bits.panel,
     h('div', { class: 'chips wrap' },
-      chip('transfers', 'Только переводы', f.transfers, () => { f.transfers = !f.transfers; loadOps(entry, nav); }, ICONS.transfer),
+      chip('transfers', ['Только переводы', 'Переводы'], f.transfers, () => { f.transfers = !f.transfers; loadOps(entry, nav); }, ICONS.transfer),
       ...active),
     found(entry, nav));
 }

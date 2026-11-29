@@ -193,3 +193,20 @@ test('S2 фильтры: чип «Только переводы» с aria-presse
   const show = all(opsScreen(e, navOf(null)), '<button').find((b) => b.attrs['data-focus'] === 'sheet:show');
   assert.match(seen(show).replace(/ /g, ' '), /^Показать · 2 фильтра$/);
 });
+
+test('K1: «Только переводы» — полное имя для диктора и текст; короткая подпись «Переводы» для узкого окна', () => {
+  const e = loaded();
+  const chip = all(opsScreen(e, navOf(null)), '<button').find((b) => b.attrs['data-focus'] === 'transfers');
+  assert.equal(chip.getAttribute('aria-label'), 'Только переводы');
+  const short = all(chip, '<span').find((s) => s.classes.includes('chip-short'));
+  assert.ok(short && short.attrs['aria-hidden'] === 'true');
+});
+
+test('K1: окно ≤ 240 px — «Фильтры» и «Переводы» в одном ряду, поиск на всю ширину (CSS)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  const block = css.slice(css.indexOf('/* K1 */'));
+  assert.match(block, /max-width: 240px/);
+  assert.match(block, /\.toolbar > \.chips\.wrap \{[^}]*display: contents/);
+  assert.match(block, /\.chip-full \{ display: none/);
+});

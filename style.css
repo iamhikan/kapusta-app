@@ -1020,3 +1020,17 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   .tab { font-size: 11px; padding: 0 var(--space-1); letter-spacing: 0; }   /* R13: три подписи в ряд — не касаются друг друга */
   .marks-hint { display: none; }
 }
+
+/* K1 */
+.chip-short { display: none; }
+/* K1, 200 % текста (окно ~195 px): поиск на всю ширину, «Фильтры» и «Переводы» — одним рядом, активные фильтры — следом;
+   первая операция с суммой видна на первом экране */
+@media (max-width: 240px) {
+  .toolbar { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .toolbar > .month, .toolbar > .search-row .search, .toolbar > .marks-hint { flex-basis: 100%; }
+  .toolbar > .search-row, .toolbar > .chips.wrap { display: contents; }
+  .toolbar > .search-row .search { flex: 1 1 100%; }
+  .toolbar .chip-btn { flex: 1 1 0; min-width: 0; min-height: 44px; justify-content: center; padding-inline: var(--space-2); }
+  .chip-full { display: none; }
+  .chip-short { display: inline; }
+}
