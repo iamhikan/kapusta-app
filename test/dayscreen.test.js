@@ -78,7 +78,7 @@ test('R-2, R-3: на экране дня у строки — категория 
 
 // K2 (критика r14, п. 2): день 15 ноября в «По дням» — «вдвое выше плана», а на экране дня была одна сумма. Экран дня
 // начинается вердиктом словами и главной причиной (самая крупная трата дня)
-const tat = { ref: 'a:2', date: '2026-11-15', where: 'STUDIO', what: 'Тату', kind: 'spend', cats: ['красота'], rsd: 46800, amount: { number: 400, currency: 'EUR' } };
+const tat = { ref: 'a:2', date: '2026-11-15', where: 'Тату', what: 'Татуировка', kind: 'spend', cats: ['красота'], rsd: 46800, amount: { number: 400, currency: 'EUR' } };
 const small = { ref: 'a:3', date: '2026-11-15', where: 'MAXI', what: '', kind: 'spend', cats: ['продукты'], rsd: 900, amount: { number: 900, currency: 'RSD' } };
 const dayHead = (dayPlan, ops = [tat, small]) => headView({ title: '15 ноября', days: true, month: '2026-11', dayPlan,
   period: { kind: 'custom', from: '2026-11-15', to: '2026-11-15' }, to: '2026-11-15' },
@@ -107,4 +107,42 @@ test('K2: клетка «По дням» несёт план в экран дн�
   entry.ctx = { ...entry.ctx, dayPlan: ctx.dayPlan };
   const head = flat(eye(one(opsScreen(entry, navOf()), 'day-verdict')));
   assert.match(head, /^Вдвое выше плана на день: больше всего — Хозяин/);
+});
+
+// L1 (критика r15, п. 1, 2): день, где вернули больше, чем потратили, — «+», как в клетке «По дням»; доход дня в траты не входит —
+// сказано один раз; вердикт — первым на экране, причина названа так же, как строка списка (where, не what)
+const wage = { ref: 'a:4', date: '2026-11-13', where: 'Подработка', what: '', kind: 'income', cats: ['доход'], rsd: 8000, amount: { number: 8000, currency: 'RSD' } };
+const refundHead = (ops) => headView({ title: '13 ноября', days: true, month: '2026-11', dayPlan: { plan: 8000, value: -3100 },
+  period: { kind: 'custom', from: '2026-11-13', to: '2026-11-13' }, to: '2026-11-13' },
+{ total: -3100, count: 2, days: [{ date: '2026-11-13', sum: -3100, spent: -3100, ops }] });
+
+test('L1: день с возвратом больше трат — «+3 100» зелёным и слово «возврат», а не «−3 100 · столько ушло»', () => {
+  const v = refundHead([wage]);
+  assert.equal(v.sum, sp('+3 100'));
+  assert.equal(v.tone, 'good');
+  assert.equal(v.note, 'возврат: вернули больше, чем потратили');
+  assert.equal(headView({ title: 'x', days: true, month: '2026-11', period: { kind: 'custom', from: '2026-11-13', to: '2026-11-13' },
+    to: '2026-11-13' }, { total: 500, count: 1, days: [{ date: '2026-11-13', sum: 500, spent: 500, ops: [] }] }).tone, '');
+});
+
+test('L1: строка дохода на экране дня — одна заметка «доход в траты дня не входит» под итогом; без дохода её нет', () => {
+  assert.equal(refundHead([wage, small]).incomeNote, 'доход в траты дня не входит');
+  assert.equal(refundHead([small]).incomeNote, '');
+  assert.equal(refundHead([wage, wage]).incomeNote, 'доход в траты дня не входит', 'один раз, не по строке');
+});
+
+test('L1: вердикт — первым на экране дня, над крупным числом; причина названа как строка списка', () => {
+  const entry = dayEntry({ sum: 47700, spent: 47700, ops: [tat, small] });
+  entry.ctx = { ...entry.ctx, dayPlan: { plan: 8000, value: 47700 } };
+  const screen = opsScreen(entry, navOf());
+  const card = all(screen, 'card')[0];
+  const kids = card.kids.filter((k) => k && k.classes);
+  assert.ok(kids[0].classes.includes('day-verdict'), 'вердикт — первый в карточке дня');
+  assert.match(eye(kids[0]), /больше всего — Тату 400/);
+  assert.doesNotMatch(eye(kids[0]), /Татуировка/);
+});
+
+test('L1: вторая сумма дня с возвратом — тоже «+3 100», не «−3 100»', async () => {
+  const { dayExtra } = await import('../js/ops.js');
+  assert.equal(dayExtra({ sum: -1000, plain: -3100 }).value, sp('+3 100'));
 });

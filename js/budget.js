@@ -3,7 +3,7 @@
 // Ангелине сервер его не шлёт, решение 11), норма и из чего она, 📌 обязательные, 🔁 регулярные, «Отложить», деньги на
 // месяц (fin plan, только Алексею) и лимиты по плану (сколько в евро). Как идут лимиты — одной строкой-переходом на
 // «Здоровье»: там их строки, вывод месяца и экраны лимитов
-import { amountLines, BUDGET_SUB, diff, fmt, OVER_HINT, quietOf, SOFT } from './health.js';
+import { amountLines, BUDGET_SUB, diff, fmt, incomeOver, OVER_HINT, quietOf, SOFT } from './health.js';
 import { monthTitle } from './ops.js';
 import { FX, dealOf, regularOf } from './regular.js';
 import { rowName } from './limitrow.js';
@@ -164,7 +164,7 @@ function normOf(p) {
 // за норму (Ангелина) — одной фразой с «хватает»; не вышли — null
 function overOf(h) {
   if (!h) return null;
-  if (h.available && h.available.left < 0) return { what: 'доход', n: -h.available.left };
+  if (incomeOver(h) != null) return { what: 'доход', n: incomeOver(h) };
   if (!h.available && h.norm != null && h.left < 0) return { what: 'норму', n: Math.max(1, diff(h.spent, h.norm)) };
   return null;
 }

@@ -6,7 +6,7 @@ import { one, seen } from './fakedom.js';
 import { view } from '../js/health.js';
 import { summary } from '../js/summary.js';
 import { budgetView } from '../js/budget.js';
-import { ANGELINA, BIG, CALM, NOV, OCT } from './w1fix.js';
+import { ANGELINA, BIG, BUDGET, CALM, NOV, OCT } from './w1fix.js';
 
 const flat = (s) => String(s).replace(/\s+/g, ' ').trim();
 const text = (el) => flat(seen(el));
@@ -54,7 +54,7 @@ test('W1-1→Y1: под выводом — одна фраза без чисел
 });
 
 test('W1-1: октябрь (перерасход большой, резерва-покрытия нет) читается как раньше: вывод с числом, без ложного утешения', () => {
-  assert.equal(verdictOf(OCT), 'Сверх дохода: траты выше нормы на 383 584.');
+  assert.equal(verdictOf(OCT), 'Сверх дохода: на 324 834.');
   assert.equal(meansOf(OCT), null, 'закрытый месяц без сверки — второй фразы нет');
   assert.doesNotMatch(text(summary(view(OCT))), /почти|покрыли/);
   // идущий месяц сверх дохода без сверки — что значит для оставшихся дней
@@ -90,4 +90,15 @@ test('W1-2: каждое сочетание зоны и вывода — без 
   assert.equal(verdictOf(CASES[1][1]), 'В норме: осталось 120 000.');
   assert.equal(verdictOf(CASES[9][1]), 'Перерасход: сверх нормы на 30 258.');
   assert.equal(verdictOf(CASES[10][1]), 'Перерасход: сверх нормы на 258.', 'перерасход из запасов — без «почти ровно»');
+});
+
+// L1 (критика r15, п. 3): «сверх дохода» на «Здоровье» и «вышли за доход» в «Бюджете» — одно число (incomeOver); «выше нормы» — другое,
+// и оно названо своим словом под «Подробнее»
+test('L1: «Здоровье» и «Бюджет» называют одно число за слово «доход»; норма — своим словом', () => {
+  const plan = { have: { RSD: 100000 }, have_rsd: 100000, need: 50000, spare: 50000, transfer: 0, parts: [], salary: 0 };
+  const b = budgetView({ ...BUDGET, plan }, OCT);
+  const inc = '324\\s834';   // OCT: доход 260 000 − траты → 324 834 (то же число — в «Бюджете»)
+  assert.match(flat(b.plan.verdict.text), new RegExp(`за доход месяца на ${inc}`));
+  assert.match(text(summary(view(OCT))), new RegExp(`Сверх дохода: на ${inc}`));
+  assert.ok(view(OCT).details.some((d) => /^Траты выше нормы на/.test(d.join(''))));
 });

@@ -98,7 +98,7 @@ test('сводка: первой строкой — вывод словами; �
   // уходил в начало строки или к правому краю
   assert.equal(all(verdict, 'glue').length, 0);
   assert.equal(text(summary(view(CALM)).kids[0]), 'В норме: осталось 120 000, можно ~6 000 в день до конца месяца.');
-  assert.equal(text(one(summary(view(OCT)), 'verdict')), 'Сверх дохода: траты выше нормы на 300 000.');   // W1: без повтора «сверх»
+  assert.equal(text(one(summary(view(OCT)), 'verdict')), 'Сверх дохода: на 240 000.');   // L1: число — как в «Бюджете» (доход), не над нормой
   const fast = view({ ...CALM, zone: { status: 'fast', word: 'тратим быстрее плана' } });
   assert.equal(text(one(summary(fast), 'verdict')), 'Тратим быстрее плана: осталось 120 000, можно ~6 000 в день до конца месяца.');
   assert.ok(one(one(summary(fast), 'verdict'), 'zone-dot').classes.includes('fast'));
@@ -146,9 +146,8 @@ test('сводка: фактов с подписями нет; доход, ре�
   for (const l of ['Лимиты ушли сверх на 2 000.', 'Резерв покрыл всё.', 'В резерве осталось 27 500.']) {
     assert.ok(more((({ available, ...r }) => r)(CALM)).includes(l), l);
   }
-  const over = all(one(summary(view(OCT), OCT), 'month-more'), '<p').find((p) => /дохода/.test(text(p)));
-  assert.equal(text(over), 'Траты больше дохода месяца: сверх 240 000.');
-  assert.ok(one(over, 'over-word'), 'сверх дохода — словом «сверх», не красным числом');
+  const over = all(one(summary(view(OCT), OCT), 'month-more'), '<p').find((p) => /нормы/.test(text(p)));
+  assert.equal(text(over), 'Траты выше нормы на 300 000.');   // L1: число «за доход» — только в выводе, здесь — другое, над нормой
   // термины под «Подробнее» не ставим: каждый термин — один раз на экране
   assert.deepEqual(terms(one(summary(view(CALM), CALM), 'month-more')), []);
   assert.equal(one(summary(view(NOV)), 'stats'), null, 'трёх колонок разного веса нет');

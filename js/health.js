@@ -192,7 +192,9 @@ function detailsOf(h, rv) {
     }
   }
   // сверх дохода — одна строка: она объясняет итог. Доход «если ничего не откладывать» и регулярные — в «Бюджете»
-  if (h.available && h.available.left < 0) lines.unshift(['Траты больше дохода месяца: ', over(`сверх ${fmt(-h.available.left)}`), '.']);
+  // L1 (критика r15, п. 3): число «за доход» — в выводе и в «Бюджете» одно (incomeOver); здесь — второе, над нормой
+  const gap = normGap(h);
+  if (incomeOver(h) != null && gap != null) lines.unshift([`Траты выше нормы на ${fmt(gap)}.`]);
   return lines;
 }
 
@@ -272,6 +274,17 @@ export function quietOf(h) {
 export const SOFT = 'var(--hatch-soft)';
 const hatchOf = (state, quiet) => (state === 'over' && quiet ? SOFT : COLOR[state]);
 
+// L1 (критика r15, п. 3): одно число на слово. «За доход» — насколько траты месяца вышли за доход (available.left < 0);
+// «Здоровье» и «Бюджет» берут его отсюда. «Выше нормы» — разница показанных «потрачено» и нормы, другое число
+export function incomeOver(h) {
+  return h && h.available && h.available.left < 0 ? -h.available.left : null;
+}
+function normGap(h) {
+  if (h.norm == null || h.left == null || h.left >= 0) return null;
+  const room = diff(h.norm, h.spent);
+  return room < 0 ? -room : -h.left;
+}
+
 function verdictOf(h, zone) {
   const head = (tail, word = zone.word) => ({ text: upper(word), help: zone.help, tone: zone.tone, tail });
   if (h.norm == null) return [head('.')];
@@ -281,8 +294,10 @@ function verdictOf(h, zone) {
   const n = room < 0 ? -room : -h.left;
   if (h.left < 0) {
     if (h.zone.status === 'over') {
-      return zone.help === 'zone-income' ? [head(':'), ' траты ', over(`выше нормы на ${fmt(n)}`), '.']
-        : [head(':'), ' ', over(`сверх нормы на ${fmt(n)}`), '.'];
+      const inc = incomeOver(h);
+      if (zone.help === 'zone-income') return inc != null ? [head(':'), ' ', over(`на ${fmt(inc)}`), '.']
+        : [head(':'), ' траты ', over(`выше нормы на ${fmt(n)}`), '.'];
+      return [head(':'), ' ', over(`сверх нормы на ${fmt(n)}`), '.'];
     }
     return [head(':'), ' ', over(overBy(n)), '.'];
   }

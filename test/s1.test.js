@@ -98,7 +98,7 @@ test('S1: под одним «Подробнее» в сводке — свер�
   // сверх всего дохода — словом «сверх», не красным числом; закрытый месяц — когда кончилась норма
   const oct = { ...NOV, closed: true, day: 30, available: { total: 260000, left: -240000 } };
   const octMore = one(summary(view(oct), oct), 'month-more');
-  assert.ok(all(octMore, '<p').some((p) => text(p) === 'Траты больше дохода месяца: сверх 240 000.'));
+  assert.ok(all(octMore, '<p').some((p) => /^Траты выше нормы на/.test(text(p))));
   assert.ok(all(octMore, '<p').some((p) => text(p) === 'Норма кончилась 28 ноября.'));
 });
 
