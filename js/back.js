@@ -28,3 +28,14 @@ export function returnTo(stack) {
   if (step === 'pop') return stack[stack.length - 2].focus || null;
   return null;
 }
+
+// X2: Escape и Alt+← (Telegram Desktop, где «Назад» не видно) закрывают то же, что «Назад»: лист или экран.
+// В поле ввода и с чужими модификаторами — нет. Escape в поле поиска обрабатывает searchKey.
+const TYPING = ['INPUT', 'TEXTAREA', 'SELECT'];
+export function keyBack(stack, e) {
+  const t = e.target;
+  if (t && (TYPING.includes(t.tagName) || t.isContentEditable)) return false;
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return false;
+  const hit = (e.key === 'Escape' && !e.altKey) || (e.key === 'ArrowLeft' && e.altKey);
+  return Boolean(hit && backStep(stack) != null);
+}

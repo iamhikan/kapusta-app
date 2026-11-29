@@ -10,7 +10,7 @@ import { isPeriod, periodOf, shiftPeriod } from './period.js';
 import { familyWords, keepView, onSnapshot, restore, save, snapView, viewOf } from './snapshot.js';
 import { isMore, loadMore, moreScreen } from './more.js';
 import { body as jobBody, flush, path as jobPath, queue } from './recat.js';
-import { backStep, escapes, returnTo, showBack } from './back.js';
+import { backStep, escapes, keyBack, returnTo, showBack } from './back.js';
 import { painter } from './a11y.js';
 import { bind, helpSheet, restore as refocus, reveal } from './help.js';
 import { startAt } from './start.js';
@@ -416,6 +416,7 @@ if (!tg || !tg.initData) {
       movePeriod: (e, d) => movePeriod(e, nav, shiftPeriod(e.period, d)), loadMore: (e) => loadMore(e, nav) }) });
   document.addEventListener('keydown', (e) => {
     // Escape закрывает лист, как «Назад» (фаза 15); в поле поиска с текстом Escape сначала очищает поле
+    if (keyBack(stack, e)) { e.preventDefault(); back(); return; }   // X2: Escape и Alt+← уходят и с экрана
     if (e.key !== 'Escape' || !escapes(stack)) return;
     if (e.target && e.target.type === 'search' && e.target.value) return;
     e.preventDefault();

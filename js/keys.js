@@ -53,6 +53,7 @@ export function stepEntry(top, dir, d) {
     return monthTitle(top.month);
   }
   if (top.kind === 'ops' && !(top.ctx && top.ctx.period)) {
+    if (top.wide) return null;   // X2: «за всё время» — месяца нет, стрелок нет
     if (dir > 0 && top.month >= now) return null;
     top.month = shiftMonth(top.month, dir);
     top.wide = false;
