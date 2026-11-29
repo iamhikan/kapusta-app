@@ -195,6 +195,10 @@ test('Y3: справка — задачные темы первыми в «Зд�
   assert.match(by('can-spend').a, /любая новая трата идёт сверх нормы/);
   assert.match(by('limits').a, /не разрешает тратить/);
   assert.match(by('limit-vs-month').a, /резерв/);
+  // Q3: вопрос не обещает «в норме»: на экране может стоять «Норма кончилась»
+  assert.doesNotMatch(by('limit-vs-month').q, /в норме/);
+  assert.equal(by('limit-vs-month').q, 'Почему лимит сверх, а месяц почти не вышел за норму?');
+  assert.doesNotMatch(by('limit-vs-month').a, /остаётся в норме/);
   assert.match(by('budget').a, /План месяца/);
   for (const family of [false, true]) {
     const all_ = topicsFor({ family }).map((t) => `${t.q} ${t.a} ${t.do || ''}`).join(' ');

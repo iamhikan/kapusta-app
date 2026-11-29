@@ -85,9 +85,10 @@ function chart(c) {
 export function openLimit(l, month, nav) {
   tap();
   const title = upper(l.name);
-  if (l.ops && l.ops.regular) return nav.push(newOps(month, { title, params: l.ops, limitWord: l.limitWord || null }));
-  if (l.note) return nav.push(newOps(month, { title, params: l.ops, reserve: true }));
-  return nav.push(newLimit(month, l.ops.limit, title));
+  const from = l.focus || `limit:${l.name}`;   // Q4: «Назад» и Escape возвращают фокус на эту строку, а не на body
+  if (l.ops && l.ops.regular) return nav.push(newOps(month, { title, params: l.ops, limitWord: l.limitWord || null }), from);
+  if (l.note) return nav.push(newOps(month, { title, params: l.ops, reserve: true }), from);
+  return nav.push(newLimit(month, l.ops.limit, title), from);
 }
 const opsOf = (l, data, nav) => () => openLimit(l, data.month, nav);
 
