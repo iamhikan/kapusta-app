@@ -938,15 +938,16 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .item-row { display: flex; flex-direction: column; align-items: stretch; }
 .item-row.changed { background-color: color-mix(in srgb, var(--good) 10%, transparent); }
 /* строка 1: имя во всю ширину, сумма справа колонкой одной ширины; строка 2: тихие чип и «цена» */
-.item-row > .item-main { width: 100%; min-width: 0; padding-bottom: 4px; align-items: baseline; }
+.item-row > .item-main { width: 100%; min-width: 0; padding-bottom: 0; align-items: baseline; }
 .item-main > .nowrap { min-width: 7ch; text-align: right; font-variant-numeric: tabular-nums; }
 .item-main .small:empty { display: none; }
-.item-actions { display: flex; flex-wrap: wrap; row-gap: 0; min-width: 0; align-items: center; gap: var(--space-4); padding: 0 var(--row-x) var(--space-3) var(--row-x); }
-.item-cat, .item-price { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 var(--space-2);
-  border-radius: var(--radius-m); color: var(--accent-ink); font-size: var(--text-s, 14px); }
+.item-actions { display: flex; flex-wrap: wrap; row-gap: 0; min-width: 0; align-items: center; gap: var(--space-4); padding: 0 calc(var(--row-x) - var(--space-3)) 0; }
+.item-cat, .item-price { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 var(--space-3);
+  border-radius: var(--radius-m); color: var(--accent-ink); font-size: var(--text-s, 14px); }   /* кнопка — 44 px; на глаз ниже: заливка — в ::before */
+.item-cat { max-width: min(200px, 100%); }
 .item-price { margin-left: auto; }
-.item-cat { max-width: min(200px, 100%); background-color: color-mix(in srgb, var(--accent-ink) 8%, transparent); }
-.item-cat::after, .item-price::after { content: ''; position: absolute; inset: -8px -6px; }   /* зона касания 44 px, вид тише */
+.item-cat::before { content: ''; position: absolute; inset: 8px 0; z-index: -1; border-radius: var(--radius-m);
+  background-color: color-mix(in srgb, var(--accent-ink) 8%, transparent); }
 .item-cat > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-cat:active, .item-price:active { background-color: var(--press); }
 .item-cat:focus-visible, .item-price:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
