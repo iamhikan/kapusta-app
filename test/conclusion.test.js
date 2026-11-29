@@ -113,12 +113,11 @@ test('связь «сверх 93 184» с «сверх 258» — под «Под
   const box = limitsSummary(view(NOV).limitsHead);
   assert.equal(text(one(box, 'limits-line')), 'Сверх лимита: 5 лимитов; '
     + 'резерв покрыл 43 324, остатки других лимитов — почти всё остальное.');
-  assert.deepEqual(details(NOV).slice(0, 5), ['Лимиты ушли сверх на 93 184.', 'Резерв покрыл 43 324 и кончился.',
-    'Остатки других лимитов покрыли 54 536.', 'Регулярные траты выше обычного добавили 4 934.', 'Итого месяц сверх нормы на 258.']);
+  assert.deepEqual(details(NOV), ['Лимиты ушли сверх на 93 184.', 'Резерв покрыл 43 324 и кончился.', 'Итого месяц сверх нормы на 258.']);
   // та же связь у Ангелины: числа — её ответа
-  assert.deepEqual(details(ANGELINA).slice(0, 5), details(NOV).slice(0, 5));
+  assert.deepEqual(details(ANGELINA), details(NOV));
   // строки «Ещё 3 траты …» нет: её число — уже во фразе
-  assert.equal(details(NOV).filter((l) => /регулярн/i.test(l)).length, 1);
+  assert.equal(details(NOV).filter((l) => /регулярн/i.test(l)).length, 0, 'регулярные — в «Бюджете»');
   assert.equal(one(box, '<details'), null);
   assert.deepEqual(terms(box), ['over', 'reserve']);
 });
@@ -144,7 +143,7 @@ test('резерв покрыл всё — строка короткая и сп
   // только регулярные выше обычного: лимиты в пределах; сколько — под «Подробнее»
   const regs = { ...CALM, limits: [L('продукты', 5000, 25000, 'ok')], regulars: [REG('банк', 4661, 2535)] };
   assert.equal(line(regs), 'Все лимиты в пределах, но 1 регулярная трата выше обычного.');
-  assert.ok(details(regs).includes('Регулярная трата выше обычного: сверх 2 126.'));
+  assert.deepEqual(details(regs), [], 'Z3: регулярные — в «Бюджете»');
 });
 
 // ——— Список лимитов по умолчанию ———

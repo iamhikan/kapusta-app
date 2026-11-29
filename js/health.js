@@ -171,18 +171,18 @@ export function limitsHeadOf(h, { plain = false } = {}) {
 
 // S1: под «Подробнее» в сводке — то, что раньше спорило с выводом: как перерасход лимитов сложился в итог месяца, остаток
 // резерва, доход (только Алексею, решение 11), регулярные закрытого месяца (решение 44). Строка — фраза из частей (words)
+const MORE_LINES = 4;   // Z3: «Подробнее» — не больше четырёх строк вместе с прогнозом
 function detailsOf(h, rv) {
   const regs = h.regulars || [];
   const hot = hotOf(h);
   const link = linkOf(h, rv, regs);
   const lines = [];
-  // Y1 (критика раунда 10, рабочая память: «Подробнее» — абзац из четырёх чисел): сверка — короткими строками, в строке
-  // одно число; порядок — как складывается итог месяца
+  // Z3 (критика раунда 11, минимализм: восемь числовых фраз): под «Подробнее» — не больше четырёх коротких строк, в строке
+  // одно число, и только то, что объясняет итог месяца: лимиты сверх, резерв, итог (с прогнозом — paceOf). Остатки других
+  // лимитов, регулярные, доход и план «Деньги на месяц» — в «Бюджете»
   if (link) {
     lines.push([`Лимиты ушли сверх на ${fmt(link.n)}.`], [`Резерв покрыл ${fmt(link.r)} и кончился.`],
-      [`Остатки других лимитов покрыли ${fmt(link.u)}.`]);
-    if (link.g) lines.push([`Регулярные траты выше обычного добавили ${fmt(link.g)}.`]);
-    lines.push(['Итого месяц ', over(`сверх нормы на ${fmt(link.k)}`), '.']);
+      ['Итого месяц ', over(`сверх нормы на ${fmt(link.k)}`), '.']);
   } else if (hot.length) {
     const n = sumOver(h.limits.filter((l) => !(rv && l === rv.res)));
     const rest = rv && rv.short ? allOver(rv) - Math.round(rv.res.eaten) : 0;
@@ -194,17 +194,8 @@ function detailsOf(h, rv) {
       lines.push(['Резерв покрыл всё.'], [`В резерве осталось ${fmt(Math.max(0, diff(rv.res.limit, rv.res.spent)))}.`]);
     }
   }
-  if (regs.length && !(link && link.g)) {
-    lines.push([regs.length > 1 ? 'Регулярные траты выше обычного: вместе ' : 'Регулярная трата выше обычного: ',
-      over(`сверх ${fmt(sumOver(regs))}`), '.']);
-  }
-  if (h.available) {
-    const left = h.available.left;
-    // T1 (критика A3, P1): «можно потратить» — только у нормы; доход — фактом, без «можно»
-    lines.push(left >= 0 ? [`Если ничего не откладывать, доход месяца покроет ещё ${fmt(left)}.`]
-      : ['Траты больше дохода месяца: ', over(`сверх ${fmt(-left)}`), '.']);
-  }
-  if (h.closed && h.regular) lines.push([`Обязательные и регулярные платежи за месяц: ${fmt(h.regular)}.`]);
+  // сверх дохода — одна строка: она объясняет итог. Доход «если ничего не откладывать» и регулярные — в «Бюджете»
+  if (h.available && h.available.left < 0) lines.unshift(['Траты больше дохода месяца: ', over(`сверх ${fmt(-h.available.left)}`), '.']);
   return lines;
 }
 
@@ -221,7 +212,7 @@ function paceOf(h) {
   if (h.forecast == null) return [];
   const head = `Прогноз на конец месяца — ${fmt(h.forecast)}.`;
   if (h.norm == null) return [head];
-  return [head, diff(h.forecast, h.norm) > 0 ? `Это выше нормы на ${fmt(diff(h.forecast, h.norm))}.` : 'Это в пределах нормы.'];
+  return [head];   // Z3: «выше нормы на N» — второе число, оно уже в выводе месяца
 }
 
 function scaleOf(h) {
@@ -426,7 +417,7 @@ export function view(h) {
     why: !rated ? 'Месяц до начала учёта: курса евро на 1-е число нет.'
       : h.norm > 0 ? '' : 'Доход месяца не покрывает обязательные и регулярные траты. Подробно — «Бюджет».',
     // S1: под одним «Подробнее» в сводке — сверка чисел, доход, темп месяца (фраза) и кривая (с чертой нормы и планом)
-    details: rated ? detailsOf(h, rv) : [],
+    details: rated ? detailsOf(h, rv).slice(0, MORE_LINES - paceOf(h).length) : [],
     pace: paceOf(h),
     curve: { chart: rated && h.curve.length > 0 },
     plan,

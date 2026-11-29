@@ -56,7 +56,7 @@ test('перебор регулярной не считается лимитом
   assert.match(said, /^Сверх лимита: [^;.]+\.$/);
   assert.equal(said, 'Сверх лимита: 2 лимита.', 'два лимита');
   assert.doesNotMatch(said, /связь|спортпит/);
-  assert.match(v.details.at(-1)[0], /^Регулярные траты выше обычного: вместе /);
+  assert.doesNotMatch(JSON.stringify(v.details), /Регулярные/, 'Z3: регулярные — в «Бюджете»');
   assert.deepEqual(v.reserve, []);
 });
 

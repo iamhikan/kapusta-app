@@ -105,7 +105,7 @@ test('T1: «можно» — только пока норма не кончил�
   reset();
   const more = one(summary(view(NOV), NOV), 'month-more');
   const lines = all(more, '<p').map(text);
-  assert.ok(lines.includes('Если ничего не откладывать, доход месяца покроет ещё 58 504.'), lines.join(' | '));
+  assert.ok(!lines.some((l) => /откладывать/.test(l)), lines.join(' | '));
   assert.doesNotMatch(flat(seen(more)), /можно/);
   assert.doesNotMatch(flat(nodes(NOV).map(seen).join(' ')), /можно/i, 'на всём «Здоровье» нет «можно»');
 });

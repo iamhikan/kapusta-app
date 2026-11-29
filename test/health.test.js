@@ -78,7 +78,7 @@ test('текущий месяц: вывод словами, крупно — п�
   assert.deepEqual(v.scale, { pct: '40 %', plan: sp('73 333'), aria: '40 % нормы' });
   // S1: доход — не фактом под полосой, а фразой под «Подробнее»: «Весь доход, осталось» — словами семьи
   assert.equal(v.facts, undefined);
-  assert.ok(v.details.map(say).includes('Если ничего не откладывать, доход месяца покроет ещё 170 000.'));
+  assert.ok(v.details.length + v.pace.length <= 4, 'Z3: «Подробнее» — не больше четырёх строк');
   assert.equal(v.canNext, false);
 });
 
@@ -173,8 +173,8 @@ test('прежний сервер без групп и итога — одна �
 test('темп месяца — фраза: прогноз к норме', () => {
   const v = view(NOW);
   // Y1: строками, в строке одно число
-  assert.deepEqual(v.pace, [sp('Прогноз на конец месяца — 218 182.'), sp('Это выше нормы на 18 182.')]);
-  assert.deepEqual(view({ ...NOW, forecast: 150000 }).pace, [sp('Прогноз на конец месяца — 150 000.'), 'Это в пределах нормы.']);
+  assert.deepEqual(v.pace, [sp('Прогноз на конец месяца — 218 182.')]);
+  assert.deepEqual(view({ ...NOW, forecast: 150000 }).pace, [sp('Прогноз на конец месяца — 150 000.')]);
   assert.equal(v.curve.chart, true);
 });
 
@@ -192,7 +192,7 @@ test('прошлый месяц — итог: без плана на сегод�
   // S1: доход и регулярные (решение 44) — под «Подробнее»; итог уже крупно — темп говорит, когда кончилась норма
   const lines = v.details.map(say);
   assert.ok(lines.includes('Траты больше дохода месяца: сверх 240 000.'), lines.join(' | '));
-  assert.ok(lines.includes('Обязательные и регулярные платежи за месяц: 90 000.'));
+  assert.ok(lines.length + v.pace.length <= 4);
   assert.deepEqual(v.pace, ['Норма кончилась 2 октября.']);
   assert.equal(v.plan, 1);
   assert.equal(v.balTitle, 'Остатки на 31 октября');
@@ -323,7 +323,6 @@ test('решение 63: перерасход, который покрыл ре�
     assert.deepEqual([l.covered, l.color, l.state, l.hint], [false, 'var(--hatch-soft)', 'сверх лимита', undefined], l.name);
   }
   // S1: доход Алексея — под «Подробнее»; Ангелине его нет; резерв кончился — его остатка нет
-  assert.ok(view(SHORT).details.map(say).includes('Если ничего не откладывать, доход месяца покроет ещё 170 000.'));
   assert.doesNotMatch(JSON.stringify(view((({ available, ...r }) => r)(SHORT)).details), /откладывать|осталось \d/);
   assert.deepEqual(view(SHORT).details.slice(0, 2).map(say), ['Лимиты ушли сверх на 5 000.', 'Резерв покрыл 3 000 и кончился.']);
 });

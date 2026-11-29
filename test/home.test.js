@@ -140,13 +140,12 @@ test('сводка: фактов с подписями нет; доход, ре�
   ui.more = false;
   const more = (h) => all(one(summary(view(h), h), 'month-more'), '<p').map(text);
   for (const h of [NOV, CALM, OCT, ANGELINA]) assert.equal(all(summary(view(h)), 'fact').length, 0);
-  assert.ok(more(NOV).includes('Если ничего не откладывать, доход месяца покроет ещё 58 504.'));
+  assert.ok(!more(NOV).some((p) => /откладывать/.test(p)), 'Z3: доход — в «Бюджете»');
   assert.ok(!more(ANGELINA).some((p) => /откладывать/.test(p)), 'дохода Ангелине нет');
   // Y1: строками, в строке одно число
   for (const l of ['Лимиты ушли сверх на 2 000.', 'Резерв покрыл всё.', 'В резерве осталось 27 500.']) {
     assert.ok(more((({ available, ...r }) => r)(CALM)).includes(l), l);
   }
-  assert.ok(more(OCT).includes('Обязательные и регулярные платежи за месяц: 90 000.'));
   const over = all(one(summary(view(OCT), OCT), 'month-more'), '<p').find((p) => /дохода/.test(text(p)));
   assert.equal(text(over), 'Траты больше дохода месяца: сверх 240 000.');
   assert.ok(one(over, 'over-word'), 'сверх дохода — словом «сверх», не красным числом');
@@ -260,7 +259,7 @@ test('темп месяца — фразой под «Подробнее» св�
   for (const r of rows()) assert.equal(all(r, '<svg').length, 1, 'шеврон');
   const more = one(section(body(NOV, n), 'hero'), 'month-more');
   assert.ok(all(more, '<p').some((p) => text(p) === 'Прогноз на конец месяца — 276 678.'));
-  assert.ok(all(more, '<p').some((p) => text(p) === 'Это выше нормы на 18 703.'));
+  assert.ok(all(more, '<p').length <= 4, 'Z3: не больше четырёх строк');
   // этап V: сравнение с нормой — словами, нейтрально (без цвета)
   for (const p of all(more, '<p').filter((x) => /Прогноз/.test(text(x)))) assert.equal(all(p, 'over-word').length, 0);
   assert.ok(one(more, 'chart'), 'кривая — под «Подробнее»');

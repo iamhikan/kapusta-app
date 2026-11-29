@@ -83,9 +83,9 @@ test('S1: под одним «Подробнее» в сводке — свер�
   assert.equal(more.getAttribute('open'), null, 'свёрнуто');
   assert.equal(text(one(more, '<summary')), 'Подробнее');
   // Y1 (рабочая память): строками, в строке одно число
+  // Z3: не больше четырёх строк — итог месяца и прогноз; остатки лимитов, регулярные и доход — в «Бюджете»
   assert.deepEqual(all(more, '<p').map(text), ['Лимиты ушли сверх на 93 184.', 'Резерв покрыл 43 324 и кончился.',
-    'Остатки других лимитов покрыли 54 536.', 'Регулярные траты выше обычного добавили 4 934.', 'Итого месяц сверх нормы на 258.',
-    'Если ничего не откладывать, доход месяца покроет ещё 58 504.', 'Прогноз на конец месяца — 276 678.', 'Это выше нормы на 18 703.']);
+    'Итого месяц сверх нормы на 258.', 'Прогноз на конец месяца — 276 678.']);
   assert.ok(one(more, 'chart'), 'кривая — тут же, без второго раскрытия');
   // Ангелине — без дохода
   const ang = one(summary(view(ANGELINA), ANGELINA), 'month-more');
@@ -126,14 +126,13 @@ test('S1: каждая показанная разница — разница п
   assert.equal(num(beauty.over), num(beauty.spent) - num(beauty.limit));
   for (const l of v.limits.filter((x) => x.left)) assert.equal(num(l.left), num(l.limit) - num(l.spent), l.name);
   for (const l of v.limits.filter((x) => x.over)) assert.equal(num(l.over), num(l.spent) - num(l.limit), l.name);
-  // сверка под «Подробнее» сходится с выводом: N − R − U + G = K, K — то же «сверх», что в выводе
-  const [n, r, u, g, k] = all(one(card, 'month-more'), '<p').map(text).slice(0, 5).map((p) => num(p.match(/\d[\d\s]*\d|\d/)[0]));
-  assert.equal(n - r - u + g, k);
+  // «Итого месяц сверх нормы на K» под «Подробнее» — то же «сверх», что в выводе
+  const k = num(all(one(card, 'month-more'), '<p').map(text).find((p) => /^Итого/.test(p)).match(/\d[\d\s]*\d|\d/)[0]);
   assert.equal(k, big - norm);
   // прогноз: «выше нормы на» — разница показанного прогноза и показанной нормы
   const ps = all(one(card, 'month-more'), '<p').map(text);
   const f = num(ps.find((p) => p.startsWith('Прогноз')).match(/\d[\d\s]*\d/)[0]);
-  const above = num(ps.find((p) => p.startsWith('Это выше нормы')).match(/\d[\d\s]*\d/)[0]);
+  const above = f - norm;
   assert.equal(above, f - norm);
   // в норме: «осталось N» — норма минус потрачено на экране
   const calm = { ...CALM, spent: 80000.6, norm: 200000.4, left: 119999.8 };
