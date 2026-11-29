@@ -934,13 +934,16 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 
 /* Y2 */
 /* позиция чека: тап по строке — категория, отдельная кнопка справа — история цены (узнавание без листа про другое) */
-.item-row { display: flex; flex-wrap: wrap; align-items: center; }
+.item-row { display: flex; flex-direction: column; align-items: stretch; }
 .item-row.changed { background-color: color-mix(in srgb, var(--good) 10%, transparent); }
-.item-row > .item-main { flex: 1 1 140px; min-width: 0; }
-.item-actions { display: flex; flex: none; align-items: center; gap: var(--space-2); padding: 0 var(--row-x) var(--space-2) calc(var(--row-x) - var(--space-3)); }   /* под текстом слева: подпись и чип читаются вместе */
-.item-cat, .item-price { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--space-3);
+/* строка 1: имя во всю ширину, сумма справа колонкой одной ширины; строка 2: тихие чип и «цена» */
+.item-row > .item-main { width: 100%; min-width: 0; padding-bottom: 4px; }
+.item-main > .nowrap { min-width: 7ch; text-align: right; font-variant-numeric: tabular-nums; align-self: flex-start; padding-top: 2px; }
+.item-actions { display: flex; flex: none; align-items: center; gap: var(--space-4); padding: 0 var(--row-x) var(--space-3) var(--row-x); }
+.item-cat, .item-price { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 var(--space-2);
   border-radius: var(--radius-m); color: var(--accent-ink); font-size: var(--text-s, 14px); }
-.item-cat { max-width: 160px; border: 1px solid var(--line); }
+.item-cat { max-width: 200px; background-color: color-mix(in srgb, var(--accent-ink) 8%, transparent); }
+.item-cat::after, .item-price::after { content: ''; position: absolute; inset: -8px -6px; }   /* зона касания 44 px, вид тише */
 .item-cat > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-cat:active, .item-price:active { background-color: var(--press); }
 .item-cat:focus-visible, .item-price:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

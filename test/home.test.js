@@ -164,7 +164,7 @@ test('лимиты: над списком — одна строка-вывод (
   const line = (h) => text(one(box(h), 'limits-line'));
   // Y1 (иерархия): строка называет лимиты сверх и что покрыл резерв — между выводом и строками
   assert.equal(line(NOV), 'Сверх лимита: 5 лимитов; резерв покрыл 43 324, '
-    + 'остатки других лимитов — почти всё остальное.');
+    + 'остатки других лимитов — 54 536.');
   assert.equal(line(CALM), 'Сверх лимита: 1 лимит; резерв покрыл всё.');
   assert.equal(one(box(NOV), '<details'), null);
   // цвет — только у слов «Сверх лимита»
@@ -259,7 +259,7 @@ test('темп месяца — фразой под «Подробнее» св�
   for (const r of rows()) assert.equal(all(r, '<svg').length, 1, 'шеврон');
   const more = one(section(body(NOV, n), 'hero'), 'month-more');
   assert.ok(all(more, '<p').some((p) => text(p) === 'Прогноз на конец месяца — 276 678.'));
-  assert.ok(all(more, '<p').length <= 4, 'Z3: не больше четырёх строк');
+  assert.ok(all(more, '<p').length <= 7, 'Q2: слагаемые итога и прогноз');
   // этап V: сравнение с нормой — словами, нейтрально (без цвета)
   for (const p of all(more, '<p').filter((x) => /Прогноз/.test(text(x)))) assert.equal(all(p, 'over-word').length, 0);
   assert.ok(one(more, 'chart'), 'кривая — под «Подробнее»');

@@ -145,12 +145,6 @@ const upFirst = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // — «Все лимиты в пределах» (и регулярные выше обычного, если есть). Лимитов нет (месяц без нормы) — null. Цвет и термин —
 // у «Сверх лимита»; «резерв» — термином; plain — без терминов
 const LIMS = ['лимит', 'лимита', 'лимитов'];   // Z2: имена не повторяем — те же лимиты стоят строками под этой (сверх всегда на виду)
-function restOf({ n, r, u, g }) {
-  const rest = n + g - r;
-  if (!(rest > 0)) return '';
-  const share = u / rest;
-  return share >= 0.9 ? 'почти всё остальное' : share >= 0.5 ? 'большую часть остального' : 'меньше половины остального';
-}
 export function limitsHeadOf(h, { plain = false } = {}) {
   if (!h.limits.length) return null;
   const rv = reserveHit(h.limits);
@@ -163,15 +157,15 @@ export function limitsHeadOf(h, { plain = false } = {}) {
     const res = ['; ', { text: 'резерв', ...help('reserve') }];
     if (!rv.short) return [...head, ...res, ' покрыл всё.'];
     const link = linkOf(h, rv, regs);
-    const rest = link ? restOf(link) : '';
-    return [...head, ...res, ` покрыл ${fmt(rv.res.eaten)}`, rest ? `, остатки других лимитов — ${rest}.` : ' и кончился.'];
+    // Q2: число вместо оборота «почти всё остальное» — те же слагаемые, что под «Подробнее»
+    return [...head, ...res, ` покрыл ${fmt(rv.res.eaten)}`, link && link.u > 0 ? `, остатки других лимитов — ${fmt(link.u)}.` : ' и кончился.'];
   }
   return regs.length ? [`Все лимиты в пределах, но ${count(regs.length, REGS)} выше обычного.`] : ['Все лимиты в пределах.'];
 }
 
 // S1: под «Подробнее» в сводке — то, что раньше спорило с выводом: как перерасход лимитов сложился в итог месяца, остаток
 // резерва, доход (только Алексею, решение 11), регулярные закрытого месяца (решение 44). Строка — фраза из частей (words)
-const MORE_LINES = 4;   // Z3: «Подробнее» — не больше четырёх строк вместе с прогнозом
+const MORE_LINES = 6;   // Q2: слагаемые итога — по строке; прогноз — отдельно, под кривой
 function detailsOf(h, rv) {
   const regs = h.regulars || [];
   const hot = hotOf(h);
@@ -181,8 +175,11 @@ function detailsOf(h, rv) {
   // одно число, и только то, что объясняет итог месяца: лимиты сверх, резерв, итог (с прогнозом — paceOf). Остатки других
   // лимитов, регулярные, доход и план «Деньги на месяц» — в «Бюджете»
   if (link) {
-    lines.push([`Лимиты ушли сверх на ${fmt(link.n)}.`], [`Резерв покрыл ${fmt(link.r)} и кончился.`],
-      ['Итого месяц ', over(`сверх нормы на ${fmt(link.k)}`), '.']);
+    // Q2 (ревью раунда 12: «93 184 − 43 324 = 258» не сходилось): все слагаемые, по числу в строке, в порядке вычитания
+    lines.push([`Лимиты ушли сверх на ${fmt(link.n)}.`], [`Резерв покрыл ${fmt(link.r)} и кончился.`]);
+    if (link.u > 0) lines.push([`Остатки других лимитов покрыли ${fmt(link.u)}.`]);
+    if (link.g > 0) lines.push([`Регулярные платежи выше обычного: +${fmt(link.g)}.`]);
+    lines.push(['Итого месяц ', over(`сверх нормы на ${fmt(link.k)}`), '.']);
   } else if (hot.length) {
     const n = sumOver(h.limits.filter((l) => !(rv && l === rv.res)));
     const rest = rv && rv.short ? allOver(rv) - Math.round(rv.res.eaten) : 0;
@@ -417,7 +414,7 @@ export function view(h) {
     why: !rated ? 'Месяц до начала учёта: курса евро на 1-е число нет.'
       : h.norm > 0 ? '' : 'Доход месяца не покрывает обязательные и регулярные траты. Подробно — «Бюджет».',
     // S1: под одним «Подробнее» в сводке — сверка чисел, доход, темп месяца (фраза) и кривая (с чертой нормы и планом)
-    details: rated ? detailsOf(h, rv).slice(0, MORE_LINES - paceOf(h).length) : [],
+    details: rated ? detailsOf(h, rv).slice(0, MORE_LINES) : [],
     pace: paceOf(h),
     curve: { chart: rated && h.curve.length > 0 },
     plan,

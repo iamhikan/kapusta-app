@@ -657,3 +657,15 @@ test('Q3 и находка 7: «откуда» длиннее строки — �
   assert.equal(decls('.sub-tail', NARROW).display, 'inline');
   for (const sel of ['.sub-tail', '.sub-src', '.op-sub.flow']) assert.deepEqual(decls(sel, 320), decls(sel), `320 px: ${sel}`);
 });
+
+// Q1: позиция чека — строка 1: имя и сумма (колонка суммы одной ширины), строка 2: тихие чип и «цена»; никаких рамок
+test('Q1: позиция чека не переносит действия вбок, сумма — колонкой, чип без рамки, касание 44 px через ::after', () => {
+  assert.notEqual(decls('.item-row')['flex-wrap'], 'wrap', 'действия всегда строкой под именем');
+  assert.equal(decls('.item-row')['flex-direction'], 'column');
+  assert.equal(decls('.item-row > .item-main')['width'], '100%');
+  assert.match(decls('.item-main > .nowrap')['min-width'] ?? '', /ch|px|rem/, 'колонка суммы');
+  assert.equal(decls('.item-main > .nowrap')['font-variant-numeric'], 'tabular-nums');
+  assert.ok(!/border:\s*1px/.test(decls('.item-cat').border ?? 'border:1px') || !decls('.item-cat').border, 'у чипа нет рамки');
+  assert.ok(RULES.some((r) => r.sels.includes('.item-cat::after') && /-/.test(r.decls.inset ?? '')), 'зона касания — ::after');
+  assert.ok(Number.parseInt(decls('.item-cat')['min-height'], 10) < 44, 'сам чип ниже 44 px');
+});

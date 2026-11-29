@@ -192,7 +192,7 @@ test('прошлый месяц — итог: без плана на сегод�
   // S1: доход и регулярные (решение 44) — под «Подробнее»; итог уже крупно — темп говорит, когда кончилась норма
   const lines = v.details.map(say);
   assert.ok(lines.includes('Траты больше дохода месяца: сверх 240 000.'), lines.join(' | '));
-  assert.ok(lines.length + v.pace.length <= 4);
+  assert.ok(lines.length <= 6);
   assert.deepEqual(v.pace, ['Норма кончилась 2 октября.']);
   assert.equal(v.plan, 1);
   assert.equal(v.balTitle, 'Остатки на 31 октября');

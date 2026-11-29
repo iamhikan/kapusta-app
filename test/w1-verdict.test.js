@@ -40,8 +40,8 @@ test('W1-1→Y1: под выводом — одна фраза без чисел
   assert.equal(meansOf(ANGELINA), meansOf(NOV), 'её видит и Ангелина');
   assert.equal(meansOf(BIG), meansOf(NOV));
   const head = (h) => view(h).limitsHead.map((p) => (typeof p === 'string' ? p : p.text)).join('').replace(/\s+/g, ' ');
-  assert.match(head(NOV), /резерв покрыл 43 324, остатки других лимитов — почти всё остальное\.$/);
-  assert.match(head(BIG), /резерв покрыл 43 324, остатки других лимитов — большую часть остального\.$/);
+  assert.match(head(NOV), /резерв покрыл 43 324, остатки других лимитов — 54 536\.$/);
+  assert.match(head(BIG), /резерв покрыл 43 324, остатки других лимитов — \d[\d\u00a0 ]*\.$/);
   for (const h of [NOV, ANGELINA, BIG, OCT, CALM]) {
     const m = meansOf(h);
     if (m) assert.ok(numbers(m) <= 2, `${m}: не больше двух чисел`);

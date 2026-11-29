@@ -55,10 +55,10 @@ function more(v, data) {
   return h('details', { class: 'sum-more month-more', open: ui.more, on: { toggle: (e) => { ui.more = !!e.target.open; } } },
     h('summary', { 'data-focus': 'month-more' }, h('span', {}, 'Подробнее'), icon(ICONS.down, 16)),
     ...v.details.map((parts) => h('p', {}, ...words(parts))),
-    ...v.pace.map((line) => h('p', {}, line)),   // Y1: строками, в строке одно число
     chartOn ? h('div', { class: 'curve-body' }, chart(curve(data)),
       h('div', { class: 'legend muted small' }, legend('spent', 'траты'), legend('plan', 'план'),
-        data.closed ? null : legend('forecast', 'прогноз'))) : null);
+        data.closed ? null : legend('forecast', 'прогноз'))) : null,
+    ...v.pace.map((line) => h('p', {}, line)));   // Q2: прогноз — под кривой, не между слагаемыми итога
 }
 
 function chart(c) {
