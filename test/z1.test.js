@@ -74,3 +74,25 @@ import { loadOf } from '../js/snapshot.js';
 test('Z7: ошибка Капусты называет, что не загрузилось, и что делать', () => {
   assert.equal(faultText(loadOf('budget')), 'Мак ответил ошибкой при загрузке бюджета. Нажмите «Повторить» через минуту. Если не пройдёт, закройте Капусту и откройте её из чата заново.');
 });
+
+import { readFileSync } from 'node:fs';
+import { periodHome } from '../js/monthnav.js';
+const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+test('Z8: экран одного дня — «К сегодня», у периода — «К текущему периоду»', () => {
+  let got = null;
+  const home = periodHome({ kind: 'custom', from: '2026-11-10', to: '2026-11-10' }, '2026-11-29', (p) => { got = p; });
+  assert.equal(home.label, 'К сегодня');
+  home.run();
+  assert.deepEqual(got, { kind: 'custom', from: '2026-11-29', to: '2026-11-29' });
+  assert.equal(periodHome({ kind: 'custom', from: '2026-11-29', to: '2026-11-29' }, '2026-11-29', () => {}), null);
+  assert.equal(periodHome({ kind: 'month', from: '2026-10-01', to: '2026-10-31' }, '2026-11-29', () => {}).label, 'К текущему периоду');
+});
+test('Z8: «Отложить» — штриховая доля и штриховой значок, не пустой квадрат-флажок', () => {
+  assert.match(css, /\.alloc > span\[style\*="--split-5"\], \.swatch-box\[style\*="--split-5"\] \{[^}]*repeating-linear-gradient\(90deg/);
+});
+test('Z9: касание термина — не меньше 44 px при любой высоте строки', () => {
+  assert.match(css, /\.term::after \{[^}]*inset: calc\(\(44px - 100%\) \/ -2\) -4px/);
+});
+test('Z8: кольцо фокуса на вопросе справки — снаружи заголовка, не поверх текста', () => {
+  assert.match(css, /\.help-sheet h4:focus-visible \{ outline-offset: 3px; \}/);
+});

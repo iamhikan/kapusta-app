@@ -275,7 +275,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   text-decoration-color: color-mix(in srgb, var(--muted) 75%, transparent); text-underline-offset: 3px;
   position: relative; border-radius: 4px; }
 /* касание — невидимая добавка ::after (как у чипов): поля самой кнопки строку не сдвигают и не меняют ритм отступов */
-.term::after { content: ''; position: absolute; inset: -12px -4px; border-radius: 6px; }
+.term::after { content: ''; position: absolute; inset: calc((44px - 100%) / -2) -4px; border-radius: 6px; }   /* Z9: не меньше 44 px при любой высоте */
 .term:hover, .term:focus-visible { text-decoration-color: var(--accent); }
 .term:active::after { background: var(--press); }
 
@@ -736,7 +736,8 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   --split-5: transparent;
 }
 .alloc { background: var(--card); }
-.alloc > span[style*="--split-5"], .swatch-box[style*="--split-5"] { box-shadow: inset 0 0 0 1.5px var(--split-2); }
+.alloc > span[style*="--split-5"], .swatch-box[style*="--split-5"] { box-shadow: inset 0 0 0 1.5px var(--split-2);
+  background-image: repeating-linear-gradient(90deg, var(--split-2) 0 3px, transparent 3px 6px) !important; }   /* Z8: штрихи, не пустой квадрат-флажок */
 .alloc > span[style*="--split-5"] { border-radius: 0 6px 6px 0; }
 
 /* «Здоровье»: что исчерпанная норма значит для оставшихся дней — второй фразой под выводом, тише вывода */
@@ -870,6 +871,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .help-group[open] > .help-sum > svg { transform: rotate(180deg); }
 .help-group > .help-item { margin-top: var(--space-2); }
 .help-sheet :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -3px; border-radius: var(--radius-m); }
+.help-sheet h2:focus-visible, .help-sheet h3:focus-visible, .help-sheet h4:focus-visible { outline-offset: 3px; }   /* Z8: кольцо снаружи, не на первой букве вопроса */
 .help-sheet .search:focus-within { outline-offset: -2px; border-radius: var(--radius-m); }
 .help-sheet .help-close:focus-visible { outline-offset: -2px; }
 /* системные слова ошибки — под «Подробности»: раскрытие ссылкой с шевроном, строки — друг под другом */

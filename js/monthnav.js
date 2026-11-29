@@ -46,6 +46,10 @@ export const periodNames = (p) => [periodTitle(shiftPeriod(p, -1)), periodTitle(
 export const monthHome = (month, today, run) => (month < today.slice(0, 7)
   ? { label: 'К текущему месяцу', run: () => run(today.slice(0, 7)) } : null);
 export const periodHome = (p, today, run) => {
+  // Z8: у экрана одного дня «текущего периода» нет — «К сегодня»
+  if (p.kind === 'custom' && p.from === p.to) {
+    return p.from === today ? null : { label: 'К сегодня', run: () => run(periodOf('custom', today)) };
+  }
   const now = periodOf(p.kind === 'custom' ? 'month' : p.kind, today);
   return now.from === p.from && now.to === p.to ? null : { label: 'К текущему периоду', run: () => run(now) };
 };
