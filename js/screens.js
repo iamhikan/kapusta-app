@@ -795,10 +795,10 @@ export function cardScreen(entry, nav) {
       h('div', { class: 'line item-main' }, h('span', { class: 'grow' }, h('span', {}, it.name),
         h('span', { class: `small ${changed ? 'good' : 'muted'}` }, sub)), h('span', { class: 'nowrap' }, it.value)),
       h('div', { class: 'item-actions' },
-        h('button', { type: 'button', class: 'item-cat', 'data-focus': `item:${n}`, 'aria-label': `Сменить категорию: ${cat}`,
+        h('button', { type: 'button', class: 'item-cat', 'data-focus': `item:${n}`, 'aria-label': `Категория «${it.name}»: ${cat}. Сменить`,
           on: { click: () => { tap(); entry.picker = { item: n, q: '', chosen: null, all: false, group: null, from: `item:${n}` };
             nav.focus('sheet'); nav.render(); } } }, h('span', {}, cat), h('span', { 'aria-hidden': 'true' }, ' ▾')),
-        h('button', { type: 'button', class: 'item-price', 'data-focus': `price:${n}`, 'aria-label': `История цены: ${it.name}`,
+        h('button', { type: 'button', class: 'item-price', 'data-focus': `price:${n}`, 'aria-label': `История цены «${it.name}»`,
           on: { click: () => { tap(); nav.push({ kind: 'price', q: itemPrice(entry.data, n) }, `price:${n}`); } } },
         h('span', {}, 'цена'), icon(TREND, 16))));
   };

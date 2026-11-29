@@ -109,7 +109,7 @@ test('Y2: у позиции чека — своя кнопка «История 
   const el = cardScreen(entry, nav);
   const price = all(el, '<button').find((b) => b.getAttribute('data-focus') === 'price:0');
   assert.ok(price, 'кнопка истории цены у позиции');
-  assert.match(price.getAttribute('aria-label'), /^История цены: MLEKO 1L$/);
+  assert.match(price.getAttribute('aria-label'), /^История цены «MLEKO 1L»$/);
   press(price);
   assert.equal(pushed[0].kind, 'price');
   const row = all(el, '<button').find((b) => b.getAttribute('data-focus') === 'item:0');
@@ -118,7 +118,7 @@ test('Y2: у позиции чека — своя кнопка «История 
   // Z5: смена категории — чипом с названием категории, не шевроном; цена — с видимой подписью «цена»
   assert.equal(nb(seen(row)), 'продукты');
   assert.ok(all(row, '<span').some((x) => x.getAttribute('aria-hidden') === 'true'), 'стрелка ▾ — украшение');
-  assert.equal(row.getAttribute('aria-label'), 'Сменить категорию: продукты');
+  assert.equal(row.getAttribute('aria-label'), 'Категория «MLEKO 1L»: продукты. Сменить');
   assert.equal(nb(seen(price)), 'цена');
   assert.equal(all(price, '<svg').length, 1, 'значок рядом с подписью');
   assert.equal(all(row, '<svg').length, 0, 'шеврона у строки позиции нет');
