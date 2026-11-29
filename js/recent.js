@@ -64,6 +64,7 @@ export function searchBits(entry, nav, { run, clear }) {
     h('div', { class: 'chips wrap' }, ...recent.map(recentRow))) : null,
   tips.length ? h('div', { class: 'suggest-group' }, h('p', { class: 'suggest-title muted small' }, 'Попробуйте'),
     h('div', { class: 'chips wrap' }, ...tips.map(chip))) : null);
+  panel.addEventListener?.('mousedown', (e) => e.preventDefault());   // X2: фокус остаётся в поле — панель не исчезает до клика
   const x = h('button', { type: 'button', class: 'search-clear', 'aria-label': 'Очистить поиск', 'data-focus': 'search-clear', hidden: !value,
     on: { click: () => { tap(); clear(); } } }, icon(ICONS.close, 16));
   const sync = (v) => {

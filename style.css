@@ -639,7 +639,8 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .search-clear { min-width: 44px; margin-right: calc(-1 * var(--space-3)); }
 .search-clear[hidden] { display: none; }
 .search-suggest { display: none; }
-.toolbar:focus-within .search-suggest:not([hidden]) { display: flex; flex-direction: column; gap: var(--space-3);
+.toolbar:has(.search:focus-within) .search-suggest:not([hidden]), .toolbar:has(.search-suggest:focus-within) .search-suggest:not([hidden]) {  /* X2: только от поля поиска, не от «Фильтры» и заголовка */
+  display: flex; flex-direction: column; gap: var(--space-3);
   background: var(--card); border-radius: var(--radius-l); padding: var(--space-3) var(--space-4) var(--space-4); }
 .search-suggest .chip-btn { background: var(--bg); border-color: transparent; }
 .suggest-group { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -917,4 +918,16 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   .toolbar > .chips.wrap { flex-wrap: nowrap; overflow-x: auto; }
   .toolbar > .chips.wrap .chip-btn { white-space: nowrap; flex: 0 0 auto; }
   .toolbar .month-kicker { font-size: 11px; }
+}
+
+/* X2: фокус «Только в ноябре» не залезает на строку итога; узко — шапка Операций компактнее */
+.found-row { row-gap: var(--space-1); }
+.found-wide { margin-block: 2px; border-radius: var(--radius-s, 6px); }
+.found-wide:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 319px) {
+  .toolbar { gap: var(--space-2); }
+  .toolbar .month-kicker, .toolbar .month-home { display: none; }
+  .toolbar .search-row { flex-wrap: wrap; }
+  .toolbar .search-row .search { flex-basis: 100%; }
+  .toolbar .search-row .chip-btn { flex: 1; min-height: 44px; }
 }

@@ -327,7 +327,8 @@ function toolbar(entry, nav) {
       }, keydown: (e) => searchKey(e, entry, find) } }), bits.x);
   // «Фильтры» — в строке поиска: месяц, «Фильтры» и «Переводы» в один ряд не помещались (ревью, 403 px из 358)
   // заголовок экрана — для диктора (critique 12.11, P2 № 4): на экране «Операции» уже есть вкладка; у счёта h1 — его имя
-  const month = monthNav({ title: monthTitle(entry.month), kicker: f.account ? 'Счёт' : 'Операции', plain: !!f.account, help: f.account ? 'balances' : 'ops',
+  const wideHead = entry.wide && f.q && !f.account;   // X2: поиск за всё время — не месяц: имя области, без стрелок
+  const month = wideHead ? monthNav({ title: 'Все операции', sub: ALL_TIME, kicker: 'Операции', help: 'ops' }) : monthNav({ title: monthTitle(entry.month), kicker: f.account ? 'Счёт' : 'Операции', plain: !!f.account, help: f.account ? 'balances' : 'ops',
     names: monthNames(entry.month), home: monthHome(entry.month, nav.today(), (m) => { entry.month = m; entry.wide = false; nav.focus('title'); loadOps(entry, nav); }),
     canNext: entry.month < nav.today().slice(0, 7), step: (dir) => { entry.month = shiftMonth(entry.month, dir); entry.wide = false; loadOps(entry, nav); } });
   return h('div', { class: 'toolbar' }, month, h('div', { class: 'search-row' }, search,
@@ -346,8 +347,18 @@ export function found(entry, nav) {
   const page = entry.pages[0];
   if (!entry.f.q || !page || !(page.count > 0) || entry.ctx) return null;
   const where = entry.wide ? ALL_TIME : inMonth(entry.month);
-  const text = `${plural(page.count, ['операция', 'операции', 'операций'])} · ${money(page.total)} RSD · ${where}`.replace(/ (?=RSD)/, '\u00a0');
+  const text = `${plural(page.count, ['операция', 'операции', 'операций'])} · ${foundSum(entry.pages, page)} · ${where}`.replace(/ (?=RSD)/, '\u00a0');
   return h('div', { class: 'found-row' }, h('p', { class: 'found small muted', 'data-say': text }, text), wideLink(entry, nav));
+}
+
+// X2: сумма итога по грамматике знаков: траты — число, деньги пришли — «возврат +N» словами; смесь — оба числа.
+// Смесь видна, только когда загружены все операции (нет next); иначе — чистый итог ответа
+function foundSum(pages, page) {
+  const rows = pages.flatMap((p) => p.days.flatMap((d) => d.ops)).filter((o) => o.kind === 'spend' && !o.correction);
+  const back = rows.filter((o) => o.rsd < 0).reduce((s, o) => s - o.rsd, 0);
+  const spent = rows.filter((o) => o.rsd > 0).reduce((s, o) => s + o.rsd, 0);
+  if (!pages.at(-1).next && back > 0 && spent > 0) return `потрачено ${money(spent)} · возврат +${money(back)}\u00a0RSD`;
+  return page.total < 0 ? `возврат +${money(-page.total)} RSD` : `${money(page.total)} RSD`;
 }
 
 function wideLink(entry, nav) {
