@@ -109,11 +109,13 @@ export function catsView(input) {
   };
   if (sub) {
     out.head = head(body);
-    out.top = (body.top || []).map((o) => ({ ref: o.ref, where: o.where,
-      sub: [dayLabel(o.date), (o.cats || []).join(', ')].filter(Boolean).join(' · '), amount: dinars(o.rsd) }));
+    out.top = topOf(body.top);
   }
   return out;
 }
+
+export const topOf = (list) => (list || []).map((o) => ({ ref: o.ref, where: o.where,
+  sub: [dayLabel(o.date), (o.cats || []).join(', ')].filter(Boolean).join(' · '), amount: dinars(o.rsd) }));
 
 // правка 6 (ui-ux-pro-max, 13.11): подписи 12 px; справа — поле под «норма N» у черты последнего месяца; у текущего
 // месяца — «по 13.11» под именем (было: 10 px, черта без числа, «текущий месяц светлее» — сноской)

@@ -1,7 +1,7 @@
 // Экран «Категории» (DOM): период, итог и полоса долей (5 + «ещё N»), список, «В лимитах / Все траты», столбцы по месяцам;
 // тап — подкатегории, затем операции категории за период. Данные — только из /api/categories и /api/series, в памяти.
 import { h, icon, tap, ICONS } from './dom.js';
-import { barsView, BARS, cap, catsView } from './cats.js';
+import { barsView, BARS, cap, catsView, topOf } from './cats.js';
 import { plural } from './ops.js';
 import { limitBar, words } from './limitrow.js';
 import { barsRange, canNext, KINDS, periodEnd, periodInText, periodOf, periodSub, periodTitle, shiftPeriod } from './period.js';
@@ -37,10 +37,10 @@ const pending = (e) => !!e.limit && (!e.cat || e.cat.startsWith(LIMIT));
 const sharedOf = (e) => !!(e.cat && e.cat.startsWith(LIMIT) && e.data && e.data.shared);
 
 // общий лимит: его категории из ответа всех категорий периода; доля — внутри лимита
-function shared(d, rows, title) {
+function shared(d, rows, title, tops = []) {
   const total = rows.reduce((s, c) => s + c.rsd, 0);
   const prev = d.prev && rows.every((c) => c.prev != null) ? { ...d.prev, total: rows.reduce((s, c) => s + c.prev, 0) } : null;
-  return { ...d, cat: null, shared: true, name: title, total, limit: rows[0].limit, top: [], prev,
+  return { ...d, cat: null, shared: true, name: title, total, limit: rows[0].limit, top: [], topRaw: tops, prev,
     cats: rows.map(({ limit, ...c }) => ({ ...c, share: total ? c.rsd / total : 0 })) };
 }
 
@@ -63,8 +63,17 @@ async function resolve(entry, nav, base, mine) {
   }
   const rows = (list.data.cats || []).filter((c) => c.limit && c.limit.name === key);
   if (rows.length) {
+    // Z1: лимит из одной категории — экран этой категории; из нескольких — категории списком и их крупнейшие траты
+    const parts = await Promise.all(rows.slice(0, 6).map((c) => nav.get(`/api/categories?${new URLSearchParams({ ...base, cat: c.key })}`)));
+    if (mine !== entry.seq) return;
+    if (rows.length === 1 && parts[0].data) {
+      KNOWN.set(key, { mode: 'own', cat: rows[0].key });
+      [entry.cat, entry.data] = [rows[0].key, parts[0].data];
+      return nav.render();
+    }
     KNOWN.set(key, { mode: 'shared' });
-    entry.data = shared(list.data, rows, entry.title);
+    const tops = parts.flatMap((r) => (r.data && r.data.top) || []).sort((a, b) => b.rsd - a.rsd).slice(0, 5);
+    entry.data = shared(list.data, rows, entry.title, tops);
     return nav.render();
   }
   // экран операций лимита внутри этой записи: «Назад» и листание — как у экрана лимита
@@ -298,7 +307,11 @@ function limitHead(entry, nav, lim) {
     limitBar(barOf(lim)),
     h('button', { type: 'button', class: 'link', 'data-focus': 'cat-ops', on: { click: () => { tap(); nav.push(newOps(month,
       { title: upper(entry.title), period: entry.period, limitValue: entry.data.limit.limit, params })); } } },
-    `Все операции «${entry.title.toLowerCase()}»`));   // имя в середине фразы — строчной (DESIGN, «Числа»)
+    `Все операции «${entry.title.toLowerCase()}»`),   // имя в середине фразы — строчной (DESIGN, «Числа»)
+    // Z1: выход на экран категории (у общего лимита категории — строки списка)
+    sharedOf(entry) ? null : h('button', { type: 'button', class: 'link', 'data-focus': 'cat-screen', on: { click: () => { tap();
+      nav.push(newCats({ ...entry.period }, entry.cat, entry.data.name || entry.title.toLowerCase(), entry.scope)); } } },
+    `Категория «${(entry.data.name || entry.title).toLowerCase()}»`));
 }
 
 // этап V: число — без красного; «сверх лимита N» — словом в чернилах предупреждения; полоса — как у строки лимита
@@ -345,7 +358,7 @@ export function catsScreen(entry, nav) {
     // в шапке, операции — «Все операции» там же
     body = [limitHead(entry, nav, lim), pinControl(lim.key, entry, nav), v.empty
       ? h('p', { class: 'note-text muted small limit-empty' }, `За ${periodInText(entry.period)} трат «${entry.title.toLowerCase()}» нет.`)
-      : [extra(entry, nav), v.rows.length > 1 ? list(entry, nav, v) : null, ...top(nav, v)]];
+      : [extra(entry, nav), v.rows.length > 1 ? list(entry, nav, v) : null, ...top(nav, sharedOf(entry) ? { top: topOf(data.topRaw) } : v)]];
   } else if (v.empty) {
     // холст 6.3: пустой период — «трат нет» и переход к прошлому периоду
     const prev = shiftPeriod(entry.period, -1);
