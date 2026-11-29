@@ -956,12 +956,12 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .item-cat > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-cat:active, .item-price:active { background-color: var(--press); }
 .item-cat:focus-visible, .item-price:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* «Наверх»: правый нижний угол над вкладками, 44 px; виден, только когда список прокручен дальше первого экрана */
+/* K1 «Наверх»: левый нижний угол над вкладками — столбец сумм справа не закрыт; 40 px (внутри — 44 px касание) */
 .to-top-wrap { position: absolute; top: 0; left: 0; width: 1px; height: 0; }
 .top-mark { position: absolute; top: 70vh; left: 0; width: 1px; height: 1px; pointer-events: none; }
 .to-top { position: fixed; z-index: 4; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center;
   justify-content: center; color: var(--accent-ink); background: var(--card); border: 1px solid var(--line);
-  right: calc(var(--space-4) + var(--tg-safe-area-inset-right, 0px));
+  left: calc(var(--space-2, 8px) + var(--tg-safe-area-inset-left, 0px));
   bottom: calc(72px + var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px));
   opacity: 0.94; transition: opacity 0.15s ease; }
 .to-top[hidden] { display: none; }

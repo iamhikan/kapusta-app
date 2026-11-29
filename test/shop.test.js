@@ -134,3 +134,14 @@ test('R-31: штрихкод в начале имени позиции не ви
   const b = basketView({ ...BASKET, top: [{ name: '9009301009805 SIR TOPLJENI', rsd: 200, unit: 'шт', qty: 1, kind: null, product: 'P:1' }] });
   assert.equal(b.rows[0].name, 'SIR TOPLJENI');
 });
+
+test('Z6: все точки в одном месяце — подписи днями, не «11.2026 / 11.2026»; разные месяцы — месяцами', () => {
+  const mk = (days) => ({ ...PRICE, history: days.map((d, i) => ({ day: d, price: 100 + i, store: 'Lidl' })) });
+  const c = priceView(mk(['2026-11-03', '2026-11-10', '2026-11-24']), '2026-11-29').chart;
+  assert.equal(c.from, '3 нояб.');
+  assert.equal(c.to, '24 нояб.');
+  const one = priceView(mk(['2026-11-03', '2026-11-03']), '2026-11-29').chart;
+  assert.notEqual(one.from, one.to === '' ? null : one.to, 'одинаковых подписей нет');
+  const m = priceView(mk(['2026-10-30', '2026-11-24']), '2026-11-29').chart;
+  assert.deepEqual([m.from, m.to], ['10.2026', '11.2026']);
+});

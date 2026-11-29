@@ -357,8 +357,8 @@ export function found(entry, nav) {
   const count = plural(page.count, ['операция', 'операции', 'операций']);
   const q = entry.f.q.trim();
   const lines = items ? hitSum(entry.pages) : null;
-  const text = (items ? (lines ? `${q}: ${plural(lines.count, ['покупка', 'покупки', 'покупок'])} · ${money(lines.sum)} RSD по строкам, найденным в чеках · ${where}`
-    : `${count} с «${q}» · чеки целиком ${foundSum(entry.pages, page)} · ${where}`)
+  const text = (items ? (lines ? `${q}: ${plural(lines.count, ['покупка', 'покупки', 'покупок'])} на ${money(lines.sum)} RSD · ${where}`
+    : `${plural(page.count, ['чек', 'чека', 'чеков'])} с «${q}» на ${foundSum(entry.pages, page)} — это весь чек, не только ${q} · ${where}`)
     : `${count} · ${foundSum(entry.pages, page)} · ${where}`).replace(/ (?=RSD)/, '\u00a0');
   return h('div', { class: 'found-row' }, h('p', { class: 'found small muted', 'data-say': text }, text),
     items && !lines ? h('button', { type: 'button', class: 'link found-price', 'data-focus': 'search-price', on: { click: () => {
@@ -558,9 +558,7 @@ function toTop(nav) {
       tap();
       const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
-      nav.focus('ops-q');
-      const q = document.getElementById && document.getElementById('ops-q');
-      if (q) q.focus({ preventScroll: true });
+      nav.focus('title');   // Z6: фокус — на заголовок экрана; поле поиска не берём, чтобы не открывать клавиатуру
     } } }, icon(ICONS.up, 20));
   const mark = h('div', { class: 'top-mark', 'aria-hidden': 'true' });
   if ('IntersectionObserver' in globalThis) {

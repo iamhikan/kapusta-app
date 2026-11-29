@@ -39,10 +39,17 @@ function chart(history, unit) {
   const y = (v) => B.bottom - ((v - y0) / (y1 - y0)) * (B.bottom - B.top);
   const points = history.map((h, i) => ({ x: +x(t[i]).toFixed(1), y: +y(h.price).toFixed(1), label: money(h.price) }));
   const grid = [y0, (y0 + y1) / 2, y1].map((v) => ({ y: +y(v).toFixed(1), label: fmt(v) }));
+  // Z6: все точки в одном месяце — подписи днями («3 нояб.»); иначе месяцами; две одинаковые подписи не бывают
+  const first = history[0].day;
+  const last = history[history.length - 1].day;
+  const SHORT = ['янв.', 'февр.', 'марта', 'апр.', 'мая', 'июня', 'июля', 'авг.', 'сент.', 'окт.', 'нояб.', 'дек.'];
+  const dd = (iso) => `${Number(iso.slice(8))} ${SHORT[Number(iso.slice(5, 7)) - 1]}`;
   const mmyy = (iso) => `${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
+  const label = first.slice(0, 7) === last.slice(0, 7) ? dd : mmyy;
+  const [from, to] = [label(first), label(last)];
   const word = unitWord(unit);
   return { points, grid, line: points.map((p) => `${p.x},${p.y}`).join(' '),
-    from: mmyy(history[0].day), to: mmyy(history[history.length - 1].day),
+    from, to: to === from ? '' : to,
     aria: `Цена${word ? ` ${word}` : ''} по чекам: ${history.map((h) => `${money(h.price)} — ${dayWords(h.day)}`).join(', ')}` };
 }
 

@@ -24,7 +24,7 @@ test('Z4: у каждого чека есть найденная строка с
   const ops = [op('Lidl', { hit: 'молоко: MLEKO 1L — 190' }), op('Maxi', { hit: 'молоко: MLEKO — 1 185' })];
   const t = opsScreen(entryOf(ops, 'молоко'), navOf(createRecent(null)));
   const text = nb(seen(one(t, 'found')));
-  assert.equal(text, 'молоко: 2 покупки · 1 375 RSD по строкам, найденным в чеках · в ноябре');
+  assert.equal(text, 'молоко: 2 покупки на 1 375 RSD · в ноябре');
   assert.equal(nb(one(t, 'found').attrs['data-say']), text);
   assert.equal(one(t, 'found-price'), null);
 });
@@ -36,7 +36,7 @@ test('Z4: у части чеков суммы строки нет — «чеки
   n.push = (e) => pushed.push(e);
   const t = opsScreen(entryOf(ops, 'молоко'), n);
   const text = nb(seen(one(t, 'found')));
-  assert.match(text, /^2 операции с «молоко» · чеки целиком 10 420 RSD · в ноябре/);
+  assert.match(text, /^2 чека с «молоко» на 10 420 RSD — это весь чек, не только молоко · в ноябре/);
   const link = one(t, 'found-price');
   assert.equal(nb(seen(link)), 'История цены «молоко»');
   link.handlers.click({});
@@ -158,7 +158,7 @@ test('Y2: «Наверх» — кнопка в правом нижнем угл�
     nav.focus = (k) => focused.push(k);
     press(up);
     assert.equal(calls.length, 1);
-    assert.deepEqual(focused, ['ops-q']);
+    assert.deepEqual(focused, ['title'], 'фокус — на заголовок экрана, клавиатура не открывается');
     const ctx = opsScreen({ ...entryOf([op('Lidl')], ''), ctx: { title: 'Еда', params: {} } },
       { ...nav, limitOf: () => null, noteOf: () => '', marksHidden: () => false, keep: null });
     assert.ok(!all(ctx, '<button').some((b) => b.classes.includes('to-top')), 'на экране категории её нет');
@@ -184,4 +184,12 @@ test('R13: у части чеков дня суммы строки нет — в
 test('R13: поиск по месту без позиций — сумма дня как была', () => {
   const t = opsScreen(entryOf([op('Lidl'), op('Maxi')], 'lidl'), navOf(createRecent(null)));
   assert.equal(nb(seen(one(t, 'day-total'))), '10 420');
+});
+
+test('Z6: «Наверх» не закрывает столбец сумм — слева внизу, не справа', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  const rule = css.match(/\.to-top \{[^}]*\}/)[0];
+  assert.match(rule, /left:/);
+  assert.doesNotMatch(rule, /right:/);
 });
