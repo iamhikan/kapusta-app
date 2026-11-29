@@ -26,3 +26,17 @@ test('K2-3: экран лимита — под названием периода
   assert.doesNotMatch(text(catsScreen(e, n)), /к 1–29 октября/);
   assert.match(text(catsScreen(e, n)), /1–29 ноября/);
 });
+
+// п. 4: вкладка «Категории» — «В лимитах» (как «Здоровье»); ссылка из бота — «Все траты» (как в чате)
+test('K2-4: вкладка открывается «В лимитах», ссылка из бота — «Все траты»', async () => {
+  const { newCatsTab } = await import('../js/catscreen.js');
+  const { startAt } = await import('../js/start.js');
+  const { periodOf } = await import('../js/period.js');
+  assert.equal(newCatsTab(periodOf('month', '2026-11-01')).scope, 'scale');
+  const link = startAt('?screen=cats&month=2026-11', '2026-11-29').stack[0];
+  assert.equal(link.scope, 'all');
+  const n = nav({ get: async () => ({}) });
+  const tab = newCatsTab(periodOf('month', '2026-11-01'));
+  const seg = all(catsScreen(tab, n), 'seg').find((b) => b.classes.includes('on'));
+  assert.equal(text(seg), 'В лимитах');
+});
