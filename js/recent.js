@@ -5,6 +5,7 @@ import { readJson, writeJson } from './keep.js';
 
 export const KEY = 'recent_q';
 const MAX = 5;
+const SHOWN = 3;
 const low = (s) => s.toLowerCase();
 
 // запрос запоминаем после находок; набор по буквам («ли» → «лид») заменяет прежний, стёртая буква — нет
@@ -50,8 +51,9 @@ export function createRecent(cs) {
 
 // «×» в поле и панель подсказок; sync(value) вызывает поле при наборе. run(q) — искать сразу, clear() — стереть
 export function searchBits(entry, nav, { run, clear }) {
-  const recent = nav.recent ? nav.recent.list : [];
-  const tips = suggest(entry.pages, recent);
+  // Y2: на виду не больше трёх подсказок, недавние первыми; остальное — по набору букв
+  const recent = (nav.recent ? nav.recent.list : []).slice(0, SHOWN);
+  const tips = suggest(entry.pages, recent).slice(0, SHOWN - recent.length);
   const chip = (q) => h('button', { type: 'button', class: 'chip-btn', 'aria-label': `Искать: ${q}`, 'data-focus': `suggest:${q}`,
     on: { click: () => { tap(); run(q); } } }, q);
   const recentRow = (q) => h('span', { class: 'recent-item' }, chip(q),

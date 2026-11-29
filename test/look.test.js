@@ -78,7 +78,7 @@ test('правка 3: карточка простой траты — под су
   assert.equal(text.split('Райффайзен Ангелины').length - 1, 1);  // строка «Кошелёк»
   assert.ok(!text.includes('Откуда и куда'));
   assert.ok(!text.includes('записала Ангелина'));
-  assert.deepEqual(all(el, 'kv-key').map(seen), ['Категория', 'Кошелёк', 'Записала']);
+  assert.deepEqual(all(el, 'kv-key').map(seen), ['Категория', 'Откуда', 'Записала']);
   assert.ok(text.includes('12 ноября, чт · 13:33'));
 });
 

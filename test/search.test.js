@@ -72,8 +72,7 @@ test('пустое поле: «Недавние» и «Попробуйте» �
   const recent = createRecent(fakeCloud());
   recent.remember('лидл');
   const tree = opsScreen(loaded(), navOf(recent));
-  assert.deepEqual(names(tree), ['Искать: лидл', 'Убрать из недавних: лидл', 'Искать: Lidl', 'Искать: Maxi', 'Искать: Apoteka',
-    'Искать: продукты', 'Искать: аптека']);
+  assert.deepEqual(names(tree), ['Искать: лидл', 'Убрать из недавних: лидл', 'Искать: Lidl', 'Искать: Maxi']);
   assert.match(seen(panel(tree)), /Недавние/);
   assert.match(seen(panel(tree)), /Попробуйте/);
   assert.equal(panel(tree).getAttribute('hidden'), null);

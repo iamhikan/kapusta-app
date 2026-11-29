@@ -450,11 +450,15 @@ export function cardView(c) {
   const simple = simpleOf(c.kind, sides);
   // W2: кошелёк — нога счёта денег (Assets / Liabilities): у траты она с минусом, у возврата — с плюсом, а расход —
   // наоборот; «первая с минусом» у возврата давала категорию
-  const payer = simple ? postings.find((p) => /^(Assets|Liabilities):/.test(p.account || '')) || postings.find((p) => p.number < 0) : null;
+  // Y2: одна подпись денежной ноги у любой траты: «Откуда» (ушло) или «Куда» (возврат); нога одна — и у чека из нескольких
+  // категорий. Деньги из нескольких кошельков остаются блоком «Откуда и куда»
+  const legs = postings.filter((p) => /^(Assets|Liabilities):/.test(p.account || ''));
+  const wallets = new Set(legs.map((p) => p.account));
+  const payer = c.kind === 'spend' && (simple || wallets.size === 1) ? legs[0] || postings.find((p) => p.number < 0) : null;
   const row = opRow(c, { bare: true, exact: true });   // метка в карточке — своей строкой со словом (apart), значок у суммы не нужен
   return {
     simple, who: whoOf(c),
-    wallet: payer ? { name: payer.name, tile: tileOf(payer.account || '', payer.name) } : null,
+    wallet: payer ? { label: payer.number > 0 ? 'Куда' : 'Откуда', name: payer.name, tile: tileOf(payer.account || '', payer.name) } : null,
     title: place(c.where) || c.where, what: c.what && c.what !== c.where && !repeatsStart(c) ? c.what : '',
     when: dayLabel(c.date) + (time ? ` · ${time}` : ''),
     by: c.by ? `записал${c.by === 'Ангелина' ? 'а' : ''} ${c.by}` : FROM[c.origin || c.source] || 'из выписки банка',   // origin — без учёта чека (решение 71)
