@@ -229,7 +229,8 @@ function daysBody(entry, nav) {
 // экран дня из клетки «По дням» (R-2, решение 98): операции дня, в шапке — «в «Потрачено» N», то же число, что клетка
 export function daysScreenCellCtx(c, scale) {
   return { title: dayLabel(c.date), days: true, period: { kind: 'custom', from: c.date, to: c.date },
-    params: scale ? { scale: true } : {} };
+    params: scale ? { scale: true } : {},
+    ...(c.plan != null ? { dayPlan: { plan: c.plan, value: c.value, gone: c.gone } } : {}) };   // K2: вердикт дня на экране дня
 }
 
 function hiddenBody(entry, nav) {

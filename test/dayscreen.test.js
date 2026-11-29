@@ -75,3 +75,36 @@ test('R-2, R-3: на экране дня у строки — категория 
   const cat = { ...dayEntry({ sum: 107763 }), ctx: { title: 'Жильё', params: { cat: 'Expenses:Family:Rent' } } };
   assert.deepEqual(subs(opsScreen(cat, navOf())), ['📌 · нал Алексея']);
 });
+
+// K2 (критика r14, п. 2): день 15 ноября в «По дням» — «вдвое выше плана», а на экране дня была одна сумма. Экран дня
+// начинается вердиктом словами и главной причиной (самая крупная трата дня)
+const tat = { ref: 'a:2', date: '2026-11-15', where: 'STUDIO', what: 'Тату', kind: 'spend', cats: ['красота'], rsd: 46800, amount: { number: 400, currency: 'EUR' } };
+const small = { ref: 'a:3', date: '2026-11-15', where: 'MAXI', what: '', kind: 'spend', cats: ['продукты'], rsd: 900, amount: { number: 900, currency: 'RSD' } };
+const dayHead = (dayPlan, ops = [tat, small]) => headView({ title: '15 ноября', days: true, month: '2026-11', dayPlan,
+  period: { kind: 'custom', from: '2026-11-15', to: '2026-11-15' }, to: '2026-11-15' },
+{ total: 47700, count: 2, days: [{ date: '2026-11-15', sum: 47700, spent: 47700, ops }] });
+
+test('K2: вердикт дня — вдвое выше плана, выше плана, в плане; причина — самая крупная трата в её валюте', () => {
+  const ws = (x) => x.replace(/\s/g, ' ');
+  assert.equal(ws(dayHead({ plan: 8000, value: 47700 }).verdict), ws('Вдвое выше плана на день: больше всего — Тату 400 €'));
+  assert.equal(ws(dayHead({ plan: 40000, value: 47700 }).verdict), ws('Выше плана на день: больше всего — Тату 400 €'));
+  assert.equal(dayHead({ plan: 60000, value: 47700 }).verdict, 'В плане на день');
+  assert.equal(ws(dayHead({ plan: 8000, value: 47700 }, [small]).verdict), ws('Вдвое выше плана на день: больше всего — MAXI 900 RSD'));
+});
+
+test('K2: нормы на день почти нет — так и сказано; без плана (прямая ссылка, месяц без нормы) вердикта нет', () => {
+  assert.equal(dayHead({ plan: 0, value: 47700, gone: true }).verdict, 'Нормы на день почти нет — с планом не сравниваем');
+  assert.equal(dayHead(null).verdict, '');
+});
+
+test('K2: клетка «По дням» несёт план в экран дня; экран рисует вердикт первой строкой шапки', async () => {
+  const { daysScreenCellCtx } = await import('../js/more.js');
+  const v = daysView({ ...NOV, points: [{ date: '2026-11-11', rsd: 31238, scale: 31238, plan: 8000 }] }, 'plan');
+  const cell = v.cells.find((c) => c.d === '11');
+  const ctx = daysScreenCellCtx(cell, true);
+  assert.deepEqual(ctx.dayPlan, { plan: 8000, value: 31238, gone: false });
+  const entry = dayEntry({ sum: 107763, plain: 31238, spent: 31238 });
+  entry.ctx = { ...entry.ctx, dayPlan: ctx.dayPlan };
+  const head = flat(eye(one(opsScreen(entry, navOf()), 'day-verdict')));
+  assert.match(head, /^Вдвое выше плана на день: больше всего — Хозяин/);
+});

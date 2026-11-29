@@ -262,7 +262,7 @@ function head(entry, nav) {
   const g = ctx.params && ctx.params.regular && nav.health
     ? gaugeOf(ctx.params.regular, nav.health(entry.month), nav.budget(entry.month)) : null;
   const v = headView({ title: ctx.title, limit: g ? g.limit : nav.limitOf(ctx, entry.month), note: nav.noteOf(ctx, entry.month),
-    limitWord: ctx.limitWord, fx: !!ctx.params && ctx.params.regular === FX, days: !!ctx.days,
+    limitWord: ctx.limitWord, dayPlan: ctx.dayPlan, fx: !!ctx.params && ctx.params.regular === FX, days: !!ctx.days,
     ...(g ? { norm: g.norm, carry: g.carry, over: g.over, basis: g.basis, contract: g.contract, deal: g.deal } : {}),
     month: entry.month, period: ctx.period, to: range(entry, today).to }, body);
   const shift = (dir) => {
@@ -286,6 +286,7 @@ function head(entry, nav) {
     h('div', { class: 'big' }, h('span', { class: v.tone === 'good' ? 'big-num good' : 'big-num' }, v.sum),
       // подпись — переносом по словам (big-of): у резерва она длинная — одной строкой раздувала страницу до 806 px
       h('span', { class: `${v.noteTone || (v.tone === 'bad' ? 'over-word' : 'muted')} big-of` }, v.note || 'RSD')),
+    v.verdict ? h('p', { class: 'day-verdict' }, v.verdict) : null,
     v.bar ? limitBar(v.bar) : null,
     // на чём сумма в норме (регулярная) — второй строкой вплотную к подписи
     h('div', { class: 'stack-0' }, h('div', { class: 'muted small head-sub' }, v.sub),

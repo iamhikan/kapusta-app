@@ -1020,3 +1020,6 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   .tab { font-size: 11px; padding: 0 var(--space-1); letter-spacing: 0; }   /* R13: три подписи в ряд — не касаются друг друга */
   .marks-hint { display: none; }
 }
+
+/* K2 */
+.day-verdict { margin: 0; font-weight: 600; color: var(--ink); text-wrap: pretty; }

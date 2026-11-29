@@ -10,15 +10,17 @@ const OF_MONTH = ['января', 'февраля', 'марта', 'апреля'
   'ноября', 'декабря'];
 const LEVELS = [4000, 8000, 15000];   // оттенки «по сумме» — как на холсте later-days
 
-// тысячи в клетке: «2», «22», «2,5»; меньше нуля — знаком «−», не дефисом (R-8, ревью 26.11)
+// тысячи в клетке: «2», «22», «2,5»; меньше нуля — «+3,1»: деньги пришли, как «+300» возврата в «Операциях» (K2, критика r14)
 const thousands = (v) => {
   if (!v) return '';
   const k = Math.abs(v) / 1000;
-  return (v < 0 ? '−' : '') + (k >= 10 ? String(Math.round(k)) : k.toFixed(1).replace(/\.0$/, '').replace('.', ','));
+  return (v < 0 ? '+' : '') + (k >= 10 ? String(Math.round(k)) : k.toFixed(1).replace(/\.0$/, '').replace('.', ','));
 };
 // повтор ревью p46a (п. 6): минус дня дают возвраты или выигрыш на обмене (решение 88: обмен валюты — регулярная, её
 // итог меньше нуля входит в «Потрачено»); было «возвратов больше, чем трат» — 25.11 (−1 344) возвратов нет
-const NEG = 'меньше нуля — возвраты или выигрыш на обмене больше трат';
+const NEG_SAY = 'возвраты или выигрыш на обмене больше трат';
+const NEG = `«+» — ${NEG_SAY}`;
+const signed = (v) => (v < 0 ? `+${fmt(-v)}` : fmt(v));   // день с возвратом: деньги пришли — «+3 100»
 // R-2: что из регулярных и обязательных в дне — для глаз значками, как в чате; диктору — словами (R-5). Повтор ревью
 // p46a (язык): «сверх нормы», как пояснение меток fin (было «только перебор сверх нормы»)
 // Повтор 2 (p48a, находка 3): у того же дня в «Операциях» «без 🔁📌» — другое число; вторая фраза говорит, почему.
@@ -51,8 +53,8 @@ export function daysView(b, mode) {
   const cells = Array.from({ length: lead }, () => ({ blank: true }));
   const tiny = canPlan && b.days ? b.norm / b.days / 10 : 0;
   const toneOf = (p) => tone(p.scale, p.plan, tiny);
-  const sayOf = (p, d) => (toneOf(p) === 'gone' ? `${name(d)}: ${fmt(p.scale)} RSD, нормы на день почти нет — с планом не сравниваем`
-    : `${name(d)}: ${fmt(p.scale)} RSD при плане ${fmt(p.plan)} — ${SAY[toneOf(p)]}`);
+  const sayOf = (p, d) => (toneOf(p) === 'gone' ? `${name(d)}: ${signed(p.scale)} RSD, нормы на день почти нет — с планом не сравниваем`
+    : `${name(d)}: ${signed(p.scale)} RSD при плане ${fmt(p.plan)} — ${SAY[toneOf(p)]}`);
   for (let d = 1; d <= b.days; d += 1) {
     const p = byDay.get(d);
     if (!p) { cells.push({ d: String(d), future: true, date: null }); continue; }
@@ -60,8 +62,10 @@ export function daysView(b, mode) {
     // R-8: день меньше нуля — контуром, не цветом «мало трат»; диктору — словами
     const neg = v < 0;
     cells.push({ d: String(d), date: p.date, k: thousands(v), level: level(v), tone: canPlan ? toneOf(p) : 'good', neg, mark: plan && !neg ? MARK[toneOf(p)] || '' : '',
-      aria: (plan ? sayOf(p, d) : `${name(d)}: ${fmt(v)} RSD`)
-        + (neg ? `, ${NEG.replace('меньше нуля — ', '')}` : '') });
+      aria: (plan ? sayOf(p, d) : `${name(d)}: ${signed(v)} RSD`)
+        + (neg ? `, ${NEG_SAY}` : ''),
+      // K2 (критика r14, п. 2): экран дня говорит словами, что сказала клетка — план и значение шкалы дня
+      ...(canPlan ? { plan: p.plan, value: p.scale, gone: toneOf(p) === 'gone' } : {}) });
   }
   const negative = cells.some((c) => c.neg);
   while (cells.length % 7) cells.push({ blank: true });

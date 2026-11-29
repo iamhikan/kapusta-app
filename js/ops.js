@@ -307,6 +307,18 @@ export function opRow(op, { inCategory = false, account = '', bare = false, exac
     amountSub: op.total != null ? `из платежа ${money(op.total)}` : foreign ? `≈ ${money(op.rsd)} RSD` : '' };   // R-16: «из» в шапке — из нормы
 }
 
+// K2 (критика r14, п. 2): вердикт дня словами — план дня из «По дням» против значения шкалы клетки; при перерасходе —
+// главная причина: самая крупная трата дня. Плана нет (прямая ссылка, месяц без нормы) — вердикта нет; «нормы почти нет» — говорим
+export function dayVerdict(dp, ops = []) {
+  if (!dp) return '';
+  if (dp.gone) return 'Нормы на день почти нет — с планом не сравниваем';
+  const r = dp.value / dp.plan;
+  if (!(r > 1)) return 'В плане на день';
+  const top = ops.filter((o) => o.kind === 'spend' && o.rsd > 0).sort((a, b) => b.rsd - a.rsd)[0];
+  const cause = top ? `: больше всего — ${top.what || place(top.where) || top.where} ${top.amount && top.amount.currency !== 'RSD' ? cur(top.amount.number, top.amount.currency) : full(top.rsd, 'RSD')}` : '';
+  return `${r > 2 ? 'Вдвое выше' : 'Выше'} плана на день${cause}`;
+}
+
 export function headView(ctx, body) {
   // шапка операций лимита или категории: сумма периода против лимита (решение 3); период — месяц
   // или любой период «Категорий» (неделя, квартал, год, свой)
@@ -344,6 +356,7 @@ export function headView(ctx, body) {
   }
   if (spent != null) {
     return { title: ctx.title, period: monthTitle(ctx.month), sum: fmt(spent), note: 'столько ушло в «Потрачено за месяц»', tone: '', fill: null, bar: null,
+      verdict: dayVerdict(ctx.dayPlan, day.ops),
       sub: [Math.round(body.total) !== Math.round(spent) ? `всего за день ${fmt(body.total)}` : '', records(body.count)].filter(Boolean).join(' · '),
       basis: '' };
   }
