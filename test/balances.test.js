@@ -37,25 +37,61 @@ const navOf = (health, extra = {}) => {
   return n;
 };
 
-test('«Здоровье»: остатки — одной строкой с итогом и тем, что он складывает; нажали — экран «Остатки»', () => {
+// Алексей 29.11.2026: общий итог остатков на «Здоровье» не говорит о месяце и лимитах — он только на экране «Остатки»;
+// на «Здоровье» — строка «Все остатки» без суммы
+test('«Здоровье»: строка «Все остатки» — без итога; нажали — экран «Остатки» с итогом', () => {
   const n = navOf(NOV);
   const rows = homeBody(view(NOV), NOV, n).flat(Infinity).filter(Boolean).flatMap((x) => all(x, 'nav-row'));
   const row = rows.find((r) => r.getAttribute('data-focus') === 'balances');
-  assert.equal(text(one(row, 'nav-title')), 'Остатки');
-  assert.equal(text(one(row, 'nav-sub')), 'наличные и карты по курсу НБС, без бизнеса и долгов');
-  assert.equal(text(one(row, 'bal-total')), '≈ 1 754 712 RSD');
+  assert.equal(text(one(row, 'nav-title')), 'Все остатки');
+  assert.equal(text(one(row, 'nav-sub')), 'все кошельки и счета, итог');
+  assert.equal(one(row, 'bal-total'), null, 'итога на «Здоровье» нет');
+  assert.doesNotMatch(text(row), /1 754 712/);
   row.handlers.click({});
   assert.deepEqual(n.pushed, [{ kind: 'balances', month: '2026-11' }]);
-  // закрытый месяц — дата в имени строки; только наличные и карты — без «без …»
-  const oct = homeBody(view({ ...OCT, balances: NOV.balances.slice(0, 3) }), OCT, n).flat(Infinity).filter(Boolean)
+  // закрытый месяц — дата в имени строки
+  const oct = homeBody(view(OCT), OCT, n).flat(Infinity).filter(Boolean)
     .flatMap((x) => all(x, 'nav-row')).find((r) => r.getAttribute('data-focus') === 'balances');
-  assert.equal(text(one(oct, 'nav-title')), 'Остатки на 31 октября');
-  assert.equal(text(one(oct, 'nav-sub')), 'наличные и карты по курсу НБС');
-  // прежний сервер без итога — строка без суммы
-  const old = homeBody(view({ ...NOV, balances_total: null }), NOV, n).flat(Infinity).filter(Boolean)
-    .flatMap((x) => all(x, 'nav-row')).find((r) => r.getAttribute('data-focus') === 'balances');
-  assert.equal(one(old, 'bal-total'), null);
-  assert.equal(text(one(old, 'nav-sub')), 'кошельки и счета');
+  assert.equal(text(one(oct, 'nav-title')), 'Все остатки на 31 октября');
+});
+
+// Алексей 29.11.2026 (макет одобрен): под лимитами — деньги месяца без перехода: нал Алексея, нал Ангелины, UniCredit,
+// только динары. Строка открывает «Операции» счёта за месяц, как на экране «Остатки»
+const ANGELINA_CASH = BAL('Assets:Family:Cash:Angelina', 'нал Ангелины', { RSD: 8300, EUR: 20 }, 'cash', 10644);
+const WITH_ANGELINA = { ...NOV, balances: [...NOV.balances.slice(0, 2), ANGELINA_CASH, ...NOV.balances.slice(2)] };
+const homeOf = (hh, n = navOf(hh)) => homeBody(view(hh), hh, n).flat(Infinity).filter(Boolean);
+const walletsOf = (hh, n) => homeOf(hh, n).find((x) => x.getAttribute && /\bwallets\b/.test(x.getAttribute('class') || ''));
+
+test('«Здоровье»: под лимитами — «Наличные и карта»: нал Алексея, нал Ангелины, UniCredit в динарах', () => {
+  const n = navOf(WITH_ANGELINA);
+  const body = homeOf(WITH_ANGELINA, n);
+  const at = (cls) => body.findIndex((x) => x.getAttribute && new RegExp(`\\b${cls}\\b`).test(x.getAttribute('class') || ''));
+  assert.ok(at('wallets') > at('limits-list'), 'под лимитами');
+  assert.ok(at('wallets') < at('rows'), 'над «Бюджетом» и «Все остатки»');
+  const head = body[at('wallets') - 1];
+  assert.equal(text(one(head, '<h2')), 'Наличные и карта');
+  const box = walletsOf(WITH_ANGELINA, n);
+  const rows = all(box, 'bal');
+  assert.deepEqual(rows.map((r) => text(one(r, 'grow'))), ['Нал Алексея', 'Нал Ангелины', 'UniCredit']);
+  // только динары: евро UniCredit и нала — на экране «Остатки»; нал дома, салон, долги — тоже там
+  assert.deepEqual(rows.map((r) => text(one(r, 'bal-amounts'))), ['12 510 RSD', '8 300 RSD', '111 819 RSD']);
+  assert.equal(all(box, 'tile').length, 3);
+  rows[2].handlers.click({});
+  const ops = n.pushed[0];
+  assert.deepEqual([ops.kind, ops.month, ops.f.account], ['ops', '2026-11', 'Assets:Family:UniCredit']);
+});
+
+test('«Наличные и карта»: у прошлого месяца — дата; счёта нет в остатках — строки нет; динаров нет — 0 RSD', () => {
+  const octHead = homeOf({ ...WITH_ANGELINA, ...OCT, balances: WITH_ANGELINA.balances })
+    .find((x) => x.getAttribute && /section-head/.test(x.getAttribute('class') || '') && /Наличные/.test(text(x)));
+  assert.equal(text(one(octHead, '<h2')), 'Наличные и карта на 31 октября');
+  // нала Ангелины нет (пустой счёт), у UniCredit только евро
+  const only = { ...NOV, balances: [NOV.balances[0], BAL('Assets:Family:UniCredit', 'UniCredit', { EUR: 100 }, 'cards', 11700)] };
+  const rows = all(walletsOf(only), 'bal');
+  assert.deepEqual(rows.map((r) => text(one(r, 'grow'))), ['Нал Алексея', 'UniCredit']);
+  assert.equal(text(one(rows[1], 'bal-amounts')), '0 RSD');
+  // ни одного из трёх счетов — блока нет
+  assert.equal(walletsOf({ ...NOV, balances: [NOV.balances[3]] }), undefined);
 });
 
 test('экран «Остатки»: заголовок, итог словами, группы с плитками, пустые счета; строка открывает «Операции» счёта', () => {
@@ -115,4 +151,7 @@ test('справка: у экрана «Остатки» — свой разде
   const by = (id) => topicsFor({ family: false }).find((t) => t.id === id);
   assert.match(by('balances').q, /«Остатки»/);
   assert.match(by('balances-sum').a, /бизнес и долги/i);
+  // Алексей 29.11.2026: на «Здоровье» — три счёта в динарах, остальное и итог — «Все остатки»
+  assert.match(by('balances').a, /«Наличные и карта»/);
+  assert.match(by('balances').a, /«Все остатки»/);
 });

@@ -1,7 +1,7 @@
 // «Остатки» (этап R1, ревью ui2 28.11.2026: минимализм 2 — на «Здоровье» список счетов занимал треть экрана). Экран
 // внутри вкладки «Здоровье»: итог словами (что он складывает), группы по типу, строка счёта открывает его «Операции» за
 // месяц (решения 38, 47, 48). Данные — «Здоровье» месяца: из памяти страницы или снимка (Мак молчит), иначе — загрузка
-// /api/health (js/more.js). На «Здоровье» от него — одна строка «Остатки» с итогом (js/summary.js).
+// /api/health (js/more.js). На «Здоровье» от него — строка «Все остатки» без итога (js/summary.js).
 import { h, icon, tap, ICONS } from './dom.js';
 import { view } from './health.js';
 import { monthNav } from './monthnav.js';
@@ -12,20 +12,25 @@ import { newOps } from './screens.js';
 // шапка — как у экранов этапа 7 (имя по центру), «?» — раздел справки «Остатки»
 const head = (title, sub) => monthNav({ title, sub, help: 'balances' });
 
-export function balancesBody(entry, nav) {
-  const data = entry.data;
-  const v = view(data);
-  const opsOf = (b) => {
+// строка счёта: плитка, имя, суммы, шеврон; нажали — его «Операции» за месяц (решения 38, 48). Та же строка — в блоке
+// «Наличные и карта» на «Здоровье» (js/summary.js)
+export function balLine(b, month, nav) {
+  const open = () => {
     tap();
-    const ops = newOps(data.month);
+    const ops = newOps(month);
     ops.f.account = b.ops.account;
     nav.push(ops);
   };
-  const row = (b) => h('button', { type: 'button', class: 'line op bal', 'data-focus': `bal:${b.ops.account}`,
-    on: { click: () => opsOf(b) } },
-  tile(b.tile), h('span', { class: 'grow' }, b.name),
-  h('span', { class: 'bal-amounts' }, ...b.lines.map((l, i) => h('span', { class: i ? 'muted small' : 'num' }, l))),
-  icon(ICONS.right, 16));
+  return h('button', { type: 'button', class: 'line op bal', 'data-focus': `bal:${b.ops.account}`, on: { click: open } },
+    tile(b.tile), h('span', { class: 'grow' }, b.name),
+    h('span', { class: 'bal-amounts' }, ...b.lines.map((l, i) => h('span', { class: i ? 'muted small' : 'num' }, l))),
+    icon(ICONS.right, 16));
+}
+
+export function balancesBody(entry, nav) {
+  const data = entry.data;
+  const v = view(data);
+  const row = (b) => balLine(b, data.month, nav);
   const s = v.balSum;
   // снимок (Мак молчит): когда он сделан и что в нём есть — как внизу «Здоровья»
   const fresh = nav.snapped && nav.snapped(data.month) ? snapView(data).fresh : v.fresh;

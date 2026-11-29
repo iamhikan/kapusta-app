@@ -1,4 +1,4 @@
-// «Здоровье» (DOM) под шапкой месяца: сводка месяца (с «Подробнее»), лимиты, «Весь бюджет», остатки. Вид — view() из
+// «Здоровье» (DOM) под шапкой месяца: сводка месяца (с «Подробнее»), лимиты, наличные и карта, «Весь бюджет». Вид — view() из
 // health.js. Редизайн U1 (28.11.2026, ревью p48a: последовательность 2, минимализм 2, помощь 2): каждый раздел начинается
 // выводом словами, потом числа; перерасход — одной кодировкой («сверх N» и штриховка); термин со справкой — кнопка .term.
 // Раньше экран собирал app.js — теперь здесь, чтобы тесты видели то, что видит человек.
@@ -8,6 +8,7 @@ import { glyphLegend, limitLegend, limitRow, limitsSummary, meter, words } from 
 import { newOps } from './screens.js';
 import { captioned, order } from './pins.js';
 import { newLimit } from './catscreen.js';
+import { balLine } from './balances.js';
 
 const pct = (x) => `${(x * 100).toFixed(1)}%`;
 const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -163,25 +164,30 @@ function limits(v, data, nav) {
   ];
 }
 
-// короткие строки под лимитами (R1): «Весь бюджет» — продолжение «Все лимиты» (этап 7), «Остатки» — итог и экран
-// со всеми счетами, скрытые лимиты — своей строкой (решение 40)
+// деньги месяца под лимитами (Алексей 29.11.2026, макет одобрен): нал Алексея, нал Ангелины, UniCredit — в динарах;
+// строка открывает «Операции» счёта, как на экране «Остатки». Ни одного из этих счетов — блока нет
+function wallets(v, data, nav) {
+  if (!v.wallets) return [];
+  return [h('div', { class: 'section-head' }, h('h2', {}, v.wallets.title)),
+    h('section', { class: 'card list wallets' }, ...v.wallets.rows.map((b) => balLine(b, data.month, nav)))];
+}
+
+// короткие строки под лимитами (R1): «Весь бюджет» — продолжение «Все лимиты» (этап 7), «Все остатки» — экран со всеми
+// счетами и итогом (на «Здоровье» итога нет, Алексей 29.11.2026), скрытые лимиты — своей строкой (решение 40)
 function links(v, data, nav) {
-  // итог остатков — в строке имени справа, подпись под ними — во всю ширину (390 px: в три строки рядом с числом)
-  const label = (title, value) => (value ? h('span', { class: 'nav-line' }, h('span', { class: 'nav-title' }, title),
-    h('span', { class: 'bal-total num' }, value)) : h('span', { class: 'nav-title' }, title));
-  const row = (title, sub, entry, value = '') => h('button', { type: 'button', class: 'line op nav-row', 'data-focus': entry.kind,
-    on: { click: () => { tap(); nav.push(entry); } } }, h('span', { class: 'grow' }, label(title, value),
+  const row = (title, sub, entry) => h('button', { type: 'button', class: 'line op nav-row', 'data-focus': entry.kind,
+    on: { click: () => { tap(); nav.push(entry); } } }, h('span', { class: 'grow' }, h('span', { class: 'nav-title' }, title),
     sub ? h('span', { class: 'nav-sub small muted' }, sub) : null), icon(ICONS.right, 16));
   const b = v.balRow;
   return h('section', { class: 'card list rows' },
     v.limits.length ? row(v.budgetLabel, v.budgetSub, { kind: 'budget', month: data.month }) : null,
-    row(b.title, b.sub, { kind: 'balances', month: data.month }, b.value),
+    row(b.title, b.sub, { kind: 'balances', month: data.month }),
     v.hidden ? row(v.hidden.label, v.hidden.sub, { kind: 'hidden', month: data.month }) : null);
 }
 
 // всё «Здоровье» под шапкой месяца; nav — { push(entry), render() } из app.js. R1 (ревью ui2, минимализм 2): сводка,
-// лимиты, потом короткие строки; список остатков — экран «Остатки» (js/balances.js). S1: «Темп месяца» — под
+// лимиты, «Наличные и карта», потом короткие строки; список остатков и итог — экран «Остатки» (js/balances.js). S1: «Темп месяца» — под
 // «Подробнее» сводки. Месяц без нормы (решение 81) — без лимитов и без строки «Весь бюджет», как было
 export function homeBody(v, data, nav) {
-  return [summary(v, data), ...limits(v, data, nav), links(v, data, nav)];
+  return [summary(v, data), ...limits(v, data, nav), ...wallets(v, data, nav), links(v, data, nav)];
 }

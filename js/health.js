@@ -360,8 +360,8 @@ export function limitVerdict(l, { closed = false, normGone = false } = {}) {
   return { verdict: [`Осталось ${fmt(-n)} до конца месяца.`], means: '' };
 }
 
-// группы вне итога остатков: [ключ, именительный, родительный]
-const APART = [['business', 'бизнес', 'бизнеса'], ['debts', 'долги', 'долгов']];
+// группы вне итога остатков: [ключ, именительный]
+const APART = [['business', 'бизнес'], ['debts', 'долги']];
 const apartOf = (h) => APART.filter(([k]) => h.balances.some((b) => b.group === k));
 
 // итог остатков (решения 48, 60): что он складывает — словами; группы вне итога (бизнес, долги) — названы
@@ -374,12 +374,19 @@ function balSumOf(h) {
     note: `в динарах по курсу НБС${apart}` };
 }
 
-// R1 (ревью ui2, минимализм 2): на «Здоровье» остатки — одной строкой: итог и что он складывает; список — экран «Остатки»
-function balRowOf(h, title) {
-  if (h.balances_total == null) return { title, value: '', sub: 'кошельки и счета' };
-  const out = apartOf(h).map(([, , w]) => w);
-  return { title, value: `≈ ${fmt(h.balances_total)} RSD`,
-    sub: `наличные и карты по курсу НБС${out.length ? `, без ${out.join(' и ')}` : ''}` };
+// строка «Все остатки» на «Здоровье» — без итога (Алексей 29.11.2026: итог всех счетов не говорит о месяце и лимитах);
+// итог и список — экран «Остатки» (R1)
+const balRowOf = (title) => ({ title, sub: 'все кошельки и счета, итог' });
+
+// деньги месяца на «Здоровье» (Алексей 29.11.2026, макет одобрен): нал Алексея, нал Ангелины, UniCredit — только динары,
+// без перехода на «Остатки»; евро, нал дома, салон и долги — там. Счёта нет в остатках (пустой, не виден зрителю) —
+// строки нет; динаров нет — «0 RSD»
+const WALLETS = ['Assets:Family:Cash:Aleksey', 'Assets:Family:Cash:Angelina', 'Assets:Family:UniCredit'];
+function walletsOf(h) {
+  const rows = WALLETS.map((a) => h.balances.find((b) => b.account === a)).filter(Boolean)
+    .map((b) => ({ name: upper(b.name), lines: [`${fmt((b.amounts || {}).RSD || 0)} RSD`], tile: tileOf(b.account, b.name),
+      ops: { account: b.account } }));
+  return rows.length ? { title: h.closed ? `Наличные и карта на ${when(h.date)}` : 'Наличные и карта', rows } : null;
 }
 
 export function view(h) {
@@ -483,7 +490,8 @@ export function view(h) {
     accounts: h.balances.map((b) => [b.name, b.account]),
     empty: h.empty.length ? `Пустые счета: ${h.empty.join(', ')}.` : '',
     balTitle: h.closed ? `Остатки на ${when(h.date)}` : 'Остатки',
-    balRow: balRowOf(h, h.closed ? `Остатки на ${when(h.date)}` : 'Остатки'),
+    balRow: balRowOf(h.closed ? `Все остатки на ${when(h.date)}` : 'Все остатки'),
+    wallets: walletsOf(h),
     // R-25 (ревью 26.11): у шапки счёта — та же дата, что у заголовка остатков; «сейчас» — только у текущего месяца
     balLabel: h.closed ? `остаток на ${when(h.date)}` : 'остаток сейчас',
     // R-34 (ревью 26.11): у закрытого месяца последняя запись всего ledger — дата другого месяца (и года) без года
