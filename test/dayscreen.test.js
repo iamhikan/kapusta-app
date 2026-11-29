@@ -141,3 +141,8 @@ test('L1: вердикт — первым на экране дня, над кр�
   assert.match(eye(kids[0]), /больше всего — Тату 400/);
   assert.doesNotMatch(eye(kids[0]), /Татуировка/);
 });
+
+test('L1: вторая сумма дня с возвратом — тоже «+3 100», не «−3 100»', async () => {
+  const { dayExtra } = await import('../js/ops.js');
+  assert.equal(dayExtra({ sum: -1000, plain: -3100 }).value, sp('+3 100'));
+});

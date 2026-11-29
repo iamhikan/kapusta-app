@@ -75,7 +75,7 @@ export function dayTotal(d) {
 
 // экран дня (из «По дням»): вторая сумма словами, не значками — траты дня совсем без регулярных и обязательных
 export function dayExtra(d) {
-  return d.sum && d.plain != null && d.plain !== d.sum ? { label: 'без регулярных и обязательных', value: whole(d.plain) } : null;
+  return d.sum && d.plain != null && d.plain !== d.sum ? { label: 'без регулярных и обязательных', value: d.plain < 0 ? `+${whole(-d.plain)}` : whole(d.plain) } : null;   // L1: возврат — «+», как у итога дня
 }
 
 // R-4, R-8 (ревью 26.11): что значат 🔁 и 📌 — строками чата (apart сервера, names.APART_NOTE fin), «без 🔁📌» — если у
