@@ -70,7 +70,7 @@ test('текущий месяц: вывод словами, крупно — п�
   // R1: у слова зоны — своя тема справки; в выводе — сколько осталось, потом сколько можно в день
   assert.deepEqual(v.zone, { word: 'в норме', tone: 'good', help: 'zone-ok' });
   assert.equal(say(v.verdict), 'В норме: осталось 120 000, можно ~6 000 в день до конца месяца.');
-  assert.deepEqual(v.big, { label: 'Потрачено за месяц', value: sp('80 000'), norm: sp('200 000') });
+  assert.deepEqual(v.big, { label: 'Потрачено за месяц', value: sp('80 000'), norm: sp('200 000'), tone: '' });
   assert.equal(v.bar.fill, 0.4);
   assert.equal(v.bar.plan, 73333 / 200000);
   assert.equal(v.bar.limitAt, null);
@@ -100,16 +100,16 @@ test('лимиты: горячие сверху, «сверх N» словами
   assert.equal(pets.name, 'питомцы');
   assert.deepEqual(pets.ops, { limit: 'питомцы' });               // тап — операции лимита за месяц (решение 3)
   assert.equal(pets.over, 'сверх 2 000');
-  // этап V: цвет — только у штриховки за меткой лимита. Покрыто резервом — серая штриховка (спокойно, решение 63)
-  assert.equal(pets.color, 'var(--muted)');
+  // палитра p50a (29.11): покрыто резервом — оранжевая полоска (решение 63)
+  assert.equal(pets.color, 'var(--bar-orange)');
   const bare = { ...NOW, limits: [{ ...NOW.limits[0], state: 'over' }], zone: { status: 'fast', word: 'тратим быстрее плана' } };
   assert.equal(view(bare).limits[0].color, 'var(--over)');       // over — резерв не покрыл: чернила предупреждения
   // X1: вывод месяца спокойный («в норме») — та же штриховка тише, слово «сверх N» — прежнее
   assert.equal(view({ ...bare, zone: NOW.zone }).limits[0].color, 'var(--hatch-soft)');
   assert.equal(pets.fill, 4000 / 6000);                          // правка 1: сплошная часть — до лимита, дальше штриховка
   assert.equal(travel.over, '');
-  // этап V: в лимите полоса одна, нейтральная; «выше плана» видно по черте плана и слышно словами диктора
-  assert.equal(travel.color, 'var(--bar-used)');
+  // палитра p50a (29.11): цвет полоски — по состоянию: выше плана — жёлтая, в плане — зелёная
+  assert.equal(travel.color, 'var(--bar-yellow)');
   assert.equal(food.color, 'var(--bar-used)');
   assert.deepEqual([food.spent, food.limit], ['5 000', '25 000']);
   assert.equal(v.plan, 11 / 30);
@@ -189,7 +189,7 @@ test('прошлый месяц — итог: без плана на сегод�
   assert.ok(v.details.some((d) => say(d) === 'Траты выше нормы на 300 000.'), 'норма — своей строкой под «Подробнее»');
   // дохода нет (прежний сервер) — число над нормой, как было
   assert.equal(say(view((({ available, ...r }) => r)(OCT)).verdict), 'Сверх дохода: траты выше нормы на 300 000.');
-  assert.deepEqual(v.big, { label: 'Потрачено за месяц', value: sp('500 000'), norm: sp('200 000') });   // трата — без красного
+  assert.deepEqual(v.big, { label: 'Потрачено за месяц', value: sp('500 000'), norm: sp('200 000'), tone: 'bad' });   // палитра p50a (29.11): трата сверх нормы — красным
   // шкала — до потраченного: метка нормы на 40 %, дальше штриховка
   assert.deepEqual(v.bar, { fill: 0.4, limitAt: 0.4, plan: null, color: 'var(--over)' });   // этап V: штриховка — чернила предупреждения
   assert.deepEqual(v.scale, { pct: '250 %', plan: '', aria: '250 % нормы' });
@@ -209,7 +209,7 @@ test('прошлый месяц — итог: без плана на сегод�
 test('норма кончилась в текущем месяце — вывод «Норма кончилась: сверх N»; «можно в день» нет', () => {
   const v = view({ ...NOW, spent: 230000, left: -30000, per_day: null, zone: { status: 'savings', word: 'тратим отложенное' } });
   assert.equal(say(v.verdict), 'Норма кончилась: сверх 30 000.');
-  assert.deepEqual(v.big, { label: 'Потрачено за месяц', value: sp('230 000'), norm: sp('200 000') });
+  assert.deepEqual(v.big, { label: 'Потрачено за месяц', value: sp('230 000'), norm: sp('200 000'), tone: 'bad' });
   assert.deepEqual(v.zone, { word: 'норма кончилась', tone: 'warn', help: 'zone-savings' });
   assert.doesNotMatch(say(v.verdict), /можно ~|в день/);
 });
@@ -317,12 +317,12 @@ const SHORT = { ...NOW, limits: [{ ...NOW.limits[0], state: 'over' }, ...NOW.lim
 
 test('решение 63: перерасход, который покрыл резерв, — оранжевая полоска и «покрыто резервом»; резерв кончился — красная', () => {
   const pets = view(NOW).limits.find((l) => l.name === 'питомцы');
-  assert.deepEqual([pets.covered, pets.color, pets.hint, pets.over], [true, 'var(--muted)', 'покрыто резервом', sp('сверх 2 000')]);
+  assert.deepEqual([pets.covered, pets.color, pets.hint, pets.over], [true, 'var(--bar-orange)', 'покрыто резервом', sp('сверх 2 000')]);
   const FAST = { ...SHORT, zone: { status: 'fast', word: 'тратим быстрее плана' } };
   for (const l of view(FAST).limits.filter((x) => x.over)) {
     assert.deepEqual([l.covered, l.color, l.state, l.hint], [false, 'var(--over)', 'сверх лимита', undefined], l.name);
   }
-  // X1: вывод «в норме» — штриховка тише, слово и подпись те же
+  // X1: вывод «в норме» — оранжевая (мягкая) штриховка вместо красной, слово и подпись те же (палитра p50a, 29.11)
   for (const l of view(SHORT).limits.filter((x) => x.over)) {
     assert.deepEqual([l.covered, l.color, l.state, l.hint], [false, 'var(--hatch-soft)', 'сверх лимита', undefined], l.name);
   }

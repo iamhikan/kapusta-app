@@ -15,14 +15,21 @@
   --button-text: var(--tg-theme-button-text-color, #ffffff);
   --line: var(--tg-theme-section-separator-color, #e3e3e8);
   --bad: var(--tg-theme-destructive-text-color, #d6342c);
-  /* свои чернила смысла: не ниже 4,5:1 на фоне, карточке и своей подложке 14 % (js/theme.js поправит на теме Telegram).
-     --good — «в норме», приход, выигрыш, бренд; --over — «сверх N» и штриховка перерасхода; --fast — «выше плана» */
-  --good: #27703a;
-  --over: #a84300;
-  --fast: #7c5f00;
-  --warn: var(--over);
-  --zone-fast: #b88a00;      /* точка «выше плана» — графика, 3:1 */
-  --brand: #3f8f4f;          /* знак «К» на экране входа */
+  /* цвета смысла — палитра «Родной» (p50a, возвращена 29.11.2026 по просьбе Алексея): не ниже 4,5:1 на белом и на
+     подложке своего цвета (js/theme.js поправит на теме Telegram). --good — в плане, приход, выигрыш; --warn —
+     спокойное предупреждение (покрыто резервом, секрет, нет связи); --over — «сверх N»: красный темы; --fast — «выше плана» */
+  --good: #19723e;
+  --fast: #7c5f00;           /* выше плана на сегодня: тёмно-жёлтый текст */
+  --warn: #985300;
+  --over: var(--bad);
+  /* полосы и точки зоны — яркие цвета iOS: в плане — зелёный, выше плана — жёлтый, покрыто резервом — оранжевый,
+     сверх — красный (--over) */
+  --bar-green: #34c759;
+  --bar-yellow: #ffcc00;
+  --bar-orange: #ff9500;
+  --zone-fast: var(--bar-yellow);
+  --brand: #3f9d5f;          /* знак «К» на экране входа */
+  --heat-top: var(--accent-ink);   /* самый тёмный день «По сумме», белый текст */
   /* производные цвета темы: текст на подложке своего цвета — притемнённый (светлая тема) */
   --accent-ink: color-mix(in srgb, var(--accent) 70%, #000000);
   --bad-ink: color-mix(in srgb, var(--bad) 70%, #000000);
@@ -33,13 +40,12 @@
   --press: color-mix(in srgb, var(--fg) 8%, transparent);
   --track: color-mix(in srgb, var(--muted) 20%, transparent);
   --skel: color-mix(in srgb, var(--muted) 16%, transparent);
-  /* полоса: одна нейтральная заливка «потрачено» на всех экранах; сверх — штриховка за меткой лимита */
-  --bar-used: color-mix(in srgb, var(--fg) 45%, var(--card));
-  /* X1: штриховка сверх в месяце, который покрыл перерасход («почти ровно в норме»): тише слова «сверх N» — половина
-     чернил предупреждения с тихим цветом; к дорожке не ниже 3:1 в обеих темах (тест x1) */
-  --hatch-soft: color-mix(in srgb, var(--over) 45%, var(--muted));
+  /* полоса: в лимите — зелёная заливка; сверх — сплошная часть до метки лимита и штриховка того же цвета за ней */
+  --bar-used: var(--bar-green);
+  /* X1: сверх лимита в месяце со спокойным выводом — красным, как любое «сверх» (p50a: перерасход всегда красный) */
+  --hatch-soft: var(--over);
   --tick: var(--fg);
-  --seg-on: var(--card);     /* выбранный сегмент — карточка на дорожке */
+  --seg-on: var(--accent-fill);   /* выбранный сегмент — цвет ссылки на 20 % темнее, белый текст */
   --tile-ink: 100%;          /* значок плитки категории: в светлой — цвет категории, в тёмной — светлее */
   /* лист снизу: в светлой — фон экрана с белыми карточками; в тёмной — см. ниже */
   --sheet: var(--bg);
@@ -79,16 +85,16 @@
   --accent: var(--tg-theme-link-color, #3e88f7);
   --line: var(--tg-theme-section-separator-color, #2c2c2e);
   --bad: var(--tg-theme-destructive-text-color, #ff5d55);
-  --good: #6cc17a;
-  --over: #ff9f4a;
+  --good: #34c26b;
   --fast: #ffd60a;
-  --zone-fast: #f0b429;
-  --brand: #3f8f4f;
+  --warn: #f0a020;
+  --bar-green: #30d158;
+  --bar-yellow: #ffd60a;
+  --bar-orange: #ff9f0a;
+  --heat-top: color-mix(in srgb, var(--accent) 80%, var(--card));
   --accent-ink: color-mix(in srgb, var(--accent) 85%, #ffffff);
   --bad-ink: var(--bad);
   --bad-fill: color-mix(in srgb, var(--bad) 70%, var(--card));
-  --bar-used: color-mix(in srgb, var(--fg) 45%, var(--card));
-  --seg-on: color-mix(in srgb, var(--fg) 22%, var(--card));
   --tile-ink: 65%;
   /* лист — цвета карточки над чёрным экраном (край виден); карточки в листе — на ступень светлее, как в iOS */
   --sheet: var(--card);
@@ -244,10 +250,10 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .bar.thin { height: 4px; border-radius: 2px; }   /* X1: полоса строки тоньше — тревога соразмерна выводу над ней */
 .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: var(--bar-used); }
 .bar .fill.to-mark { border-radius: 2px 0 0 2px; }
-.bar .fill.plan-fill { background: var(--bar-used); }
+.bar .fill.plan-fill { background: var(--accent); }
 .bar .over { position: absolute; top: 0; bottom: 0; right: 0; border-radius: 0 2px 2px 0;
-  background-color: color-mix(in srgb, currentColor 10%, transparent);
-  background-image: repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 4.5px); }
+  background-color: color-mix(in srgb, currentColor 30%, transparent);
+  background-image: repeating-linear-gradient(135deg, currentColor 0 3px, transparent 3px 6px); }
 .limit-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--tick);
   box-shadow: 0 0 0 1.5px var(--card); }
 .plan-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--tick);
@@ -260,14 +266,16 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 /* 4.7 Слова смысла: «сверх N» — чернила предупреждения; покрыто резервом — спокойно (цветом текста). Зона месяца — точкой
    перед словом, слово — цветом текста */
 .over-word { color: var(--over); font-weight: 600; }
-.over-word.calm { color: var(--fg); }
+.over-word.calm { color: var(--warn); }
 .zone-dot { display: inline-block; width: 10px; height: 10px; margin: 0 8px 0 1px; border-radius: 50%; vertical-align: 1px;
   background: var(--muted); }
-.zone-dot.good { background: var(--good); }
-.zone-dot.fast { background: var(--zone-fast); }
-.zone-dot.warn { background: var(--over); }
+.zone-dot.good { background: var(--bar-green); }
+.zone-dot.fast { background: var(--bar-yellow); }
+.zone-dot.warn { background: var(--bar-orange); }
 .zone-dot.bad { background: var(--bad); }
-.zone-dot.soft { background: var(--hatch-soft); }   /* K2: норма кончилась меньше чем на 1 % */
+.zone-dot.soft { background: var(--bar-orange); }   /* K2: норма кончилась меньше чем на 1 % — как «норма кончилась» */
+/* слово зоны — цветом зоны, как плашка зоны p50a */
+.zone-word.soft { color: var(--warn); }
 .zone-dot.muted { background: var(--muted); }
 
 /* 4.8 Термин со справкой: тихо — цвет и шрифт фразы, тонкое точечное подчёркивание цветом подсказки; ярче — только
@@ -299,7 +307,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 /* сегменты: дорожка и выбранный — карточкой (как переключатель iOS); «Неделя … Свой» — та же дорожка из пяти */
 .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 2px; border-radius: 10px; background: var(--track); }
 .seg { min-height: 44px; border-radius: var(--radius-s); font-size: var(--text-s); font-weight: 500; color: var(--fg); }
-.seg.on { background: var(--seg-on); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.seg.on { background: var(--seg-on); color: var(--button-text); font-weight: 600; }
 /* стрелки месяца в ряду чипов — шире (32 px мелко); высота — в ряд с чипами */
 .small-arrow { min-width: 40px; min-height: 32px; justify-content: center; }
 /* касание 44 px: видимый размер прежний, невидимая добавка ::after (у чипа inset — от края внутри рамки 1 px); ряд
@@ -347,13 +355,14 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 
 /* 4.12 Метки у имени: «чек», «!», «секрет», «в очереди» — тихие; «!» — чернилами предупреждения */
 .mark { flex-shrink: 0; font-size: 11px; font-weight: 500; line-height: 17px; padding: 0 6px; border-radius: 6px;
-  color: var(--fg); background: color-mix(in srgb, var(--muted) 16%, transparent); }
-.mark.bad { color: var(--over); font-weight: 700; background: color-mix(in srgb, var(--over) 14%, transparent); }
+  color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.mark.bad { color: var(--bad-ink); font-weight: 700; background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.mark.secret { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
 /* плашка вывода («хватает» / «не хватает»): слово и значок, не только цвет */
 .pill { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-s); font-weight: 600; line-height: 20px;
   padding: 2px 10px 2px 7px; border-radius: var(--radius-pill); white-space: nowrap; }
 .pill.good { color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--card)); }
-.pill.warn { color: var(--over); background: color-mix(in srgb, var(--over) 14%, var(--card)); }
+.pill.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--card)); }
 
 /* 4.13 Плитки: категория — тон своего цвета и значок; счёт — цвет банка */
 .cat-tile { flex-shrink: 0; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; }
@@ -367,18 +376,26 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .tile .tile-badge svg { stroke-width: 2.6; }
 .dot { flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; }
 .swatch-box { flex-shrink: 0; width: 12px; height: 12px; border-radius: 3px; }
+/* легенда полос под «Лимитами» (палитра «Родной», p50a): цвет — образцом полоски, сверх — штриховкой, лимит — меткой */
+.limit-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0 var(--space-1); margin-top: calc(-1 * var(--space-2)); }
+.limit-legend .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.swatch-bar { flex-shrink: 0; width: 10px; height: 6px; border-radius: 3px; }
+.swatch-hatch { flex-shrink: 0; width: 14px; height: 6px; border-radius: 3px;
+  background-color: color-mix(in srgb, currentColor 30%, transparent);
+  background-image: repeating-linear-gradient(135deg, currentColor 0 3px, transparent 3px 6px); }
+.swatch-mark { flex-shrink: 0; width: 3px; height: 12px; border-radius: 1px; background: var(--fg); }
 
 /* 4.14 Плашка над экраном: Мак молчит (снимок), итог смены категории */
 .offline { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-4);
-  border-radius: var(--radius-m); background: color-mix(in srgb, var(--over) 10%, var(--card)); color: var(--fg);
+  border-radius: var(--radius-m); background: color-mix(in srgb, var(--warn) 14%, var(--bg)); color: var(--fg);
   font-size: var(--text-s); line-height: 1.35; min-height: 52px; }
-.offline > svg { color: var(--over); flex: none; }
+.offline > svg { color: var(--warn); flex: none; }
 .offline-text { flex-grow: 1; min-width: 0; padding: var(--space-2) 0; }
 .offline .link { font-weight: 600; padding: var(--space-3) 0; background: none; border: 0; font-size: var(--text-m); white-space: nowrap; }
 .offline .link:disabled { color: var(--muted); }
 .notice { padding: var(--space-1) var(--space-3) var(--space-1) var(--space-4); }
-.notice.good { background: color-mix(in srgb, var(--good) 12%, var(--card)); }
-.notice.bad { background: color-mix(in srgb, var(--bad) 12%, var(--card)); }
+.notice.good { background: color-mix(in srgb, var(--good) 14%, var(--bg)); }
+.notice.bad { background: color-mix(in srgb, var(--bad) 14%, var(--bg)); }
 
 /* 4.15 Пустой экран, ошибка, вход */
 .empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center;
@@ -435,25 +452,25 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .chart .tick { font-size: 11px; fill: var(--muted); }
 .chart .norm { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
 .chart .plan { stroke: var(--muted); stroke-width: 1.5; }
-.chart .area { fill: var(--fg); fill-opacity: 0.07; }
-.chart .spent { fill: none; stroke: var(--fg); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
-.chart .forecast { stroke: var(--fg); stroke-width: 2; stroke-dasharray: 4 4; opacity: 0.6; }
-.chart .dot { fill: var(--fg); stroke: var(--card); stroke-width: 2.5; }
-.chart .bar-col { fill: var(--bar-used); }
-.chart .bar-col.partial { fill: color-mix(in srgb, var(--fg) 12%, transparent); stroke: var(--bar-used); stroke-width: 1.5; }   /* R2: контур — «месяц ещё идёт»; штриховка значит только «сверх» */
+.chart .area { fill: var(--accent); fill-opacity: 0.14; }
+.chart .spent { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart .forecast { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 4; }
+.chart .dot { fill: var(--accent); stroke: var(--card); stroke-width: 2.5; }
+.chart .bar-col { fill: var(--accent); }
+.chart .bar-col.partial { fill: color-mix(in srgb, var(--accent) 40%, transparent); stroke: var(--accent); stroke-width: 1.5; }   /* R2: контур — «месяц ещё идёт» */
 .chart .norm-mark { stroke: var(--fg); stroke-width: 2; stroke-dasharray: 3 2; opacity: 0.7; }
 .chart .bar-value { font-size: 10px; fill: var(--fg); }
 .chart.bars .tick, .chart.bars .bar-value { font-size: 12px; }
 .chart.bars .norm-label { font-size: 12px; font-weight: 600; fill: var(--fg); }
-.chart .price-line { fill: none; stroke: var(--fg); stroke-width: 2.5; stroke-linejoin: round; }
-.chart .price-dot { fill: var(--fg); stroke: var(--card); stroke-width: 2; }
+.chart .price-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+.chart .price-dot { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
 .curve-body { padding: 0 var(--row-x) var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
 .legend { display: flex; flex-wrap: wrap; gap: 6px var(--space-4); }
 .legend-item { display: flex; align-items: center; gap: 6px; }
 .legend-unit, .chart-legend { margin: 0; text-wrap: pretty; }
-.swatch { width: 14px; height: 0; border-top: 3px solid var(--fg); }
+.swatch { width: 14px; height: 0; border-top: 3px solid var(--accent); }
 .swatch.plan { border-top: 2px solid var(--muted); }
-.swatch.forecast { border-top: 2px dashed var(--fg); opacity: 0.6; }
+.swatch.forecast { border-top: 2px dashed var(--accent); }
 
 /* 4.19 Фокус с клавиатуры: кольцо цвета ссылки с отступом; строка списка — кольцо внутри карточки */
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -608,16 +625,16 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .day-cell.blank { background: transparent; }
 .day-cell.future { color: var(--muted); background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
 .day-k { font-size: 11px; }
-.heat-0 { background: color-mix(in srgb, var(--fg) 6%, var(--card)); }
-.heat-1 { background: color-mix(in srgb, var(--fg) 15%, var(--card)); }
-.heat-2 { background: color-mix(in srgb, var(--fg) 30%, var(--card)); }
-.heat-3 { background: color-mix(in srgb, var(--fg) 56%, var(--card)); color: var(--card); }
-.heat-4 { background: color-mix(in srgb, var(--fg) 76%, var(--card)); color: var(--card); }
-/* день меньше нуля (возвратов больше, чем трат) — контуром цвета прихода */
-.day-cell.neg, .swatch-box.neg { background: var(--card); box-shadow: inset 0 0 0 2px var(--good); }
-.tone-good { background: color-mix(in srgb, var(--good) 20%, var(--card)); }
-.tone-warn { background: color-mix(in srgb, var(--over) 24%, var(--card)); }
-.tone-bad { background: color-mix(in srgb, var(--over) 55%, var(--card)); }
+.heat-0 { background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
+.heat-1 { background: color-mix(in srgb, var(--accent) 22%, var(--card)); }
+.heat-2 { background: color-mix(in srgb, var(--accent) 45%, var(--card)); }
+.heat-3 { background: color-mix(in srgb, var(--accent) 70%, var(--card)); }
+.heat-4 { background: var(--heat-top); color: #ffffff; }
+/* день меньше нуля (возвратов больше, чем трат) — контуром, не цветом «мало трат» */
+.day-cell.neg, .swatch-box.neg { background: var(--card); box-shadow: inset 0 0 0 2px var(--accent); }
+.tone-good { background: color-mix(in srgb, var(--good) 35%, var(--card)); }
+.tone-warn { background: var(--bar-orange); color: #1c1c1e; }   /* оранжевый светлый в обеих темах — тёмный текст */
+.tone-bad { background: var(--bad-fill); color: #ffffff; }
 
 /* 5.5 Справка: лист с заголовком, поиском и ответами карточками по разделам */
 .help-sheet { max-height: 85vh; height: 85vh; }
@@ -729,20 +746,15 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .swatch-box[class*="heat-"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 35%, transparent); }   /* «до 4 тыс.» в тёмной теме */
 .op-note { overflow-wrap: anywhere; }
 /* R1 ——————————————————————————————————————————————————————————————————————————————————————————————————————— */
-/* доли дохода в «Бюджете» (R1, ревью ui2: норма была цветом ссылки, регулярные — оранжевым, как «сверх»): нейтральная
-   лестница чернил текста на карточке; «Отложить» — контуром (эти деньги не тратятся). Не ссылка, не «сверх», не «в норме» */
+/* доли дохода в «Бюджете»: цвета «Родного» (p50a), возвращены 29.11.2026 */
 :root {
-  --split-1: color-mix(in srgb, var(--fg) 78%, var(--card));
-  --split-2: color-mix(in srgb, var(--fg) 55%, var(--card));
-  --split-3: color-mix(in srgb, var(--fg) 36%, var(--card));
-  --split-4: color-mix(in srgb, var(--fg) 20%, var(--card));
-  --split-5: transparent;
+  --split-1: var(--accent);   /* доли дохода — цвета «Родного» (p50a): норма — цвет ссылки */
+  --split-2: #8d6e63;         /* обязательные */
+  --split-3: #e8833a;         /* регулярные */
+  --split-4: #a1a1a6;         /* ПР */
+  --split-5: #1f8f4e;         /* отложить */
 }
 .alloc { background: var(--card); }
-/* Q7: штриховка значит только «сверх»; «Отложить» — точечный контур в легенде и тихая светлая заливка в полосе */
-.swatch-box[style*="--split-5"] { box-sizing: border-box; border: 2px dotted var(--split-2); background: transparent !important; }
-.alloc > span[style*="--split-5"] { background: color-mix(in srgb, var(--fg) 8%, var(--card)) !important; box-sizing: border-box; border: 2px dotted var(--split-2); }   /* R13: тот же точечный контур, что в легенде */
-.alloc > span[style*="--split-5"] { border-radius: 0 6px 6px 0; }
 
 /* «Здоровье»: что исчерпанная норма значит для оставшихся дней — второй фразой под выводом, тише вывода */
 .means { color: var(--muted); text-wrap: pretty; margin-top: calc(-1 * var(--space-2)); }

@@ -287,13 +287,14 @@ function limitOf(entry, nav) {
     normGone: !!(hh && !hh.closed && hh.left != null && hh.left < 0), quiet: !!hh && quietOf(hh) };
 }
 
-// полоса лимита: сверх — до потраченного, метка лимита и штриховка; в лимите — нейтральная заливка (как в строке лимита).
+// полоса лимита: сверх — до потраченного, метка лимита и штриховка; в лимите — зелёная заливка (как в строке лимита).
+// Покрыто резервом — оранжевая (палитра «Родной», p50a).
 // X1: месяц покрыл перерасход — штриховка тише (--hatch-soft), как в строке «Здоровья»; слово «Сверх N» — прежнее
 function barOf(lim) {
   const over = Math.round(lim.spent) > Math.round(lim.limit);
   if (!(lim.limit > 0)) return { fill: 0, limitAt: lim.spent > 0 ? 0 : null, color: lim.spent > 0 ? 'var(--over)' : 'var(--bar-used)' };
   if (over) return { fill: lim.limit / lim.spent, limitAt: lim.limit / lim.spent,
-    color: lim.state === 'covered' ? 'var(--muted)' : lim.quiet ? SOFT : 'var(--over)' };
+    color: lim.state === 'covered' ? 'var(--bar-orange)' : lim.quiet ? SOFT : 'var(--over)' };
   return { fill: Math.max(0, Math.min(1, lim.spent / lim.limit)), limitAt: null, color: 'var(--bar-used)' };
 }
 
@@ -306,7 +307,8 @@ function limitHead(entry, nav, lim) {
   return h('section', { class: 'card pad stack limit-head' },
     h('p', { class: 'verdict' }, ...words(said.verdict)),
     said.means ? h('p', { class: 'means' }, said.means) : null,
-    h('div', { class: 'big' }, h('span', { class: 'big-num' }, fmt(lim.spent)),
+    // палитра p50a (29.11): потрачено сверх лимита — число красным; покрыто резервом — без красного
+    h('div', { class: 'big' }, h('span', { class: `big-num${lim.spent > lim.limit && lim.state !== 'covered' ? ' bad' : ''}` }, fmt(lim.spent)),
       h('span', { class: 'muted big-of' }, `из лимита ${fmt(lim.limit)}`)),
     limitBar(barOf(lim)),
     // Q5 (ревью раунда 12): ссылки «Категория «…»» нет — экран уже показывает подкатегории и самые дорогие траты этой
@@ -316,11 +318,11 @@ function limitHead(entry, nav, lim) {
     `Все операции «${entry.title.toLowerCase()}»`));   // имя в середине фразы — строчной (DESIGN, «Числа»)
 }
 
-// этап V: число — без красного; «сверх лимита N» — словом в чернилах предупреждения; полоса — как у строки лимита
+// p50a: число сверх лимита — красным; «сверх лимита N» — словом тем же красным; полоса — как у строки лимита
 function subHead(entry, nav, v) {
   const hd = v.head;
   return h('section', { class: 'card pad stack' },
-    h('div', { class: 'big' }, h('span', { class: 'big-num' }, hd.sum),
+    h('div', { class: 'big' }, h('span', { class: `big-num${hd.tone ? ` ${hd.tone}` : ''}` }, hd.sum),
       // «сверх лимита N» — словом предупреждения; общий лимит «лимит «…»: N из M» — тихо, сверх видно штриховкой
       h('span', { class: hd.tone === 'bad' && /^сверх/.test(hd.note) ? 'over-word' : 'muted' }, hd.note || 'RSD')),
     hd.bar ? limitBar(hd.bar) : null,

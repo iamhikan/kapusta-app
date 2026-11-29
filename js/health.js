@@ -13,12 +13,15 @@ const FOR_MONTH = ['январь', 'февраль', 'март', 'апрель',
 const ZONE = { ok: 'good', fast: 'fast', savings: 'warn', over: 'bad', none: 'muted' };
 // решение 50: «тратим быстрее плана» шлёт сервер; прежний сервер (и снимок до p14a) — «быстрее плана»
 const OLD_WORD = { 'быстрее плана': 'тратим быстрее плана' };
-// этап V (одна полоса на всех экранах): в лимите — одна нейтральная заливка (--bar-used), «выше плана» видно по черте
-// плана и слышно словами диктора; сверх — штриховка за меткой лимита чернилами предупреждения (--over); перерасход,
-// который покрыл резерв (решение 63), — серой штриховкой: спокойно. Смысл — в справке «Лимиты».
+// палитра «Родной» (p50a, возвращена 29.11.2026): в плане — зелёная заливка (--bar-used), выше плана — жёлтая; сверх —
+// красная до метки лимита и красная штриховка за ней (--over); перерасход, который покрыл резерв (решение 63), —
+// оранжевый: спокойно. Легенда — строкой под выводом «Лимитов», смысл — ещё и в справке «Лимиты».
 // решение 82 (Б6, М5): цвет и слово диктору — по state лимита, точке градусника в чате (gauge.state): свои пороги и
 // своё «покрыто резервом» страница не считает. Итог месяца: в плане — «в лимите»
-const COLOR = { ok: 'var(--bar-used)', fast: 'var(--bar-used)', over: 'var(--over)', covered: 'var(--muted)' };
+const COLOR = { ok: 'var(--bar-used)', fast: 'var(--bar-yellow)', over: 'var(--over)', covered: 'var(--bar-orange)' };
+// полоса месяца — цветом зоны (как в p50a): в норме — зелёная, быстрее плана — жёлтая, норма кончилась — оранжевая,
+// сверх дохода и перерасход — красная, нормы нет — серая
+const ZONE_BAR = { ok: 'var(--bar-used)', fast: 'var(--bar-yellow)', savings: 'var(--bar-orange)', over: 'var(--over)', none: 'var(--muted)' };
 const SAY = { ok: 'в плане', fast: 'выше плана', over: 'сверх лимита', covered: 'сверх лимита, покрыто резервом' };
 // группы остатков (решение 48), порядок показа; прежний сервер без group — одна группа без заголовка
 const GROUPS = [['cash', 'Наличные'], ['cards', 'Карты и счета'], ['business', 'Бизнес'], ['debts', 'Долги']];
@@ -226,11 +229,11 @@ function scaleOf(h) {
 // потраченного: метка нормы, за ней штриховка чернилами предупреждения; черта плана — на той же шкале. Зона месяца —
 // не цветом полосы, а точкой у вывода. Нормы нет (0 или меньше) — всё потраченное сверх: штриховка от начала
 function barOf(h) {
-  const over = 'var(--over)';
+  const over = ZONE_BAR[h.zone && h.zone.status] || 'var(--over)';
   if (!(h.norm > 0)) return h.spent > 0 ? { fill: 0, limitAt: 0, plan: null, color: over } : { fill: 0, limitAt: null, plan: null, color: 'var(--bar-used)' };
   const plan = (scale) => (h.closed || h.plan_today == null ? null : Math.min(1, h.plan_today / scale));
   if (h.spent > h.norm) return { fill: h.norm / h.spent, limitAt: h.norm / h.spent, plan: plan(h.spent), color: over };
-  return { fill: Math.max(0, h.spent / h.norm), limitAt: null, plan: plan(h.norm), color: 'var(--bar-used)' };
+  return { fill: Math.max(0, h.spent / h.norm), limitAt: null, plan: plan(h.norm), color: ZONE_BAR[h.zone && h.zone.status] || 'var(--bar-used)' };
 }
 
 // R1 (ревью ui2: «Тратим отложенное» без объяснения): у каждого слова зоны — свой ответ справки; термин открывает его.
@@ -273,6 +276,18 @@ export function quietOf(h) {
 // цвет штриховки строки сверх: state сервера, в спокойном месяце — тише
 export const SOFT = 'var(--hatch-soft)';
 const hatchOf = (state, quiet) => (state === 'over' && quiet ? SOFT : COLOR[state]);
+
+// легенда полос под «Лимитами» (p50a, решение 69): только цвета, которые есть в списке; у цвета перерасхода — образец
+// штриховкой, метка «лимит» — если есть строка сверх лимита. Месяц закрыт — «в лимите» вместо «в плане» и «выше плана»
+const LEGEND = [{ text: 'в плане', color: COLOR.ok }, { text: 'выше плана', color: COLOR.fast },
+  { text: 'покрыто резервом', color: COLOR.covered }, { text: 'сверх лимита', color: SOFT }, { text: 'сверх лимита', color: COLOR.over }];
+const LEGEND_CLOSED = [{ text: 'в лимите', color: COLOR.ok }, ...LEGEND.slice(2)];
+export function legendOf(limits, closed) {
+  const over = limits.filter((r) => r.limitAt != null);
+  const items = (closed ? LEGEND_CLOSED : LEGEND).filter((l) => limits.some((r) => r.color === l.color))
+    .map((l) => (over.some((r) => r.color === l.color) ? { ...l, hatch: true } : l));
+  return over.length ? [...items, { text: 'лимит', mark: true }] : items;
+}
 
 // L1 (критика r15, п. 3): одно число на слово. «За доход» — насколько траты месяца вышли за доход (available.left < 0);
 // «Здоровье» и «Бюджет» берут его отсюда. «Выше нормы» — разница показанных «потрачено» и нормы, другое число
@@ -422,7 +437,8 @@ export function view(h) {
     verdict: verdictOf(h, zone),
     means: rated ? meansOf(h) : '',
     // решение 26: крупно — потрачено, без цвета (грамматика U1: трата — нейтрально); норма — в «из нормы N»
-    big: { label: 'Потрачено за месяц', value: fmt(h.spent), norm: rated ? fmt(h.norm) : '' },
+    // p50a: потрачено сверх нормы — число красным
+    big: { label: 'Потрачено за месяц', value: fmt(h.spent), norm: rated ? fmt(h.norm) : '', tone: rated && h.spent > h.norm ? 'bad' : '' },
     // нормы нет — нет и полосы, доли нормы, плана на сегодня и фактов нормы (решение 81)
     bar: rated ? barOf(h) : null,
     scale: rated ? scaleOf(h) : null,
@@ -443,6 +459,7 @@ export function view(h) {
     // T1 (P2 минимализм): пояснение 🔁 📌 — одно под списком, если строки регулярных в нём есть
     marksNote: regulars.length ? OVER_HINT : '',
     limitsHead: rated ? limitsHeadOf(h) : null,
+    legend: legendOf(limits, h.closed),
     // R-9 (ревью 26.11): «Показать все 16» — это 13 лимитов и 3 строки сверх нормы; подпись кнопки свёрнутого списка
     // (summary.js) говорит, из чего число. Y1: над ней — «Все лимиты» или, пока норма не кончилась и под кнопкой спрятаны
     // «осталось N», «Где ещё осталось»

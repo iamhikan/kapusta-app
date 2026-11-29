@@ -48,7 +48,9 @@ ledger reconciled with the bank. It is a family tool, not a generic budgeting ap
 
 Name «Капуста». Colours come from the Telegram theme (`themeParams`), light and dark are mandatory. Since
 28.11.2026 the owner allows a full redesign: the old «Родной» look (decision 1, 11.11.2026) is evidence, not a
-binding style; root functionality stays.
+binding style; root functionality stays. Since 29.11.2026 the colours are binding again: the owner kept the v2 layout
+(tag `ui-v2-p54a`) but restored the «Родной» palette of p50a — green/yellow/orange/red bars, red «сверх», blue
+(link-colour) charts and heatmap, accent-filled segments, green «✓ хватает». Do not change the palette to win a critique.
 
 ## Evidence on Hand
 

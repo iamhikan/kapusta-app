@@ -133,7 +133,7 @@ test('«Здоровье»: над лимитами — сколько лими�
   assert.match(lines([view({ ...HEALTH, regulars: [] }).limitsHead])[0], /^Сверх лимита: [^;]+\.$/);
 });
 
-test('«Здоровье»: итог — строкой-выводом над строками лимитов и «Подробнее», обычным текстом (не только цветом); легенды нет', async () => {
+test('«Здоровье»: итог — строкой-выводом над строками лимитов и «Подробнее», обычным текстом (не только цветом); легенда — отдельно под ним (p50a)', async () => {
   const { limitsSummary } = await import('../js/limitrow.js');
   const box = limitsSummary(view(NOV).limitsHead);
   assert.ok(box.classes.includes('limits-sum'));
@@ -144,7 +144,7 @@ test('«Здоровье»: итог — строкой-выводом над с
   const src = readFileSync(new URL('../js/summary.js', import.meta.url), 'utf8');
   const at = (s) => src.indexOf(s);
   assert.ok(at('limitsSummary(v.limitsHead') > at("'Лимиты'") && at('limitsSummary(v.limitsHead') < at('limits-list'));
-  assert.ok(!src.includes('limitLegend'));
+  assert.ok(at('limitLegend(v.legend)') > at('limitsSummary(v.limitsHead') && at('limitLegend(v.legend)') < at('limits-list'), 'легенда — сразу под выводом (палитра p50a, 29.11)');
 });
 
 test('строка резерва — короткий вывод; из чего он — подробностью; что не покрыто — в итоге над лимитами словами', () => {
@@ -255,5 +255,5 @@ test('«Обмен валюты»: месяц с потерей — «−36» и
   assert.deepEqual(head(loss), ['−36', 'big-num', 'потеря на обмене', 'warn']);
   assert.ok(one(all(loss, 'card')[0], 'bar'), 'полоса — сколько нормы на потери ушло');
   const over = regularScreen('обмен валюты', fxHealth(700), [{ date: '2026-11-14', sum: 700, ops: [] }], 700);
-  assert.deepEqual(head(over), ['−700', 'big-num', 'потеря на обмене, сверх 112', 'over-word']);   // этап V: число — без красного
+  assert.deepEqual(head(over), ['−700', 'big-num bad', 'потеря на обмене, сверх 112', 'over-word']);   // палитра p50a (29.11): число красным
 });

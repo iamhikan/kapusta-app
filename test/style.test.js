@@ -321,15 +321,15 @@ test('правка 2: итог «Категорий» со сравнением 
   assert.ok(styleOf('strip').height, 'полоса долей');
 });
 
-test('правка 1 (ui-ux-pro-max): перерасход на полоске — штриховка, цвет не единственный признак; легенды нет (U1)', () => {
-  for (const sel of ['.bar .over']) {
+test('правка 1 (ui-ux-pro-max): перерасход на полоске — штриховка, цвет не единственный признак; легенда с образцом штриховки (палитра p50a, 29.11)', () => {
+  for (const sel of ['.bar .over', '.swatch-hatch']) {
     const d = decls(sel);
     assert.match(d['background-image'] || d.background || '', /repeating-linear-gradient/, sel);
   }
   assert.ok(decls('.limit-mark').width, 'метка лимита');
-  assert.deepEqual(decls('.swatch-hatch'), {}, 'образцов легенды нет');
-  // до метки — «лимит израсходован» нейтральным цветом в обеих темах (не красным)
-  assert.match(THEMES.light['--bar-used'], /var\(--fg\)/);
+  // сплошная часть — цветом состояния; «в плане» — зелёная в обеих темах (не нейтральная, как в v2)
+  assert.match(THEMES.light['--bar-used'], /var\(--bar-green\)/);
+  assert.match(THEMES.dark['--bar-used'], /var\(--bar-green\)/);
 });
 
 test('правка 4: имя в строке «Операций» — до двух строк, потом многоточие (было: одна строка, «Flying Tiger Sr…»)', () => {
@@ -367,8 +367,9 @@ test('правка 7: нажатие видно — подложка у стро
   assert.match(app, /addEventListener\('touchstart'/);
 });
 
-test('стенд p34a, R2: текущий месяц на столбцах — контуром, не штриховкой; кошелёк — строкой; «есть / нужно» — на одной высоте', () => {
-  assert.equal(decls('.chart .bar-col.partial').stroke, 'var(--bar-used)');
+test('стенд p34a, R2: текущий месяц на столбцах — акцентом 40 % и контуром, не штриховкой; кошелёк — строкой; «есть / нужно» — на одной высоте', () => {
+  assert.equal(decls('.chart .bar-col.partial').stroke, 'var(--accent)');   // палитра p50a (29.11): акцент вместо зелёного
+  assert.match(decls('.chart .bar-col.partial').fill, /var\(--accent\) 40%/);
   assert.doesNotMatch(css, /bars-partial|hatch-bg/);
   assert.equal(decls('.line.kv > .grow.kv-val')['flex-direction'], 'row');
   assert.equal(decls('.plan-cols > div')['justify-content'], 'space-between', 'подпись сверху, число снизу');

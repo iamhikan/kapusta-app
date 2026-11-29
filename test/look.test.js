@@ -12,17 +12,17 @@ import { planCard } from '../js/more.js';
 import { readFileSync } from 'node:fs';
 
 const OVER = { name: 'транспорт', spent: '24 900', limit: '5 800', over: 'сверх 19 100', fill: 5800 / 24900, limitAt: 5800 / 24900,
-  color: 'var(--muted)', state: 'сверх лимита, покрыто резервом', hint: 'покрыто резервом', covered: true };
+  color: 'var(--bar-orange)', state: 'сверх лимита, покрыто резервом', hint: 'покрыто резервом', covered: true };
 const UNDER = { name: 'путешествия', spent: '15 400', limit: '17 600', over: '', fill: 0.875, limitAt: null,
   color: 'var(--bar-used)', state: 'выше плана' };
 
 test('правка 1: строка сверх лимита — сплошная часть до метки лимита, дальше штриховка того же цвета; черты плана нет', () => {
   const row = limitRow(OVER, { plan: 0.43, open() {} });
   assert.equal(one(row, 'fill').style.width, '23.3%');
-  // редизайн U1: до метки — «лимит израсходован» нейтральным цветом, тревога — только штриховка за меткой
-  assert.equal(one(row, 'fill').style.background, 'var(--bar-used)');
+  // палитра p50a (29.11): сплошная часть и штриховка — одного цвета состояния (покрыто резервом — оранжевый)
+  assert.equal(one(row, 'fill').style.background, 'var(--bar-orange)');
   assert.equal(one(row, 'over').style.left, '23.3%');
-  assert.equal(one(row, 'over').style.color, 'var(--muted)');
+  assert.equal(one(row, 'over').style.color, 'var(--bar-orange)');
   assert.equal(one(row, 'limit-mark').style.left, '23.3%');
   assert.equal(one(row, 'plan-mark'), null);
 });
@@ -177,18 +177,18 @@ test('P6: строки с общим лимитом — полоса, подпи
     'лимит «еда вне дома»сверх 1 000', 'лимит «здоровье»сверх 1 000']);
 });
 
-test('этап V: экран категории со своим лимитом сверх — число без красного, «сверх N» словом, полоса с меткой и штриховкой', () => {
+test('палитра p50a: экран категории со своим лимитом сверх — шапка лимита: число красным, «сверх N» словом, полоса с меткой и штриховкой', () => {
   const screen = catsScreen(catsEntry({ name: 'транспорт', total: 6000, limit: { name: 'транспорт', own: true, limit: 2000, spent: 6000 },
     cats: [{ key: 'Expenses:Family:Transport:Taxi', name: 'такси', rsd: 6000, share: 1, prev: 1000, exact: true }], top: [] },
   'Expenses:Family:Transport'), { ...NAV, today: () => '2026-11-26' });
   const head = all(screen, 'card')[0];
-  assert.deepEqual(one(head, 'big-num').classes, ['big-num']);
+  assert.deepEqual(one(head, 'big-num').classes, ['big-num', 'bad']);   // палитра p50a (29.11): число сверх лимита — красным
   // T1: экран лимита начинается выводом — «Сверх 4 000.» словом предупреждения
   assert.equal(seen(one(head, 'over-word')).replace(/\s+/g, ' '), 'Сверх 4 000');
   assert.ok(head.classes.includes('limit-head'));
   assert.equal(one(head, 'limit-mark').style.left, '33.3%');
   assert.equal(one(head, 'over').style.color, 'var(--over)');
-  assert.equal(one(head, 'fill').style.background, 'var(--bar-used)');
+  assert.equal(one(head, 'fill').style.background, 'var(--over)');   // палитра p50a (29.11): сплошная часть — цветом состояния
 });
 
 // этап V, стенд (320 px, тёмная): шапка операций резерва — подпись «перерасход «красота», «транспорт», … · резерв покрыл

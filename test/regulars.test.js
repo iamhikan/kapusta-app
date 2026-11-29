@@ -221,12 +221,12 @@ test('E10, E13: сервер до E14 — нажимаются регулярн�
   assert.match(flat(seen(screen)), /ПР коммуналка/);
 });
 
-test('E10: коммуналка — против доли семьи, перебор — словом «сверх» и штриховкой за меткой (этап V: число без красного)', async () => {
+test('E10: коммуналка — против доли семьи, перебор — словом «сверх» и штриховкой за меткой (палитра p50a, 29.11: число красным)', async () => {
   const nav = navOf({ health: { '2026-11': await served(NOV) },
     budget: { '2026-11': await served(budgetOf('2026-11', NOV_REG, ALEKSEY)) },
     tx: { 'коммуналка 2026-11': { total: 13491, count: 2 } } });
   const h = header(opsScreen(await openFromBudget(nav, '2026-11', 'коммуналка'), nav));
-  assert.deepEqual(h, { sum: '13 491', note: 'сверх 1 446', tone: 'big-num', fill: '89.3%', mark: '89.3%', hatch: 'var(--over)', word: true,
+  assert.deepEqual(h, { sum: '13 491', note: 'сверх 1 446', tone: 'big-num bad', fill: '89.3%', mark: '89.3%', hatch: 'var(--over)', word: true,
     sub: 'В норме 12 045 · 2 записи · 1–20 ноября', basis: 'сумма в норме — доля семьи, среднее с 05.2026' });
 });
 
@@ -235,7 +235,7 @@ test('E10: спортпит — сумма в норме и конверт (на
     budget: { '2026-10': await served(budgetOf('2026-10', [row('спортпит', 2433, '(в ср. за 3 мес.)')])) },
     tx: { 'спортпит 2026-10': { total: 16232, count: 1 } } });
   const h = header(opsScreen(await openFromBudget(nav, '2026-10', 'спортпит'), nav));
-  assert.deepEqual(h, { sum: '16 232', note: 'сверх 6 499', tone: 'big-num', fill: '60.0%', mark: '60.0%', hatch: 'var(--over)', word: true,
+  assert.deepEqual(h, { sum: '16 232', note: 'сверх 6 499', tone: 'big-num bad', fill: '60.0%', mark: '60.0%', hatch: 'var(--over)', word: true,
     sub: 'В норме 2 433 + конверт 7 300 · 1 запись · 1–31 октября', basis: 'сумма в норме — среднее за 3 мес.' });
   // та же шапка — у строки перебора на «Здоровье» (решение 86): её тап — те же «Операции»
   const over = view(await served(OCT)).limits.find((l) => l.name === 'спортпит');
@@ -360,15 +360,15 @@ test('E14: жильё и кредит РФ нажимаются, как комм
   }
 });
 
-test('E14: жильё — платёж против суммы по договору; «сверх» (курс дня оплаты) — не красным', async () => {
+test('E14: жильё — платёж против суммы по договору; «сверх» (курс дня оплаты) — не красным, штриховка оранжевая (p50a)', async () => {
   const nav = navOf({ health: { '2026-11': await served(NOV14) },
     budget: { '2026-11': await served(budgetOf('2026-11', NOV_REG, ALEKSEY)) },
     tx: { 'жильё 2026-11': { total: 76460, count: 1 } } });
   const entry = await openFromBudget(nav, '2026-11', 'жильё');
   assert.deepEqual([entry.ctx.title, entry.ctx.params], ['Жильё', { regular: 'жильё' }]);
-  // курс дня оплаты — в «Потрачено за месяц» не идёт: штриховка серая, слово — без цвета предупреждения
+  // курс дня оплаты — в «Потрачено за месяц» не идёт: штриховка оранжевая (палитра p50a, 29.11), слово — без цвета предупреждения
   assert.deepEqual(header(opsScreen(entry, nav)), { sum: '76 460', note: 'сверх 70', tone: 'big-num', fill: '99.9%', mark: '99.9%',
-    hatch: 'var(--muted)', word: false,
+    hatch: 'var(--bar-orange)', word: false,
     sub: 'В норме 76 390 · 1 запись · 1–20 ноября', basis: 'сумма в норме — по договору 650 €' });
 });
 

@@ -281,11 +281,10 @@ function head(entry, nav) {
       : monthHome(entry.month, today, (m) => { entry.month = m; nav.focus('title'); loadOps(entry, nav); }),
     step: (dir) => { shift(dir); loadOps(entry, nav); } });
   return [month, h('section', { class: 'card pad stack' },
-    // этап V: число траты — без красного («+N» выигрыша — зелёным); «сверх N» — словом в чернилах предупреждения;
-    // полоса — как у строки лимита
+    // p50a: число сверх лимита — красным, «+N» выигрыша — зелёным; «сверх N» — словом; полоса — как у строки лимита
     // L1 (критика r15, п. 2): вердикт дня — первым, над числом
     v.verdict ? h('p', { class: 'day-verdict' }, v.verdict) : null,
-    h('div', { class: 'big' }, h('span', { class: v.tone === 'good' ? 'big-num good' : 'big-num' }, v.sum),
+    h('div', { class: 'big' }, h('span', { class: `big-num${v.tone ? ` ${v.tone}` : ''}` }, v.sum),
       // подпись — переносом по словам (big-of): у резерва она длинная — одной строкой раздувала страницу до 806 px
       h('span', { class: `${v.noteTone || (v.tone === 'bad' ? 'over-word' : 'muted')} big-of` }, v.note || 'RSD')),
     v.incomeNote ? h('p', { class: 'muted small day-income-note' }, v.incomeNote) : null,

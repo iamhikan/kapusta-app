@@ -4,7 +4,7 @@
 // Раньше экран собирал app.js — теперь здесь, чтобы тесты видели то, что видит человек.
 import { h, icon, tap, ICONS } from './dom.js';
 import { BOX, curve } from './chart.js';
-import { glyphLegend, limitRow, limitsSummary, meter, words } from './limitrow.js';
+import { glyphLegend, limitLegend, limitRow, limitsSummary, meter, words } from './limitrow.js';
 import { newOps } from './screens.js';
 import { captioned, order } from './pins.js';
 import { newLimit } from './catscreen.js';
@@ -29,7 +29,7 @@ export function summary(v, data = null) {
     h('div', { class: 'hero-num' },
       // решение 49: доля нормы — у «Потрачено»; норма — только в «из нормы N»
       h('span', { class: 'hero-label muted small' }, v.scale && v.scale.pct ? `${v.big.label} · ${v.scale.pct}` : v.big.label),
-      h('div', { class: 'big' }, h('span', { class: 'big-num' }, v.big.value),
+      h('div', { class: 'big' }, h('span', { class: `big-num${v.big.tone ? ` ${v.big.tone}` : ''}` }, v.big.value),
         // «из нормы 257 975 RSD» — переносом по словам, число и RSD — вместе (окно 195 px: было за краем)
         // W1 (критика 29.11, минимализм): в карточке вывода один термин — слово зоны; «норма» и «план на сегодня» —
         // в справке «?»
@@ -150,6 +150,7 @@ function limits(v, data, nav) {
     // Y1: «Как идут лимиты» из «Бюджета» ведёт сюда — заголовок с ключом фокуса
     h('div', { class: 'section-head' }, h('h2', { 'data-focus': 'limits', tabindex: '-1' }, 'Лимиты')),
     limitsSummary(v.limitsHead),
+    limitLegend(v.legend),
     glyphLegend(shown.map((l) => l.glyph || '')),
     h('section', { class: 'card list limits-list' },
       ...captioned(shown, { normGone: v.normGone, isLeft: (l) => !!l.left, leftLabel: v.leftLabel,

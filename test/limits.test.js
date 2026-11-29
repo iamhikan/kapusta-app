@@ -65,19 +65,20 @@ test('решение 82: цвет полоски и слово диктору �
   const v = view(await served(HEALTH));
   const row = (label) => v.limits.find((l) => l.name === label);
   const color = (label) => one(limitRow(row(label), { plan: v.plan, open() {} }), 'fill').style.background;
-  // covered: своё правило без строки резерва — красная; сверх лимита цвет состояния — у штриховки (редизайн U1)
-  assert.equal(one(limitRow(row('подарки'), { plan: v.plan, open() {} }), 'over').style.color, 'var(--muted)');
-  // этап V: в лимите заливка одна, нейтральная — состояние слышно словами диктора и видно по черте плана
+  // covered: цвет состояния сервера — оранжевая штриховка (палитра p50a, 29.11)
+  assert.equal(one(limitRow(row('подарки'), { plan: v.plan, open() {} }), 'over').style.color, 'var(--bar-orange)');
+  // в плане — зелёная заливка, состояние слышно ещё и словами диктора
   assert.equal(color('еда вне дома'), 'var(--bar-used)');
-  assert.equal(color('продукты'), 'var(--bar-used)');
+  assert.equal(color('продукты'), 'var(--bar-yellow)');   // выше плана — жёлтая
   const gifts = limitRow(row('подарки'), { plan: v.plan, open() {} });
   assert.equal(heard(gifts).replace(/\s+/g, ' ').trim(), 'Подарки: 8 000 из 5 000, сверх на 3 000, покрыто резервом');
   assert.ok(!all(gifts, 'bad').length, 'покрытый перерасход — без красного');
   // R1: после состояния — сколько ещё можно
   assert.match(heard(limitRow(row('еда вне дома'), { open() {} })), /в плане, осталось 860\s*$/);
   assert.match(heard(limitRow(row('продукты'), { open() {} })), /выше плана, осталось [\d\s]+$/);
-  // легенды цветов нет (редизайн U1): полоски объясняют себя, смысл — в справке «Лимиты»
-  assert.equal(v.legend, undefined);
+  // легенда цветов есть (палитра p50a, 29.11): оранжевая «покрыто резервом» — с образцом штриховки и меткой «лимит»
+  assert.deepEqual(v.legend.map((l) => l.text).slice(-2), ['покрыто резервом', 'лимит']);
+  assert.ok(v.legend.find((l) => l.text === 'покрыто резервом').hatch);
 });
 
 test('решение 82: резерв покрыл не всё — «частично» и красная, только когда сервер сказал over; суммы страница не сверяет', async () => {
@@ -90,7 +91,7 @@ test('решение 82: резерв покрыл не всё — «части�
   assert.deepEqual(v.reserve, ['Свои траты резерва — 0.', 'Покрыл перерасход других лимитов — 3\u00a0000.', 'Вместе — 3\u00a0000.',
     'Чей перерасход: «подарки», «банк и страховки».']);
   assert.equal(v.limits.find((l) => l.note).note, 'перерасход «подарки», «банк и страховки» · резерв покрыл 3 000');
-  assert.deepEqual(v.limits.filter((l) => l.over).map((l) => l.color), ['var(--muted)', 'var(--muted)']);
+  assert.deepEqual(v.limits.filter((l) => l.over).map((l) => l.color), ['var(--bar-orange)', 'var(--bar-orange)']);
   const short = { ...covered, limits: covered.limits.map((l) => (l.state === 'covered' ? { ...l, state: 'over' } : l)) };
   const s = view(await served(short));
   assert.deepEqual(s.reserve, ['Свои траты резерва — 0.', 'Покрыл перерасход других лимитов — 3\u00a0000.', 'Вместе — 3\u00a0000.',

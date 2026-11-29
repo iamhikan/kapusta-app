@@ -377,10 +377,10 @@ export function headView(ctx, body) {
           : `из ${fmt(lim)}`), tone: bad ? 'bad' : back ? 'good' : '',
     ...(loss && !over ? { noteTone: 'warn' } : {}),
     fill: lim == null || back ? null : lim > 0 ? Math.max(0, Math.min(1, body.total / lim)) : 1,
-    // этап V: полоса — как у строки лимита: сверх — метка лимита и штриховка (договорный платёж — серой: в «Потрачено»
-    // не идёт); в лимите — нейтральная заливка
+    // полоса — как у строки лимита: сверх — метка лимита и штриховка (договорный платёж — оранжевой, спокойно: в
+    // «Потрачено» не идёт); в лимите — зелёная заливка (палитра «Родной», p50a)
     bar: lim == null || back ? null : over ? { fill: Math.max(0, lim) / body.total, limitAt: Math.max(0, lim) / body.total,
-      color: bad ? 'var(--over)' : 'var(--muted)' }
+      color: bad ? 'var(--over)' : 'var(--bar-orange)' }
       : { fill: lim > 0 ? Math.max(0, Math.min(1, body.total / lim)) : 1, limitAt: null, color: 'var(--bar-used)' },
     sub: [lim == null ? '' : word, records(body.count), ctx.days ? '' : days].filter(Boolean).join(' · '),
     basis: lim != null && ctx.basis ? `сумма в норме — ${ctx.basis}` : '',

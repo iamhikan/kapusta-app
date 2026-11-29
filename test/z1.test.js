@@ -83,9 +83,9 @@ test('Z8: экран одного дня — «К сегодня», у пери�
   assert.equal(periodHome({ kind: 'custom', from: '2026-11-29', to: '2026-11-29' }, '2026-11-29', () => {}), null);
   assert.equal(periodHome({ kind: 'month', from: '2026-10-01', to: '2026-10-31' }, '2026-11-29', () => {}).label, 'К текущему периоду');
 });
-test('Q7: «Отложить» — точечный контур и светлая заливка; штриховки нет (она значит только «сверх»)', () => {
-  assert.match(css, /\.swatch-box\[style\*="--split-5"\] \{[^}]*dotted/);
-  assert.doesNotMatch(css.match(/\.swatch-box\[style\*="--split-5"\][^}]*\}/)[0], /repeating/);
+test('Q7: «Отложить» — сплошной зелёный (--split-5, палитра p50a, 29.11); штриховки и точечного контура нет (штриховка значит только «сверх»)', () => {
+  assert.match(css, /--split-5:\s*#1f8f4e;/);
+  assert.doesNotMatch(css, /\.swatch-box\[style\*="--split-5"\]/);
 });
 test('Z9: касание термина — не меньше 44 px при любой высоте строки', () => {
   assert.match(css, /\.term::after \{[^}]*inset: calc\(\(44px - 100%\) \/ -2\) -4px/);
@@ -94,9 +94,8 @@ test('Z8: кольцо фокуса на вопросе справки — сн�
   assert.match(css, /\.help-sheet h4:focus-visible \{ outline-offset: 3px; \}/);
 });
 
-// R13: сегмент «Отложить» в полосе — тот же точечный контур, что в легенде, не сплошной
-test('R13: сегмент «Отложить» в полосе — точечный контур, без сплошной обводки', () => {
-  const rules = css.match(/\.alloc > span\[style\*="--split-5"\][^{]*\{[^}]*\}/g).join('\n');
-  assert.match(rules, /dotted/);
-  assert.doesNotMatch(rules, /box-shadow/);
+// R13: сегмент «Отложить» в полосе — тот же сплошной зелёный, что в легенде; точечной обводки больше нет
+test('R13: сегмент «Отложить» в полосе — сплошной цвет, без точечного контура', () => {
+  assert.doesNotMatch(css, /\.alloc > span\[style\*="--split-5"\]/);
+  assert.doesNotMatch(css, /split-5[^}]*dotted/);
 });

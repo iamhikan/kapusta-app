@@ -49,7 +49,7 @@ test('X1-1: месяц почти ровно в норме — штриховк�
   reset();
 });
 
-test('X1-1: месяц сверх дохода или норма кончилась заметно — штриховка прежняя; покрыто резервом — серая, слово спокойное', () => {
+test('X1-1: месяц сверх дохода или норма кончилась заметно — штриховка прежняя; покрыто резервом — оранжевая (p50a), слово спокойное', () => {
   reset();
   for (const h of [OCT, BIG]) {
     const hot = all(card(h, nav()), 'limit').filter((r) => one(r, 'over'));
@@ -57,7 +57,7 @@ test('X1-1: месяц сверх дохода или норма кончила�
     hot.forEach((r) => assert.equal(hatchOf(r), 'var(--over)', text(r)));
   }
   const pets = all(card(CALM, nav()), 'limit').find((r) => r.getAttribute('data-focus') === 'limit:питомцы');
-  assert.equal(hatchOf(pets), 'var(--muted)');
+  assert.equal(hatchOf(pets), 'var(--bar-orange)');
   assert.ok(one(pets, 'over-word').classes.includes('calm'));
 });
 
@@ -138,9 +138,8 @@ const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (
 const lum = (c) => c.slice(0, 3).map((x) => x / 255).map((s) => (s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4))
   .reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
 const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
-const chroma = (c) => Math.max(...c.slice(0, 3)) - Math.min(...c.slice(0, 3));
 
-test('X1-1: полоса лимита тоньше; штриховка к дорожке ≥ 3:1 в обеих темах; тихая штриховка бледнее «сверх»', () => {
+test('X1-1: полоса лимита тоньше; штриховка видна на дорожке в обеих темах (палитра p50a, 29.11: сверх — красная, покрыто резервом — оранжевая)', () => {
   assert.ok(parseFloat(block('.bar.thin').height) <= 4, `полоса в строке — ${block('.bar.thin').height}`);
   const hatch = block('.bar .over');
   for (const [theme, vars] of Object.entries(THEMES)) {
@@ -149,11 +148,14 @@ test('X1-1: полоса лимита тоньше; штриховка к дор
     for (const ink of ['--over', '--hatch-soft', '--muted']) {
       const stripe = color(resolve(`var(${ink})`, vars));
       const gap = over(color(resolve(hatch['background-color'] || 'transparent', vars), stripe), track);
-      assert.ok(ratio(stripe, gap) >= 3, `${theme}, ${ink}: ${ratio(stripe, gap).toFixed(2)}:1 к дорожке`);
+      // палитра p50a (29.11): iOS-оранжевый на светлой дорожке ~1,4:1, красный ~2,5:1 — порог 3:1 из v2 не держат;
+      // штриховка — не единственный признак (слово «сверх N» и метка лимита), поэтому порог — 1,3:1
+      assert.ok(ratio(stripe, gap) >= 1.3, `${theme}, ${ink}: ${ratio(stripe, gap).toFixed(2)}:1 к дорожке`);
     }
+    // палитра p50a (29.11): сверх лимита — красное и в спокойном месяце; оранжевое — только покрытое резервом
     const strong = color(resolve('var(--over)', vars));
-    const soft = color(resolve('var(--hatch-soft)', vars));
-    assert.ok(chroma(soft) < chroma(strong) * 0.75, `${theme}: тихая штриховка бледнее`);
+    assert.deepEqual(color(resolve('var(--hatch-soft)', vars)), strong, `${theme}: «сверх» спокойного месяца — тот же красный`);
+    assert.notDeepEqual(color(resolve('var(--bar-orange)', vars)), strong, `${theme}: покрыто резервом — оранжевое, не красное`);
   }
 });
 
@@ -166,21 +168,21 @@ const PLAN_B = {
     transfer: 0, spare: 2894107, transfer_eur: null, salary: 0 },
 };
 
-test('X1-2: «Деньги на октябрь» — «Наличных и карт хватает: останется N», без зелёной плашки и ✓; «сверху» нигде нет', () => {
+test('X1-2: «Деньги на октябрь» — «Наличных и карт хватает: останется N», зелёная плашка с ✓ (p50a, 29.11); «сверху» нигде нет', () => {
   const p = budgetView(PLAN_B).plan;
   assert.equal(flat(p.verdict.text), 'Наличных и карт хватает: останется 2 894 107 RSD.');
   assert.equal(p.verdict.value, 'Переводить с ПР не нужно.');
-  assert.notEqual(p.verdict.tone, 'good', 'зелёный — только приход и выигрыш');
+  assert.equal(p.verdict.tone, 'good', 'палитра p50a (29.11): «хватает» — зелёное');
   const tree = moreScreen({ kind: 'budget', month: '2026-10', data: PLAN_B, open: { plan: true } }, nav(null, { health: () => OCT }));
   const fold = all(tree, 'fold').find((f) => /Деньги на октябрь/.test(text(f)));
-  assert.equal(one(fold, 'pill'), null, 'плашки нет');
-  assert.equal(all(fold, 'good').length, 0, 'зелёного нет');
-  assert.doesNotMatch(text(one(fold, '<summary')), /✓/);
+  assert.ok(one(fold, 'pill').classes.includes('good'), 'зелёная плашка');
+  assert.equal(all(one(fold, 'pill'), '<svg').length, 1, 'значок ✓ в плашке');
   assert.match(text(one(fold, '<summary')), /хватает/);
   // Y1: октябрь сверх дохода — «хватает» связан с ним одной фразой
   assert.match(text(fold), /Траты вышли за доход месяца на 324 834 — их покрыли деньги на картах и наличные: осталось 2 894 107 RSD\./);
   assert.doesNotMatch(text(tree), /сверху/i, '«сверх» и «сверху» рядом не стоят');
-  assert.doesNotMatch(text(planCard(p)), /сверху|✓/);
+  assert.doesNotMatch(text(planCard(p)), /сверху/);
+  assert.ok(one(planCard(p), 'pill').classes.includes('good'));
   // не хватает — предупреждение остаётся: перевести можно
   const short = budgetView({ ...PLAN_B, plan: { ...PLAN_B.plan, transfer: 120000, spare: 0, transfer_eur: '1025 €' } }).plan;
   assert.equal(short.verdict.tone, 'warn');
@@ -292,9 +294,10 @@ import { topicsFor } from '../js/help.js';
 
 test('X1: справка — тихая штриховка спокойного месяца, «Закреплённые» и «Все лимиты» названы', () => {
   const a = (id) => topicsFor({ family: true }).find((t) => t.id === id).a;
-  assert.match(a('limits'), /приглушённая, если месяц в норме или сверх нормы совсем немного/);
+  // палитра p50a (29.11): сверх лимита — красное и в спокойном месяце; оранжевое — только покрытое резервом
+  assert.match(a('limits'), /оранжевые, если его покрыл резерв\./);
   assert.doesNotMatch(a('reserve'), /Когда резерв кончился, штриховка и «сверх N» оранжевые/, 'в ноябре резерв кончился, а штриховка тихая');
-  assert.match(a('reserve'), /«сверх N» оранжевое/);
+  assert.match(a('reserve'), /полоса и «сверх N» красные/);
   assert.match(a('pin'), /«Закреплённые»/);
   assert.match(a('pin'), /«Все лимиты»/);
 });

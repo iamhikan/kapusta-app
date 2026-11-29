@@ -97,7 +97,7 @@ test('второстепенное — свёрнуто: лимиты по пл�
   assert.doesNotMatch(text(ang), /Доход|ПР|Отложить/);
 });
 
-test('доли дохода — нейтральными тонами: не цвет ссылки, не «сверх», не «в норме», не свои оранжевый и зелёный', () => {
+test('доли дохода — палитра p50a (29.11): акцент, коричневый, оранжевый, серый, зелёный; не токены состояния', () => {
   const v = budgetView(BUDGET, HEALTH);
   const colors = v.alloc.map((a) => a.color);
   assert.equal(new Set(colors).size, colors.length);
@@ -108,7 +108,8 @@ test('доли дохода — нейтральными тонами: не цв
   for (const n of [1, 2, 3, 4, 5]) {
     const m = new RegExp(`--split-${n}:\\s*([^;]+);`).exec(css);
     assert.ok(m, `--split-${n}`);
-    assert.doesNotMatch(m[1], /accent|over|good|warn|bad|link|#/, `--split-${n}: ${m[1]}`);
+    assert.doesNotMatch(m[1], /over|good|warn|bad|link/, `--split-${n}: ${m[1]}`);
+    assert.match(m[1], n === 1 ? /var\(--accent\)/ : /^#[0-9a-f]{6}$/i, `--split-${n}: ${m[1]}`);
   }
 });
 

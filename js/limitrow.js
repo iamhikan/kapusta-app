@@ -30,8 +30,9 @@ export function words(parts) {
     if (p.tone == null) return inner;
     // W1 (стенд, 195 px): точка — внутри кнопки термина, перед словом: кнопка переносится целиком, и точка оставалась
     // одна в строке над словом зоны
+    // слово зоны — цветом зоны, как плашка зоны в «Родном» (p50a)
     const dot = h('span', { class: `zone-dot ${p.tone || 'muted'}`, 'aria-hidden': 'true' });
-    return h('span', { class: 'zone-word' }, p.help ? term([dot, text], p.help, p.key) : [dot, text]);
+    return h('span', { class: `zone-word ${p.tone || 'muted'}` }, p.help ? term([dot, text], p.help, p.key) : [dot, text]);
   });
 }
 
@@ -56,14 +57,14 @@ export function limitSay(l) {
     .filter(Boolean).join(', ');
 }
 
-// полоса: в лимите — доля цветом состояния и черта плана; сверх — до метки лимита (limitAt) нейтральным «израсходовано»
-// (used; у полосы месяца — цвет зоны), дальше штриховка цвета состояния. Черта плана сверх лимита — только если её
+// полоса (палитра «Родной», p50a, возвращена 29.11.2026): в лимите — доля цветом состояния и черта плана; сверх —
+// сплошная часть до метки лимита (limitAt), дальше штриховка того же цвета. Черта плана сверх лимита — только если её
 // просят (сводка месяца: «план на сегодня»)
 // hair — тоньше строки (Y1: компактная строка сверх в спокойном месяце)
-export function meter({ fill, limitAt = null, plan = null, color = 'var(--bar-green)', used = 'var(--bar-used)', thin = true, hair = false }) {
+export function meter({ fill, limitAt = null, plan = null, color = 'var(--bar-green)', thin = true, hair = false }) {
   const at = limitAt == null ? null : pct(limitAt);
   return h('span', { class: hair ? 'bar hair' : thin ? 'bar thin' : 'bar', 'aria-hidden': 'true' },
-    h('span', { class: `fill${at ? ' to-mark' : ''}`, style: { width: pct(fill), background: at ? used : color } }),
+    h('span', { class: `fill${at ? ' to-mark' : ''}`, style: { width: pct(fill), background: color } }),
     at ? h('span', { class: 'over', style: { left: at, color } }) : null,
     at ? h('span', { class: 'limit-mark', style: { left: at } }) : null,
     plan == null ? null : h('span', { class: 'plan-mark soft', style: { left: pct(plan) } }));
@@ -72,6 +73,16 @@ export function meter({ fill, limitAt = null, plan = null, color = 'var(--bar-gr
 // полоска лимита (правка 1, ui-ux-pro-max 13.11): сверх лимита черты плана нет — лимит уже пройден. Общая с «Категориями»
 export function limitBar(l, plan = null, hair = false) {
   return meter({ fill: l.fill, limitAt: l.limitAt, plan: l.limitAt == null ? plan : null, color: l.color || 'var(--bar-green)', hair });
+}
+
+// легенда полос одной строкой под выводом «Лимитов» (палитра «Родной», p50a): цвет — образцом полоски, перерасход —
+// штриховкой, лимит — меткой. Диктору не нужна: состояние строки он слышит словами
+export function limitLegend(items) {
+  if (!items || !items.length) return null;
+  const swatch = (l) => (l.mark ? h('span', { class: 'swatch-mark' })
+    : h('span', { class: l.hatch ? 'swatch-hatch' : 'swatch-bar', style: l.hatch ? { color: l.color } : { background: l.color } }));
+  return h('div', { class: 'legend limit-legend muted small', 'aria-hidden': 'true' },
+    ...items.map((l) => h('span', { class: 'legend-item' }, swatch(l), l.text)));
 }
 
 // строка-вывод над лимитами «Здоровья» (S1, ревью ui2 P1: была сверка из пяти чисел и «Подробнее» под ней): одна
