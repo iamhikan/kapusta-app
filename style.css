@@ -653,7 +653,6 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .pin-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
 .pin-note { text-wrap: pretty; }
 .pin-toggle { gap: var(--space-2); }
-.pin-mark { display: inline-flex; align-items: center; margin-left: 2px; color: var(--muted); flex: none; }
 
 /* ——— 6. Узкое окно ———————————————————————————————————————————————————————————————————————————————————————— */
 
@@ -823,11 +822,9 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .pin-row { padding: 0 var(--space-4); }
 .pin-row.on { column-gap: var(--space-2); }
 .pin-state { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; font-weight: 600; }
-.pin-state > svg { color: var(--muted); flex: none; }
 .pin-row .pin-toggle { min-height: 44px; }   /* чип закрепления — касание 44 px (стенд T1: было 34) */
 /* узко (200 %, 195 px) — подпись чипа переносом, чип не шире строки (стенд T1: уходил за край) */
 .pin-row .chip-btn.pin-toggle { flex-shrink: 1; max-width: 100%; white-space: normal; text-align: left; }
-.pin-row .pin-toggle > svg { flex: none; }
 .pin-row.on .pin-toggle { font-weight: 600; }
 .pin-row.on .pin-note { flex-basis: 100%; margin-top: calc(-1 * var(--space-2)); }
 /* «К плану на день»: нормы на день почти нет — день не сравниваем: серой подложкой, без цвета оценки */

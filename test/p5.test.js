@@ -56,9 +56,10 @@ test('P5: закреплены оба вида — после группы ср�
     'limit:спорт', 'limit:одежда']);
 });
 
-test('P5: норма не кончилась — подписей нет, даже при закреплённом', () => {
+test('P5: норма не кончилась — подписи «осталось» нет; закреплённые — своей группой (X1: вместо булавки)', () => {
   const calm = { ...NOV, left: 100000, norm: 400000, spent: 100000 };
-  assert.deepEqual(healthFlow(pinned('продукты'), calm).filter((x) => x.startsWith('#')), []);
+  assert.deepEqual(healthFlow(pinned('продукты'), calm).filter((x) => x.startsWith('#')), ['# Закреплённые', '# Остальные']);
+  assert.deepEqual(healthFlow(pinned(), calm).filter((x) => x.startsWith('#')), [], 'не закреплено — подписей нет');
 });
 
 test('P5: «Бюджет» — те же группы при закреплённом лимите', () => {

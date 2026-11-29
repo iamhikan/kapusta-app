@@ -224,3 +224,33 @@ test('X1-3: экран лимита — подкатегория одна (са�
   assert.ok(one(pair, 'cats'));
 });
 
+
+// ——— 4. Закреплённый лимит — без булавки ———
+
+test('X1-4: закреплённый лимит — группой «Закреплённые», без значка-булавки; 📌 — только у обязательных', () => {
+  reset();
+  const pins = createPins(null);
+  pins.toggle('продукты');
+  for (const h of [NOV, CALM]) {
+    const list = card(h, nav(pins));
+    const caps = all(list, 'within-head').map(text);
+    assert.equal(caps[0], 'Закреплённые', `${h.zone.status}: группа названа`);
+    assert.equal(all(list, 'pin-mark').length, 0);
+    const row = all(list, 'limit').find((r) => r.getAttribute('data-focus') === 'limit:продукты');
+    assert.equal(all(row, '<svg').length, 1, 'у строки — только шеврон');
+    assert.match(heard(row), /закреплён/, 'диктор слышит');
+  }
+  // в норме — после закреплённых «Остальные», подписи про кончившуюся норму нет
+  assert.deepEqual(all(card(CALM, nav(pins)), 'within-head').map(text), ['Закреплённые', 'Остальные']);
+  // строка сама по себе — без значка
+  const bare = limitRow({ name: 'продукты', spent: '1', limit: '2', fill: 0.5, pinned: true }, { open() {} });
+  assert.equal(all(bare, '<svg').length, 1);
+  // экран лимита: кнопка и состояние — без булавки
+  const entry = {};
+  const n = nav(pins);
+  n.pins = pins;
+  assert.equal(all(pinControl('продукты', entry, n), '<svg').length, 0, 'закреплено — без булавки');
+  assert.equal(all(pinControl('одежда', entry, n), '<svg').length, 0, 'кнопка «Закрепить» — без булавки');
+  reset();
+});
+

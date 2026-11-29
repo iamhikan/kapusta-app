@@ -6,7 +6,6 @@
 // «лимит израсходован» (нейтральный цвет), тревога — только то, что за ней. Легенды цветов нет — смысл в справке.
 // Здесь же — общие кусочки грамматики экранов U1: термин справки (.term, лист — этап U2) и фраза из частей.
 import { h, icon, ICONS } from './dom.js';
-import { pinIcon } from './pins.js';
 
 const pct = (x) => `${(x * 100).toFixed(1)}%`;
 
@@ -82,7 +81,7 @@ export function limitsSummary(parts) {
 }
 
 // одна строка лимита на всех экранах (T1, критика A3, P2: было три вида — полоса, короткая строка, строка «Бюджета»):
-// имя, «N из M», полоса, под ней «сверх N» или «осталось N». l — строка view().limits, скрытого лимита или gauge
+// имя, «N из M», полоса, под ней «сверх N» или «осталось N». Закреплён — слышно диктору, на глаз — подпись группы. l — строка view().limits, скрытого лимита или gauge
 // «Бюджета»; plan — доля месяца для черты (null — без черты); open — по тапу
 export function limitRow(l, { plan = null, open }) {
   // под полосой: «сверх N» или «осталось N» (R1: в пределах лимита — сколько ещё можно) и подпись (покрыто резервом,
@@ -97,11 +96,11 @@ export function limitRow(l, { plan = null, open }) {
       h('span', { class: 'sr' }, limitSay(l)),
       h('span', { class: 'row', 'aria-hidden': 'true' },
         // значок регулярной (R-9): 🔁 или 📌 после имени, как в строке «Операций» и в чате. Имя и значок — одной группой:
-        // узко многоточие у имени, значок виден
+        // узко многоточие у имени, значок виден. X1 (критика 29.11, P3: булавка закреплённого рядом с 📌 — два значка-
+        // булавки в одном списке): у закреплённого значка нет — его группа подписана «Закреплённые» (captioned в pins.js)
         h('span', { class: 'limit-name' },
           l.glyph ? h('span', { class: 'limit-title' }, h('span', { class: 'ellipsis' }, rowName(l.name)),
-            h('span', { class: 'limit-glyph', title: `${GLYPH_WORDS[l.glyph]} трата` }, l.glyph)) : h('span', { class: 'ellipsis' }, rowName(l.name)),
-          l.pinned ? h('span', { class: 'pin-mark' }, pinIcon(13)) : null),
+            h('span', { class: 'limit-glyph', title: `${GLYPH_WORDS[l.glyph]} трата` }, l.glyph)) : h('span', { class: 'ellipsis' }, rowName(l.name))),
         h('span', { class: 'nowrap limit-sum' }, h('b', {}, l.spent), h('span', { class: 'muted small' }, ` из ${l.limit}`))),
       limitBar(l, plan),
       note),
