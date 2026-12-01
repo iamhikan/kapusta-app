@@ -119,3 +119,12 @@ test('М9: подгрузка при прокрутке — один живой 
     delete globalThis.IntersectionObserver;
   }
 });
+
+// М9: страница открыта через полночь — дата Мака из прошлого ответа устарела: «сегодня» снова идёт за телефоном
+test('М9: на телефоне наступил новый день после ответа Мака — «сегодня» идёт за телефоном', async () => {
+  const p = await open({ now: '2026-11-30T23:50:00', routes: [[/^\/api\/health/, { status: 200, body: { ...HEALTH, month: '2026-11', date: '2026-11-30', day: 30 } }], ...ROUTES] });
+  p.clock.now = '2026-12-01T00:10:00';
+  byKey(p.root, 'tab:ops').click();
+  await settle();
+  assert.match(p.calls.filter((c) => c.path.startsWith('/api/tx?')).at(-1).path, /from=2026-12-01/);
+});

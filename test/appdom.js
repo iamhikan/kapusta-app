@@ -105,5 +105,6 @@ export function page({ routes = [], cloud = {}, initData = 'user=1', now = '2026
   };
   const storage = {};
   const ls = { getItem: (k) => storage[k] ?? null, setItem: (k, v) => { storage[k] = String(v); } };
-  return { deps: { doc, win, tg, search, fetch, storage: () => ls, now: () => new Date(now) }, root, say, back, tg, store, calls };
+  const clock = { now };   // часы телефона: тест переводит их (clock.now = …)
+  return { deps: { doc, win, tg, search, fetch, storage: () => ls, now: () => new Date(clock.now) }, root, say, back, tg, store, calls, clock };
 }
