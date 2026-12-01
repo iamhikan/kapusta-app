@@ -136,3 +136,34 @@ test('правка 7: у открытой страницы есть пассив
   const doc = p.deps.doc;
   assert.ok((doc.handlers.touchstart || []).some((x) => x.opts && x.opts.passive));
 });
+
+// М4 (было: a11y.test копировал back() — так закрывает app.js): лист закрывают настоящие «Назад» Telegram и Escape
+const press = (p, key) => {
+  for (const { fn } of p.deps.doc.handlers.keydown || []) {
+    fn({ key, target: globalThis.document.activeElement, altKey: false, metaKey: false, ctrlKey: false, shiftKey: false, preventDefault() {} });
+  }
+};
+const focusKey = () => (globalThis.document.activeElement ? globalThis.document.activeElement.getAttribute('data-focus') : null);
+
+test('М4: лист «Фильтры» закрывают «Назад» Telegram и Escape — фокус возвращается на «Фильтры»', async () => {
+  const p = await open();
+  byKey(p.root, 'tab:ops').click();
+  await settle();
+  byKey(p.root, 'filters').focus();
+  byKey(p.root, 'filters').click();
+  await settle();
+  assert.ok(p.root.querySelector('.sheet-back'), 'лист открыт');
+  assert.equal(p.back.visible, true);
+  assert.equal(focusKey(), 'sheet');
+  p.back.click();
+  await settle();
+  assert.equal(p.root.querySelector('.sheet-back'), null);
+  assert.equal(focusKey(), 'filters');
+  assert.equal(p.back.visible, false);
+  byKey(p.root, 'filters').click();
+  await settle();
+  press(p, 'Escape');
+  await settle();
+  assert.equal(p.root.querySelector('.sheet-back'), null);
+  assert.equal(focusKey(), 'filters');
+});

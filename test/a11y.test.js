@@ -301,16 +301,7 @@ test('лист «Фильтры»: открыт — фокус в лист, aria
   assert.ok(!root.children.some((el) => el.hasAttribute('inert')), 'без листа фон живой');
 });
 
-test('лист «Фильтры» закрыли «Назад» или Escape — фокус на «Фильтры»', () => {
-  const { root, entry, n, p } = opsSetup();
-  byKey(root, 'filters').focus();
-  byKey(root, 'filters').click();
-  // так закрывает app.js: back() — фокус на returnTo(stack), лист убрать, перерисовать
-  p.focus(returnTo([entry]));
-  entry.sheet = false;
-  n.render();
-  assert.equal(focusKey(), 'filters');
-});
+// лист «Фильтры» закрыли «Назад» или Escape — фокус на «Фильтры»: на всём приложении, test/app.test.js (М4)
 
 // P5 (повтор ревью, управление): тап на iPhone кнопку не фокусирует — лист всё равно берёт фокус сам (фон inert, иначе
 // фокус остался бы в BODY), а при закрытии (Escape, «Показать», «Отмена», «Назад») возвращает его на кнопку-открывашку
