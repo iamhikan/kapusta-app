@@ -102,7 +102,13 @@ export function createApp({ doc = globalThis.document, win = globalThis.window, 
       await queue.drop(cloud, id);
       pending = await queue.load(cloud);
     },
-    changed: () => stale(),
+    changed() {
+      stale();
+      // смену дождались уже не на карточке («Назад» во время «Меняем…»): экран под ней сброшен — грузим его заново, иначе
+      // он так и стоит скелетом. На карточке — как раньше: списки грузятся по «Назад»
+      const top = stack[stack.length - 1];
+      if (top.kind === 'health') load(month); else if (top.kind !== 'card') open(top);
+    },
     accounts: () => accounts,
     family: () => familyWords(viewer),   // S9C: вида нет — слова для семьи
     balanceOf(account, m) {

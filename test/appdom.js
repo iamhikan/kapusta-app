@@ -99,7 +99,7 @@ export function page({ routes = [], cloud = {}, initData = 'user=1', now = '2026
     calls.push({ path, method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null });
     const hit = routes.find(([rx]) => rx.test(path));
     let a = hit ? hit[1] : { status: 404, body: { error: 'нет такого адреса' } };
-    if (typeof a === 'function') a = a(path, init);
+    if (typeof a === 'function') a = await a(path, init);   // ответ может ждать (обещание)
     if (a === 'down') throw new TypeError('Failed to fetch');
     return { status: a.status, ok: a.status >= 200 && a.status < 300, json: async () => a.body };
   };

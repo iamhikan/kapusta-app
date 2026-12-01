@@ -167,3 +167,29 @@ test('М4: лист «Фильтры» закрывают «Назад» Telegra
   assert.equal(p.root.querySelector('.sheet-back'), null);
   assert.equal(focusKey(), 'filters');
 });
+
+// Найдено на этапе front: «Назад» во время «Меняем…» закрывал карточку, а удачная смена потом сбрасывала список под ней —
+// «Операции» оставались скелетом загрузки без запроса, пока человек сам не сменит фильтр или вкладку
+test('смену категории дождались уже на «Операциях» («Назад» во время «Меняем…») — список грузится заново, не скелет', async () => {
+  const R = 'Expenses:Family:Restaurants';
+  const F = 'Expenses:Family:Food';
+  const card = { ...CARD, change: { accounts: [R], choices: [{ name: 'рестораны', account: R }, { name: 'продукты', account: F }] } };
+  let done;
+  const posted = new Promise((r) => { done = r; });
+  const p = await open({ routes: [[/\/category$/, () => posted], [/^\/api\/tx\/add%3A1$/, { status: 200, body: card }], ...ROUTES] });
+  byKey(p.root, 'tab:ops').click();
+  await settle();
+  byKey(p.root, 'op:add:1').click();
+  await settle();
+  byKey(p.root, 'recat').click();
+  byKey(p.root, `cat:${F}`).click();
+  byKey(p.root, 'sheet:submit').click();
+  await settle();
+  p.back.click();
+  await settle();
+  const before = p.calls.filter((c) => c.path.startsWith('/api/tx?')).length;
+  done({ status: 200, body: { card: { ...card, cats: ['продукты'], change: { ...card.change, accounts: [F] } } } });
+  await settle();
+  assert.ok(p.calls.filter((c) => c.path.startsWith('/api/tx?')).length > before, 'список запрошен заново');
+  assert.ok(byKey(p.root, 'op:add:1'), 'строки на месте, не скелет');
+});
