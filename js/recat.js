@@ -8,8 +8,10 @@ export const QUEUE = 'recat_queue';   // не health_*: снимок «Здор�
 const LIMIT = 4096;
 const OFTEN = 5;
 
-const nameOf = (card) => {
-  const names = new Map((card.change ? card.change.choices : []).map((c) => [c.account, c.name]));
+// имя категории словами сервера: из вариантов смены, иначе из проводок карточки (М18: Uncategorized в вариантах нет —
+// было «uncategorized»); хвост имени счёта — только если сервер имени не дал
+export const nameOf = (card) => {
+  const names = new Map([...(card.postings || []), ...(card.change ? card.change.choices : [])].map((c) => [c.account, c.name]));
   return (a) => names.get(a) || a.split(':').pop().toLowerCase();
 };
 

@@ -274,3 +274,16 @@ test('K1: у позиции без своей ветки чужие катего
   assert.deepEqual(v.often.map((c) => c.name).slice(0, 1), ['хозяйство']);
   assert.ok(!v.often.some((c) => c.name === 'банк'));
 });
+
+// М18 (стенд, фаза 6: add:817223 «Личные нужды 530» — «uncategorized»): текущей категории нет среди вариантов смены
+// (сервер их не даёт для Uncategorized) — её имя из проводок карточки, как его пишет сервер, а не хвост имени счёта
+test('М18: текущая категория вне вариантов смены — имя с сервера (проводки), не слово ledger', () => {
+  const U = 'Expenses:Family:Uncategorized';
+  const card = { ...CARD, ref: 'add:817223', where: 'Личные нужды', cats: ['личные нужды'],
+    change: { accounts: [U], choices: CHOICES },
+    postings: [{ account: U, name: 'личные нужды', number: 530 }, { account: 'Assets:Family:Cash:Aleksey:RSD', name: 'нал Алексея', number: -530 }] };
+  assert.equal(category(card).text, 'личные нужды');
+  const j = job(card, H, { id: 'u1', now: '2026-11-20T10:00:00' });
+  assert.equal(j.from, 'личные нужды');
+  assert.equal(result({ error: 'conflict', data: { now: [U] } }, j, (a) => a).kind, 'conflict');
+});

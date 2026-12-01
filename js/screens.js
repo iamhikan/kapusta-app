@@ -8,7 +8,7 @@ import { GLYPHS } from './catcolor.js';
 import { shiftMonth } from './health.js';
 import { canNext, periodEnd, periodInText, periodOf, periodTitle, shiftPeriod } from './period.js';
 import { loadOf, lost, offline } from './snapshot.js';
-import { body as jobBody, category, itemCats, job, path as jobPath, picker, result } from './recat.js';
+import { body as jobBody, category, itemCats, job, nameOf, path as jobPath, picker, result } from './recat.js';
 import { itemPrice } from './shop.js';
 import { FX, gaugeOf } from './regular.js';
 import { helpButton, term } from './help.js';
@@ -608,11 +608,6 @@ export async function loadCard(entry, nav) {
   nav.render();
 }
 
-const names = (card) => {
-  const m = new Map((card.change ? card.change.choices : []).map((c) => [c.account, c.name]));
-  return (a) => m.get(a) || a.split(':').pop().toLowerCase();
-};
-
 async function submit(entry, nav, to) {
   // одно нажатие — одна смена: кнопка «Меняем…» не нажимается, id нажатия защищает и от повтора из очереди
   const p = entry.picker;
@@ -640,7 +635,7 @@ async function sendMany(entry, nav, list, undoing) {
     if (p) { p.progress = i + 1; nav.render(); }
     const r = await nav.post(jobPath(j), jobBody(j));
     if (r.error === 'stale' || r.error === 'stranger') return nav.problem(r.error);
-    const res = result(r, j, names(entry.data));
+    const res = result(r, j, nameOf(entry.data));
     if (res.kind === 'done') { entry.data = r.data.card; done.push(j); } else if (res.kind === 'queued') waiting.push(j);
     else { stop = res; break; }
   }
@@ -675,7 +670,7 @@ async function send(entry, nav, j, undoing = false) {
   // смена ушла на сервер (из листа или «Повторить» у плашки) -> итог плашкой над карточкой
   const r = await nav.post(jobPath(j), jobBody(j));
   if (r.error === 'stale' || r.error === 'stranger') return nav.problem(r.error);
-  const res = result(r, j, names(entry.data));
+  const res = result(r, j, nameOf(entry.data));
   entry.picker = null;
   nav.focus(j.n == null ? 'recat' : `item:${j.n}`);
   if (res.kind === 'done') {
