@@ -6,8 +6,6 @@ import { MONTHS, MONTHS_OF as OF_MONTH, MONTHS_LOW as FOR_MONTH, upper } from '.
 const SYMBOL = { EUR: '€', RUB: '₽' };
 // fast — выше плана на сегодня (решение 46); none — месяц без курса, нормы нет (решение 81): плашка серая, как ⚪️ в чате
 const ZONE = { ok: 'good', fast: 'fast', savings: 'warn', over: 'bad', none: 'muted' };
-// решение 50: «тратим быстрее плана» шлёт сервер; прежний сервер (и снимок до p14a) — «быстрее плана»
-const OLD_WORD = { 'быстрее плана': 'тратим быстрее плана' };
 // палитра «Родной» (p50a, возвращена 29.11.2026): в плане — зелёная заливка (--bar-used), выше плана — жёлтая; сверх —
 // красная до метки лимита и красная штриховка за ней (--over); перерасход, который покрыл резерв (решение 63), —
 // оранжевый: спокойно. Легенда — строкой под выводом «Лимитов», смысл — ещё и в справке «Лимиты».
@@ -240,7 +238,7 @@ const zoneHelp = (z) => (z.status === 'over' && /дохода/.test(z.word) ? 'z
 const PLAIN = { ok: 'в норме', fast: 'тратим быстрее плана', savings: 'норма кончилась', none: 'нормы нет' };
 export function zoneWord(z) {
   if (z.status === 'over') return zoneHelp(z) === 'zone-income' ? 'сверх дохода' : 'перерасход';
-  return PLAIN[z.status] || OLD_WORD[z.word] || z.word;
+  return PLAIN[z.status] || z.word;
 }
 const zoneOf = (z, soft = false) => ({ word: zoneWord(z), tone: soft ? 'soft' : ZONE[z.status], help: zoneHelp(z) });
 

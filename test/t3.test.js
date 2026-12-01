@@ -86,13 +86,15 @@ test('эмодзи в справке — для глаз; диктор слыш�
   assert.ok(all(s, '<span').some((e) => e.attrs['aria-hidden'] === 'true' && e.kids.includes('🔁')));
 });
 
-test('подсказка «Значки … — что значат?» — слова диктору, значки только глазам', async () => {
-  const { marksHint } = await import('../js/screens.js');
-  const hint = marksHint();
+test('легенда значков над «Операциями» — слова диктору, значки только глазам', () => {
+  const op = { ref: 'add:1', date: '2026-11-12', where: 'Claude', kind: 'spend', cats: ['подписки'], src: 'UniCredit', regular: true,
+    mandatory: false, amount: { number: 22000, currency: 'RSD' }, rsd: 22000, receipt: false, source: '', by: 'Алексей' };
+  const entry = { ...newOps('2026-11'), pages: [{ days: [{ date: '2026-11-12', sum: 22000, ops: [op] }], total: 22000, count: 1, next: null }] };
+  const hint = one(opsScreen(entry, { ...navOf(200, {}), marksHidden: () => false }), 'marks-hint');
   const said = heard(hint).replace(/\s+/g, ' ');
   assert.doesNotMatch(said, /🔁|📌/);
-  assert.match(said, /Значки регулярных и обязательных трат — что значат\?/);
-  assert.ok(all(hint, '<span').some((e) => e.attrs['aria-hidden'] === 'true' && e.kids.join('').includes('🔁 📌')));
+  assert.match(said, /регулярная/);
+  assert.ok(all(hint, '<span').some((e) => e.attrs['aria-hidden'] === 'true' && e.kids.join('').includes('🔁')));
 });
 
 // ошибки

@@ -551,10 +551,6 @@ function marksBlock(entry, nav) {
   return h('p', { class: 'marks-hint small', 'data-say': null }, ...items, hint);
 }
 
-// T3: значки — глазам, слова — диктору (раньше эмодзи читались названиями картинок)
-export const marksHint = () => term('marks', 'Значки ', h('span', { 'aria-hidden': 'true' }, '🔁 📌'),
-  h('span', { class: 'sr' }, 'регулярных и обязательных трат'), ' — что значат?');
-
 export function opsScreen(entry, nav) {
   const list = days(entry);
   // категория в строке не нужна только на экране категории, лимита, регулярной; у экрана дня (R-2) — нужна: значок
