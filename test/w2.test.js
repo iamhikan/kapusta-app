@@ -1,7 +1,7 @@
 // Раунд 8, этап W2: возврат, кошелёк в карточке, фильтры, пустой поиск, «/» с любой вкладки. Числа придуманы.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardView, dayTotal, emptyText, filters, marksNote, opRow } from '../js/ops.js';
+import { cardView, dayTotal, emptyText, filters, opRow } from '../js/ops.js';
 import { bindKeys } from '../js/keys.js';
 
 const REFUND = { ref: 'add:r1', date: '2026-11-11', where: 'Univerexport', what: 'возврат бутылки', kind: 'spend',
@@ -46,7 +46,6 @@ test('трата не получает знака: «300 RSD», без «воз�
 test('итог дня: возвратов больше трат — «возврат +N», а не «−N»', () => {
   assert.equal(dayTotal({ sum: -300 }), 'возврат +300');
   assert.equal(dayTotal({ sum: 300 }), '300');
-  assert.ok(marksNote([{ days: [{ sum: -300 }] }]).some((l) => l.text.includes('возврат')));
 });
 
 test('фильтры: источники — обычными словами, значения те же', () => {

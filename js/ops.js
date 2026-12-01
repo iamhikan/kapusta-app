@@ -75,26 +75,6 @@ export function dayExtra(d) {
   return d.sum && d.plain != null && d.plain !== d.sum ? { label: 'без регулярных и обязательных', value: d.plain < 0 ? `+${whole(-d.plain)}` : whole(d.plain) } : null;   // L1: возврат — «+», как у итога дня
 }
 
-// R-4, R-8 (ревью 26.11): что значат 🔁 и 📌 — строками чата (apart сервера, names.APART_NOTE fin), «без 🔁📌» — если у
-// дня есть вторая сумма, минус — если день меньше нуля. Строка: glyph — значок для глаз, text — слова; say — вся строка
-// диктору, когда её вид для глаз — значками
-export function marksNote(pages) {
-  const lines = [...new Set(pages.flatMap((p) => p.apart || []))].map((n) => {
-    const [, glyph, text] = /^(\S+) — (.+)$/u.exec(n) || [];
-    return glyph ? { glyph, text: ` — ${text}.` } : { text: `${n}.` };
-  });
-  const days = pages.flatMap((p) => p.days || []);
-  if (days.some((d) => d.plain != null)) {
-    // повтор 2 ревью p48a, находка 3: у дня «без 🔁📌» здесь и «как в „Потрачено“» в «По дням» — разные числа (решения
-    // 97 и 98, ответ 2); вторая фраза говорит, почему
-    const why = '«Потрачено за месяц» и «По дням» считают и то, что они потратили сверх нормы.';
-    lines.push({ text: `«без\u00a0🔁📌» — траты дня совсем без них. ${why}`,   // «без» и значки не рвутся
-      say: `Вторая сумма дня — траты без регулярных и обязательных. ${why}` });
-  }
-  if (days.some((d) => d.sum < 0 || d.plain < 0)) lines.push({ text: '«возврат +N» — в этот день вернули больше, чем потратили.' });
-  return lines;
-}
-
 const cur = (number, currency) => `${money(number)}${currency in SYMBOL ? SYMBOL[currency] : ` ${currency}`}`;
 const full = (number, currency) => cur(number, currency) + (currency === 'RSD' ? ' RSD' : '');
 const [exactFull, exactMoney] = [full, money];

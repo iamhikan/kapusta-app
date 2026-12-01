@@ -6,7 +6,7 @@ import { basketView, PRICE_BOX, pricePath, priceView } from './shop.js';
 import { healthPath } from './api.js';
 import { budgetView } from './budget.js';
 import { daysView } from './days.js';
-import { failBody, newOps, TITLE } from './screens.js';
+import { failBody, newOps } from './screens.js';
 import { newLimit } from './catscreen.js';
 import { monthHome, monthNames, monthNav } from './monthnav.js';
 import { shiftMonth } from './health.js';
