@@ -128,3 +128,11 @@ test('М9: на телефоне наступил новый день после
   await settle();
   assert.match(p.calls.filter((c) => c.path.startsWith('/api/tx?')).at(-1).path, /from=2026-12-01/);
 });
+
+// правка 7 (М13: было — тест читал исходник app.js): на iOS :active у кнопок срабатывает, только если на странице есть
+// слушатель touchstart; пассивный — прокрутку не тормозит
+test('правка 7: у открытой страницы есть пассивный слушатель touchstart (нажатие видно на iOS)', async () => {
+  const p = await open();
+  const doc = p.deps.doc;
+  assert.ok((doc.handlers.touchstart || []).some((x) => x.opts && x.opts.passive));
+});

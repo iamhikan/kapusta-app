@@ -421,6 +421,7 @@ export function createApp({ doc = globalThis.document, win = globalThis.window, 
 
   function start() {
     if (!tg || !tg.initData) return problem('outside');
+    doc.addEventListener('touchstart', () => {}, { passive: true });   // правка 7: на iOS :active — только со слушателем touchstart
     tg.ready();
     tg.expand();
     theme();

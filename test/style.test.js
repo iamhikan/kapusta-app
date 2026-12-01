@@ -356,15 +356,13 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
-test('правка 7: нажатие видно — подложка у строк, чипов и кнопок, без сдвига; на iOS :active — со слушателем touchstart', () => {
+test('правка 7: нажатие видно — подложка у строк, чипов и кнопок, без сдвига (слушатель touchstart для iOS — test/app.test.js)', () => {
   const pressed = RULES.filter((r) => r.sels.some((s) => s.endsWith(':active')));
   const sels = pressed.flatMap((r) => r.sels);
   for (const el of ['.op:active', '.limit:active', '.cat-row:active', '.more:active', '.chip-btn:active', '.button:active']) {
     assert.ok(sels.includes(el), el);
   }
   for (const r of pressed) assert.ok(!r.decls.transform && !r.decls.margin && !r.decls.padding && !r.decls.border, 'без сдвига');
-  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
-  assert.match(app, /addEventListener\('touchstart'/);
 });
 
 test('стенд p34a, R2: текущий месяц на столбцах — акцентом 40 % и контуром, не штриховкой; кошелёк — строкой; «есть / нужно» — на одной высоте', () => {

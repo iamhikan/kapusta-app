@@ -70,7 +70,7 @@ export const settle = async (n = 60) => { for (let i = 0; i < n; i += 1) await n
 export function page({ routes = [], cloud = {}, initData = 'user=1', now = '2026-11-20T12:00:00', search = '?api=https://mac.tail0.ts.net' } = {}) {
   const doc = { createElement: (t) => new El(t), createElementNS: (_, t) => new El(t), body: new El('body'), activeElement: null,
     documentElement: new El('html'), handlers: {} };
-  doc.addEventListener = (ev, fn) => { (doc.handlers[ev] ||= []).push(fn); };
+  doc.addEventListener = (ev, fn, opts) => { (doc.handlers[ev] ||= []).push({ fn, opts }); };
   doc.querySelector = (sel) => doc.body.querySelector(sel);
   doc.querySelectorAll = (sel) => doc.body.querySelectorAll(sel);
   const root = new El('main');
