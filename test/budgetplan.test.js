@@ -119,3 +119,15 @@ test('регулярная выше обычного — пояснение сл
   assert.doesNotMatch(OVER_HINT, /разниц/);
   assert.doesNotMatch(OVER_HINT, /только то, что сверх нормы/);
 });
+
+// М16 (фаза 6): денег на начало месяца нет (0) — доли «нужно из того, что есть» нет: было «нужно — 100 % того, что есть»
+// и полная полоса
+test('М16: «Деньги на месяц» без денег на начало месяца — без доли и без полосы', () => {
+  const v = budgetView({ ...BUDGET, plan: { ...BUDGET.plan, have_rsd: 0, have: {} } }, HEALTH);
+  assert.equal(v.plan.ratio, '');
+  assert.equal(v.plan.fill, null);
+  const screen = screenOf({ ...BUDGET, plan: { ...BUDGET.plan, have_rsd: 0, have: {} } });
+  assert.match(seen(screen), /Нужно на месяц/);
+  assert.doesNotMatch(seen(screen), /того, что есть/);
+  assert.equal(all(screen, 'plan-fill').length, 0);
+});

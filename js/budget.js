@@ -172,7 +172,7 @@ function overOf(h) {
 function planView(p, word, month, over = null) {
   const m = Number(month.slice(5));
   const have = Object.fromEntries(Object.entries(p.have).filter(([, v]) => v));   // динары первыми, как в остатках
-  const share = p.have_rsd > 0 ? p.need / p.have_rsd : 1;
+  const share = p.have_rsd > 0 ? p.need / p.have_rsd : null;   // М16: денег на 1-е нет — доли нет (было «100 %»)
   return {
     title: `Деньги на ${word}`,
     verdict: p.transfer
@@ -187,8 +187,8 @@ function planView(p, word, month, over = null) {
     // итог «≈» по курсу НБС, слагаемые через «+» — в разбивке (ревью: «1 752 566» над «175 362 RSD» — как опечатка)
     have: { label: `Наличные и карты на 1 ${OF_MONTH[m - 1]}`, value: `≈ ${fmt(p.have_rsd)}`, sub: `${amountLines(have).join(' + ')} по курсу НБС` },
     need: { label: 'Нужно на месяц', value: fmt(p.need) },
-    fill: Math.max(0, Math.min(1, share)),
-    ratio: `нужно — ${Math.round(share * 100)} % того, что есть`,
+    fill: share == null ? null : Math.max(0, Math.min(1, share)),
+    ratio: share == null ? '' : `нужно — ${Math.round(share * 100)} % того, что есть`,
     parts: p.parts.map((x) => `${x.name} ${fmt(x.rsd)}`),
     salary: p.salary ? `Зарплата ~${fmt(p.salary)} придёт в конце месяца и уйдёт в остаток к 1 ${OF_MONTH[m % 12]}.` : '',
   };

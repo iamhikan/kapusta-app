@@ -399,7 +399,8 @@ export function view(h) {
   const zone = zoneOf(h.zone, rated && h.zone.status === 'savings' && quiet);
 
   const limits = h.limits.map((l) => {
-    const share = l.limit ? l.spent / l.limit : 0;
+    // М16: лимит 0 с тратами — сверх (как полоса «Категорий»): штриховка от начала, строка — выше строк в пределах
+    const share = l.limit > 0 ? l.spent / l.limit : l.spent > 0 ? Infinity : 0;
     const calm = l.state === 'covered';   // решение 63: перерасход покрыл резерв — так сказал сервер
     // правка 1 (ui-ux-pro-max, 13.11): сверх лимита шкала строки — до потраченного; limitAt — метка лимита и начало штриховки
     const limitAt = share > 1 ? l.limit / l.spent : null;

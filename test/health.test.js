@@ -393,3 +393,15 @@ test('R-21: норма 0 или меньше — причина словами �
   assert.equal(view(NOW).why, '');
   assert.doesNotMatch(seen(summary(view(NOW))), /Доход месяца/);
 });
+
+// М16 (фаза 6): лимит 0 с тратами — сверх, как полоса «Категорий» (cats.js barOf): вся полоса — штриховка от начала, строка —
+// выше строк в пределах. Было: пустая полоска и строка в конце списка
+test('М16: лимит 0 с тратами — сверх: полоса штриховкой от начала, строка выше строк в пределах', () => {
+  const v = view({ ...NOW, limits: [...NOW.limits, L('подарки', 500, 0, 'over')] });
+  const gift = v.limits.find((l) => l.key === 'подарки');
+  assert.deepEqual([gift.fill, gift.limitAt], [0, 0]);
+  assert.match(gift.over, /^сверх\s500$/);
+  assert.ok(v.limits.indexOf(gift) < v.limits.findIndex((l) => l.key === 'путешествия'), 'сверх — выше строк в пределах');
+  const zero = view({ ...NOW, limits: [...NOW.limits, L('подарки', 0, 0, 'ok')] }).limits.find((l) => l.key === 'подарки');
+  assert.deepEqual([zero.fill, zero.limitAt], [0, null], 'лимит 0 без трат — пустая полоса');
+});
