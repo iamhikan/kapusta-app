@@ -10,7 +10,7 @@ const tried = [];
 let broken = false;
 globalThis.Telegram = { WebApp: { openLink: (url) => { if (broken) throw new Error('old client'); opened.push(url); } } };
 globalThis.window = { open: (...args) => { tried.push(args); } };
-const { cardScreen } = await import('../js/screens.js');
+const { cardScreen } = await import('../js/card.js');
 const { cardView } = await import('../js/ops.js');
 
 const TAX = 'https://suf.purs.gov.rs/v/?vl=A1B2';

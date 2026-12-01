@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { all, one, seen, heard } from './fakedom.js';
-import { cardScreen } from '../js/screens.js';
+import { cardScreen } from '../js/card.js';
 import { picker, itemCats } from '../js/recat.js';
 import { actionOf, bindKeys, retap } from '../js/keys.js';
 

@@ -4,7 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { all, heard, one, seen } from './fakedom.js';
-import { cardScreen, opsScreen } from '../js/screens.js';
+import { opsScreen } from '../js/screens.js';
+import { cardScreen } from '../js/card.js';
 
 // текст для глаз: значки 🔁📌 видны, хоть и скрыты от диктора; .sr — нет
 const eye = (el) => (typeof el === 'string' ? el : !el || !el.kids || el.classes.includes('sr') ? '' : el.kids.map(eye).join(''));

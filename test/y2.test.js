@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { all, one, seen } from './fakedom.js';
 import { createRecent } from '../js/recent.js';
-import { cardScreen, newOps, opsScreen } from '../js/screens.js';
+import { newOps, opsScreen } from '../js/screens.js';
+import { cardScreen } from '../js/card.js';
 import { cardView } from '../js/ops.js';
 
 const nb = (s) => s.replace(/ /g, ' ');

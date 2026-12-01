@@ -4,7 +4,8 @@
 import { apiBase, get, healthPath, post, refusedStep, screen } from './api.js';
 import { balanceRow, shiftMonth, view } from './health.js';
 import { tap, tg as TG } from './dom.js';
-import { cardScreen, loadCard, loadOps, newOps, opsScreen, problemScreen } from './screens.js';
+import { loadOps, newOps, opsScreen, problemScreen } from './screens.js';
+import { cardScreen, loadCard } from './card.js';
 import { catsScreen, loadCats, movePeriod, newCatsTab } from './catscreen.js';
 import { isPeriod, periodOf, shiftPeriod } from './period.js';
 import { familyWords, keepView, onSnapshot, restore, save, viewOf } from './snapshot.js';

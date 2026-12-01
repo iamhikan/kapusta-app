@@ -6,7 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { all, one, seen } from './fakedom.js';
 import { get, refusedStep, screen } from '../js/api.js';
-import { cardScreen, loadCard, loadOps, newOps, opsScreen, problemScreen } from '../js/screens.js';
+import { loadOps, newOps, opsScreen, problemScreen } from '../js/screens.js';
+import { cardScreen, loadCard } from '../js/card.js';
 import { catsScreen, loadCats, newCats } from '../js/catscreen.js';
 import { loadMore, moreScreen } from '../js/more.js';
 

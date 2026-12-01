@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { all, seen } from './fakedom.js';
 import { get, post } from '../js/api.js';
-import { cardScreen, loadCard } from '../js/screens.js';
+import { cardScreen, loadCard } from '../js/card.js';
 
 const BASE = 'https://mac.tail0.ts.net';
 const NOBODY = Symbol('тело не JSON');

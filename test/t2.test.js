@@ -196,7 +196,7 @@ test('T2 категории: у подкатегорий вида периода
 
 // ——— 1. Смена категории: последствие на виду, «Все категории» с меткой, одна галочка ———
 import { picker } from '../js/recat.js';
-import { cardScreen } from '../js/screens.js';
+import { cardScreen } from '../js/card.js';
 
 const H = 'Expenses:Family:Household';
 const HY = 'Expenses:Family:Hygiene';

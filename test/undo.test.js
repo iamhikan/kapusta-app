@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { all, one, seen } from './fakedom.js';
 import { post } from '../js/api.js';
-import { cardScreen } from '../js/screens.js';
+import { cardScreen } from '../js/card.js';
 
 const BASE = 'https://mac.tail0.ts.net';
 const tick = () => new Promise((r) => setImmediate(r));

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { all, seen } from './fakedom.js';
-import { cardScreen } from '../js/screens.js';
+import { cardScreen } from '../js/card.js';
 import { picker } from '../js/recat.js';
 import { headView } from '../js/ops.js';
 

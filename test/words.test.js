@@ -2,7 +2,7 @@
 // Экраны собираются на поддельном DOM. Числа в тестах придуманы.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardScreen } from '../js/screens.js';
+import { cardScreen } from '../js/card.js';
 import { catsScreen } from '../js/catscreen.js';
 import { emptyText } from '../js/ops.js';
 
