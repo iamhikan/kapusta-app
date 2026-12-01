@@ -585,10 +585,13 @@ export function opsScreen(entry, nav) {
   const top = entry.ctx ? [head(entry, nav), pinToggle(entry, nav)] : [entry.f.account ? accountHead(entry, nav) : null, toolbar(entry, nav)];
   const screen = h('div', { class: 'screen with-tabs' }, top, body,
     entry.sheet ? sheet(entry, nav) : null);
+  // долистали до конца — следующие 50 сами. М9: наблюдатель один на список — прежний (у прошлой перерисовки) отключаем
+  if (entry.seen) { entry.seen.disconnect(); entry.seen = null; }
   const more = screen.querySelector('.more');
-  if (more && 'IntersectionObserver' in globalThis) {           // долистали до конца — следующие 50 сами
+  if (more && 'IntersectionObserver' in globalThis) {
     const seen = new IntersectionObserver((xs) => { if (xs.some((x) => x.isIntersecting)) { seen.disconnect(); loadOps(entry, nav, true); } });
     seen.observe(more);
+    entry.seen = seen;
   }
   return screen;
 }

@@ -89,3 +89,33 @@ test('М17: смену из очереди fin отклонил — при от�
   assert.doesNotMatch(seen(p.root), /Не сменили/);
   assert.match(seen(p.root), /Ноябрь 2026/);
 });
+
+// М9: «сегодня» страницы — дата Мака (date из «Здоровья» идущего месяца), а не телефона: телефон в другом поясе или с
+// неверными часами открывал «Операции» прошлого месяца, когда «Здоровье» уже показывало новый
+test('М9: «сегодня» — дата Мака: на телефоне ещё 30 ноября, на Маке 1 декабря — «Операции» декабря', async () => {
+  const dec = { ...HEALTH, month: '2026-12', date: '2026-12-01', day: 1, days: 31 };
+  const p = await open({ now: '2026-11-30T23:30:00', routes: [[/^\/api\/health/, { status: 200, body: dec }], ...ROUTES] });
+  assert.match(seen(p.root), /Декабрь 2026/);
+  byKey(p.root, 'tab:ops').click();
+  await settle();
+  const tx = p.calls.filter((c) => c.path.startsWith('/api/tx?'));
+  assert.match(tx.at(-1).path, /from=2026-12-01/);
+  assert.match(seen(p.root), /Декабрь 2026/);
+});
+
+// М9: долистали до «Показать ещё» — следующие 50 сами (IntersectionObserver). Было: новый наблюдатель на каждую перерисовку,
+// прежние не отключались и держали старые экраны
+test('М9: подгрузка при прокрутке — один живой наблюдатель на список, сколько бы раз экран ни перерисовывался', async () => {
+  const live = new Set();
+  globalThis.IntersectionObserver = class { constructor(cb) { this.cb = cb; live.add(this); } observe() {} disconnect() { live.delete(this); } };
+  try {
+    const p = await open({ routes: [[/^\/api\/tx\?/, { status: 200, body: { ...OPS, next: 'c50' } }], ...ROUTES] });
+    byKey(p.root, 'tab:ops').click();
+    await settle();
+    for (let i = 0; i < 3; i += 1) { byKey(p.root, 'transfers').click(); await settle(); }
+    assert.ok(byKey(p.root, 'ops-more'), 'есть «Показать ещё»');
+    assert.equal(live.size, 1);
+  } finally {
+    delete globalThis.IntersectionObserver;
+  }
+});

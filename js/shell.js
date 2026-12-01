@@ -54,7 +54,11 @@ export function createApp({ doc = globalThis.document, win = globalThis.window, 
   // сбрасывает: остатки от неё не меняются
   const balanceViews = new Map();
 
+  // М9: «сегодня» — дата Мака: у идущего месяца date ответа «Здоровья» — сегодня на Маке (closed — не сегодня). До ответа и
+  // без Мака — дата телефона
+  let macDay = null;
   const today = () => {
+    if (macDay) return macDay;
     const d = now();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   };
@@ -344,6 +348,7 @@ export function createApp({ doc = globalThis.document, win = globalThis.window, 
     if (onSnapshot(r.error)) return offlineHealth(mine, r.error, r.detail);
     if (r.error) return failed(mine, r.error, r.detail);
     month = r.data.month;
+    if (!r.data.closed && /^\d{4}-\d{2}-\d{2}$/.test(r.data.date || '')) macDay = r.data.date;
     cache.set(month, r.data);
     const fresh = view(r.data);
     accounts = fresh.accounts;
