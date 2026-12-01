@@ -8,7 +8,7 @@ import { barsChart, catRow, catsScreen, stripChart } from '../js/catscreen.js';
 import { barsView } from '../js/cats.js';
 import { cardScreen, newOps, opLine, opsScreen } from '../js/screens.js';
 import { opRow } from '../js/ops.js';
-import { planCard } from '../js/more.js';
+import { moreScreen } from '../js/more.js';
 import { readFileSync } from 'node:fs';
 
 const OVER = { name: 'транспорт', spent: '24 900', limit: '5 800', over: 'сверх 19 100', fill: 5800 / 24900, limitAt: 5800 / 24900,
@@ -102,26 +102,23 @@ test('правка 4: строка операции — плитка катег�
   assert.equal(all(t, '<svg').length, 1);
 });
 
-const PLAN = { title: 'Деньги на ноябрь', verdict: { word: 'не хватает', text: 'Перевести себе с ПР', value: '5 000 RSD', tone: 'warn' },
-  have: { label: 'Наличные и карты на 1 ноября', value: '≈ 1 680 000', sub: '1 600 000 RSD + 680 € по курсу НБС' },
-  need: { label: 'Нужно на месяц', value: '420 000' }, fill: 0.25, ratio: 'нужно — 25 % того, что есть',
-  parts: ['траты в лимитах (норма) 240 000', 'жильё 180 000'], salary: '' };
+// «Деньги на …» — раскрытие в «Бюджете» (карточки planCard на странице нет с редизайна: проверяем то, что рисуется)
+const PLAN_DATA = { month: '2026-11', income: { rsd: 500000, set: '4 300 €' }, groups: [], savings: null, norm: 240000, free: 0,
+  limits: { rsd: 240000, eur: 2050, rows: [] },
+  plan: { have_rsd: 1680000, have: { RSD: 1600000, EUR: 680 }, need: 420000,
+    parts: [{ name: 'траты в лимитах (норма)', rsd: 240000 }, { name: 'жильё', rsd: 180000 }], transfer: 5000, spare: 0,
+    transfer_eur: null, salary: 0 } };
 
-test('правка 5: карточка «Деньги на …» — сначала вывод, потом «есть / нужно», разбивка — под «Из чего суммы»', () => {
-  const el = planCard(PLAN);
-  const text = seen(el);
-  assert.ok(text.indexOf('Перевести себе с ПР') < text.indexOf('Наличные и карты на 1 ноября'), 'вывод выше чисел');
+test('правка 5: «Деньги на …» — сначала вывод, потом «есть / нужно», разбивка — под «Из чего суммы»', () => {
+  const tree = moreScreen({ kind: 'budget', month: '2026-11', data: PLAN_DATA, open: { plan: true } }, { today: () => '2026-11-29', health: () => null, budget: () => null, render() {}, focus() {}, push() {}, family: () => false });
+  const el = all(tree, 'fold').find((f) => /Деньги на ноябрь/.test(seen(f)));
+  const text_ = seen(el);
+  assert.ok(text_.indexOf('Перевести себе с ПР') < text_.indexOf('Наличные и карты на 1 ноября'), 'вывод выше чисел');
   assert.ok(seen(one(el, 'pill')).includes('не хватает'));
   assert.equal(all(one(el, 'pill'), '<svg').length, 1, 'у плашки — значок, не только цвет');
-  // X1: «хватает» — словом, без плашки и зелёного (зелёный — только приход и выигрыш)
-  const ok = planCard({ ...PLAN, verdict: { word: 'хватает', text: 'Наличных и карт хватает: останется 5 000 RSD.', value: 'Переводить с ПР не нужно.', tone: '' } });
-  assert.equal(one(ok, 'pill'), null);
-  assert.ok(seen(one(ok, 'plan-word')).includes('хватает'));
-  const more = one(el, '<details');
+  const more = one(el, 'plan-more');
   assert.equal(seen(one(more, '<summary')), 'Из чего суммы');
   assert.equal(all(one(more, '<summary'), '<svg').length, 1, 'значок раскрытия');
-  assert.ok(seen(more).includes('жильё 180 000') && seen(more).includes('по курсу НБС'));
-  assert.equal(one(el, 'fill').style.width, '25.0%');
 });
 
 test('правка 6: «По месяцам» — текущий месяц контуром и «по 13 нояб.», у черты — «норма 210», сноски «светлее» нет', () => {

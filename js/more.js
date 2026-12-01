@@ -249,14 +249,9 @@ const WARN = ['M12 7v6', 'M12 17h.01'];
 // ниже «есть / нужно» числами и полоса; разбивка сумм — под «Из чего суммы» (details: раскрыть может и диктор).
 // «хватает» — зелёной плашкой с ✓, «не хватает» — плашкой с «!» (палитра «Родной», p50a)
 const OK = 'M5 12.5l4.5 4.5L19 7.5';
-const pill = (v) => (v.tone ? h('span', { class: `pill ${v.tone}` }, icon(v.tone === 'good' ? OK : WARN, 14), v.word) : h('span', { class: 'nowrap plan-word' }, v.word));
+const pill = (v) => h('span', { class: `pill ${v.tone}` }, icon(v.tone === 'good' ? OK : WARN, 14), v.word);   // tone — good или warn
 
-export function planCard(p) {
-  return h('section', { class: 'card pad stack plan' },
-    h('div', { class: 'plan-head' }, h('span', { class: 'title' }, p.title), pill(p.verdict)), ...planBody(p));
-}
-
-// R1: тело «Денег на …» — и в карточке, и раскрытием в «Бюджете» (заголовок с плашкой — в заголовке раскрытия)
+// R1: тело «Денег на …» — раскрытием в «Бюджете» (заголовок с плашкой — в заголовке раскрытия)
 function planBody(p) {
   const v = p.verdict;
   return [

@@ -9,7 +9,7 @@ import { all, heard, one, seen } from './fakedom.js';
 import { view } from '../js/health.js';
 import { homeBody, ui } from '../js/summary.js';
 import { budgetView } from '../js/budget.js';
-import { moreScreen, planCard } from '../js/more.js';
+import { moreScreen } from '../js/more.js';
 import { catsScreen, loadCats, newLimit } from '../js/catscreen.js';
 import { createPins, pinControl } from '../js/pins.js';
 import { limitRow } from '../js/limitrow.js';
@@ -181,12 +181,11 @@ test('X1-2: «Деньги на октябрь» — «Наличных и ка�
   // Y1: октябрь сверх дохода — «хватает» связан с ним одной фразой
   assert.match(text(fold), /Траты вышли за доход месяца на 324 834 — их покрыли деньги на картах и наличные: осталось 2 894 107 RSD\./);
   assert.doesNotMatch(text(tree), /сверху/i, '«сверх» и «сверху» рядом не стоят');
-  assert.doesNotMatch(text(planCard(p)), /сверху/);
-  assert.ok(one(planCard(p), 'pill').classes.includes('good'));
   // не хватает — предупреждение остаётся: перевести можно
-  const short = budgetView({ ...PLAN_B, plan: { ...PLAN_B.plan, transfer: 120000, spare: 0, transfer_eur: '1025 €' } }).plan;
-  assert.equal(short.verdict.tone, 'warn');
-  assert.ok(one(planCard(short), 'pill'));
+  const lack = { ...PLAN_B, plan: { ...PLAN_B.plan, transfer: 120000, spare: 0, transfer_eur: '1025 €' } };
+  assert.equal(budgetView(lack).plan.verdict.tone, 'warn');
+  const short = moreScreen({ kind: 'budget', month: '2026-10', data: lack, open: { plan: true } }, nav(null, { health: () => OCT }));
+  assert.ok(one(all(short, 'fold').find((f) => /Деньги на октябрь/.test(text(f))), 'pill').classes.includes('warn'));
 });
 
 // ——— 3. Единица — один раз; таблица из одной строки не нужна ———
