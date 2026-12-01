@@ -9,7 +9,8 @@ import { arm, undoOf } from './undo.js';
 import { cap } from './cats.js';
 import { upper } from './fmt.js';
 import { answer, turn } from './load.js';
-import { DIALOG, TITLE, detailNode, failBody, isFamily, mark, newOps, splitSum } from './screens.js';
+import { DIALOG, detailNode, failBody, isFamily, mark, newOps, splitSum } from './screens.js';
+import { TITLE } from './monthnav.js';
 
 const TREND = ['M3 17l6-6 4 4 8-8', 'M15 7h6v6'];   // Y2: «история цены» — линия вверх
 

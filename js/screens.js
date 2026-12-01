@@ -14,13 +14,11 @@ import { term } from './help.js';
 import { limitBar } from './limitrow.js';
 import { searchBits, searchKey } from './recent.js';
 import { pinToggle } from './pins.js';
-import { monthHome, monthNames, monthNav, periodHome, periodNames, stepKey, TITLE } from './monthnav.js';
+import { monthHome, monthNames, monthNav, periodHome, periodNames, TITLE } from './monthnav.js';
 import { upper } from './fmt.js';
 import { answer, turn } from './load.js';
 
-// фаза 15: ключи фокуса (js/a11y.js). Заголовок открытого экрана и лист принимают фокус скриптом; стрелка «вперёд»
-// неактивна у текущего месяца — фокус на «назад»
-export { TITLE, stepKey };
+// фаза 15: ключи фокуса (js/a11y.js). Заголовок открытого экрана (TITLE, js/monthnav.js) и лист принимают фокус скриптом
 export const DIALOG = { role: 'dialog', 'aria-modal': 'true', tabindex: '-1', 'data-focus': 'sheet' };
 
 // шапка «Здоровья»: месяц и стрелки; в снимке — один месяц, листать нечего (холст 6.1). Заголовок — с ключом title:
