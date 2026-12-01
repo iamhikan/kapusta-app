@@ -35,13 +35,19 @@ function banner(s, { retrying, retry }) {
       on: { click: retry } }, retrying ? 'Проверяю…' : 'Повторить'));
 }
 
+// М17: смена категории из очереди не прошла (fin отказал) — плашка словами fin над экраном, «Понятно» её убирает
+function refusedNote(text, dismiss) {
+  return h('div', { class: 'offline notice bad', 'data-say': text }, h('span', { class: 'offline-text' }, text),
+    h('button', { type: 'button', class: 'link', 'data-focus': 'refused:ok', on: { click: dismiss } }, 'Понятно'));
+}
+
 // «Здоровье» под шапкой месяца — js/summary.js (редизайн U1): сводка, «Темп месяца», лимиты, «Весь бюджет», остатки.
 // snapped — снимок из CloudStorage (why — почему: Мак молчит или Капуста ошиблась); step(dir) — стрелка месяца, open(m) —
-// другой месяц, retry — «Повторить» на плашке снимка
-export function healthScreen(data, { snapped = false, why = 'down', retrying = false, month, nav, step, open, retry }) {
+// другой месяц, retry — «Повторить» на плашке снимка; refused — что из очереди смен fin отклонил, dismiss — «Понятно»
+export function healthScreen(data, { snapped = false, why = 'down', retrying = false, month, nav, step, open, retry, refused = '', dismiss }) {
   const v = view(data);
   const s = snapped ? snapView(data, why) : null;
-  return h('div', { class: 'screen with-tabs' }, s ? banner(s, { retrying, retry }) : null,
+  return h('div', { class: 'screen with-tabs' }, refused ? refusedNote(refused, dismiss) : null, s ? banner(s, { retrying, retry }) : null,
     monthHead(v, { snapped, step, names: monthNames(month),
       home: monthHome(month, nav.today(), (m) => { nav.focus('title'); open(m); }) }),
     ...homeBody(v, data, nav), h('p', { class: 'fresh muted small' }, s ? s.fresh : v.fresh));

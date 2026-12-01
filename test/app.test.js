@@ -75,3 +75,17 @@ test('М4: смена категории из очереди CloudStorage ухо
     { was: JOB.was, to: JOB.to, id: 'j1' }]]);
   assert.equal(p.store.recat_queue, '[]');
 });
+
+// М17 (фаза 6, М7): смена ждала в очереди, а при отправке fin отказал (4xx) — было: очередь молча убирала её, человек не
+// узнавал, что смена не прошла. Теперь при открытии — плашка «Не сменили …» словами fin, «Понятно» её убирает
+test('М17: смену из очереди fin отклонил — при открытии плашка «Не сменили» словами fin; «Понятно» убирает', async () => {
+  const p = await open({ routes: [[/\/category$/, { status: 400, body: { error: 'нельзя сменить категорию у этой записи' } }], ...ROUTES],
+    cloud: { recat_queue: JSON.stringify([JOB]) } });
+  assert.equal(p.store.recat_queue, '[]', 'отказ не повторяем');
+  assert.match(seen(p.root), /Не сменили «Кофейня» на «продукты»: нельзя сменить категорию у этой записи\./);
+  assert.match(p.say.textContent, /Не сменили «Кофейня»/);
+  byKey(p.root, 'refused:ok').click();
+  await settle();
+  assert.doesNotMatch(seen(p.root), /Не сменили/);
+  assert.match(seen(p.root), /Ноябрь 2026/);
+});

@@ -137,10 +137,10 @@ test('при открытии очередь уходит по порядку: �
   const sent = [];
   const out = await flush(cs, async (j) => { sent.push(j.id); return answers[j.id]; });
   assert.deepEqual(sent, ['a', 'b', 'c', 'd']);
-  assert.deepEqual(out, { done: 1, conflicts: 1, left: 1 });
+  assert.deepEqual(out, { done: 1, conflicts: 1, left: 1, refused: ['Не сменили «Сушилка» на «техника»: x.'] });   // М17
   assert.deepEqual((await queue.load(cs)).map((x) => x.id), ['d']);
   const again = await flush(cs, async () => ({ error: 'down' }));
-  assert.deepEqual(again, { done: 0, conflicts: 0, left: 1 });
+  assert.deepEqual(again, { done: 0, conflicts: 0, left: 1, refused: [] });
 });
 
 test('при открытии: Капуста ошиблась на смене — смена ждёт следующего открытия, остальные уходят (М8: не терять)', async () => {
@@ -150,7 +150,7 @@ test('при открытии: Капуста ошиблась на смене �
   const sent = [];
   const out = await flush(cs, async (j) => { sent.push(j.id); return answers[j.id]; });
   assert.deepEqual(sent, ['a', 'b']);
-  assert.deepEqual(out, { done: 1, conflicts: 0, left: 1 });
+  assert.deepEqual(out, { done: 1, conflicts: 0, left: 1, refused: [] });
   assert.deepEqual((await queue.load(cs)).map((x) => x.id), ['a']);
 });
 
@@ -179,7 +179,7 @@ test('смена, сделанная во время отправки очере
     return { data: {} };
   });
   assert.deepEqual(sent, ['a', 'b']);
-  assert.deepEqual(out, { done: 2, conflicts: 0, left: 0 });
+  assert.deepEqual(out, { done: 2, conflicts: 0, left: 0, refused: [] });
   assert.deepEqual(await ids(cs), []);
 });
 

@@ -221,18 +221,21 @@ export async function flush(cs, send) {
   // Капуста ошиблась (fault) — смена остаётся до следующего открытия, остальные уходят. М7: очередь читается заново
   // перед каждой сменой, из неё убирается только отправленная — правка, сделанная во время отправки, уходит следом;
   // отменённая — не уходит. Замок на время ответа сервера не держим: «Меняем…» не ждёт отправку очереди
-  const out = { done: 0, conflicts: 0, left: 0 };
+  // М17: fin отказал (4xx) — смену из очереди убираем (повтор дал бы тот же отказ), но говорим словами fin (refused)
+  const out = { done: 0, conflicts: 0, left: 0, refused: [] };
   const tried = new Set();
   for (;;) {
     const j = (await locked(() => queue.load(cs))).find((x) => !tried.has(x.id));
     if (!j) break;
     tried.add(j.id);
-    const kind = result(await send(j), j).kind;
+    const r = await send(j);
+    const kind = result(r, j).kind;
     if (kind === 'queued' || kind === 'stale' || kind === 'stranger') break;
     if (kind === 'fault') continue;
     await queue.drop(cs, j.id);
     if (kind === 'done') out.done += 1;
     if (kind === 'conflict') out.conflicts += 1;
+    if (kind === 'refused') out.refused.push(`Не сменили «${j.what}» на «${j.toName}»: ${r.detail}.`);
   }
   out.left = (await locked(() => queue.load(cs))).length;
   return out;

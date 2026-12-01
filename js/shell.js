@@ -43,6 +43,7 @@ export function createApp({ doc = globalThis.document, win = globalThis.window, 
   let retrying = false;                  // «Повторить» на снимке: снимок остаётся на экране, пока ждём Мак
   let pending = [];                      // смены категории в очереди CloudStorage: Мак молчал (решение 18)
   let flushing = false;
+  let refused = '';                      // М17: что из очереди fin отклонил — плашкой на «Здоровье», пока не «Понятно»
   let accounts = [];                     // счета зрителя из остатков «Здоровья» — в фильтр «Операций» (решение 38)
   let viewer = null;                     // вид зрителя (view «Здоровья»): Ангелине ошибки — без технической строки (R-22)
   let knownView = Promise.resolve();     // S9C: вид из CloudStorage — до первого ответа «Здоровья»
@@ -278,7 +279,8 @@ export function createApp({ doc = globalThis.document, win = globalThis.window, 
   // «Здоровье» месяца (js/home.js): в снимке — плашка «не отвечает» и «Повторить»
   function healthOf(data, snapped = false) {
     return healthScreen(data, { snapped, why: snapWhy, retrying, month, nav, step: (dir) => load(shiftMonth(month, dir)),
-      open: (m) => load(m), retry: () => { tap(); load(month); } });
+      open: (m) => load(m), retry: () => { tap(); load(month); },
+      refused, dismiss: () => { tap(); refused = ''; paint.focus('title'); render(); } });
   }
 
   function render() {
@@ -375,6 +377,10 @@ export function createApp({ doc = globalThis.document, win = globalThis.window, 
     const out = await flush(cloud, (j) => nav.post(jobPath(j), jobBody(j)));
     pending = await queue.load(cloud);
     flushing = false;
+    if (out.refused.length) {   // М17: смена из очереди не прошла — сказать на «Здоровье»
+      refused = out.refused.join(' ');
+      if (onHealth()) render();
+    }
     if (!out.done) return;
     const m = month;
     stale();
