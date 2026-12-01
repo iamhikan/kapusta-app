@@ -9,9 +9,8 @@ import { newOps } from './screens.js';
 import { captioned, order } from './pins.js';
 import { newLimit } from './catscreen.js';
 import { balLine } from './balances.js';
+import { upper, pct } from './fmt.js';
 
-const pct = (x) => `${(x * 100).toFixed(1)}%`;
-const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // раскрыто ли (решение 14: кривая свёрнута у обоих — с S1 она под «Подробнее» сводки; «Показать все» и «Из чего
 // резерв» — свёрнуты); живёт, пока открыта страница. pinHint — «Понятно» у подсказки о закреплении (без localStorage)

@@ -10,8 +10,8 @@ import { monthNav, periodHome, periodNames } from './monthnav.js';
 import { kindButton, periodSheet } from './periodbar.js';
 import { fmt, limitVerdict, quietOf, SOFT } from './health.js';
 import { pinControl } from './pins.js';
+import { upper, pct } from './fmt.js';
 
-const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // K2 (критика r14, Ангелина): вкладку «Категории» человек открывает сам — первой «В лимитах», то же число, что «Здоровье»
 // (386 431 против 258 233 путало). Ссылка из бота (start.js) идёт через newCats: там «Все траты», как в чате (fin spent)
@@ -157,7 +157,6 @@ function scopeWhy(entry) {
 
 const SHOWN = 8;
 const FEW = 10;
-const pct = (x) => `${(x * 100).toFixed(1)}%`;
 
 // итог периода, сравнение и полоса долей с подписями (правка 2, ui-ux-pro-max: кольцо из 8 долей без подписей —
 // no-pie-overuse); диктор слышит полосу одной фразой (aria-label), подписи под ней — для глаз

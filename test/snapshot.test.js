@@ -2,7 +2,8 @@
 // ответ /api/health этого человека с пометкой «данные на …». Числа в тестах придуманы.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { key, offline, pack, pickKey, restore, save, snapView, unpack, LIMIT } from '../js/snapshot.js';
+import { key, offline, pack, pickKey, restore, save, snapView, unpack } from '../js/snapshot.js';
+import { LIMIT } from '../js/keep.js';
 
 const NOW = {
   month: '2026-11', date: '2026-11-11', day: 11, days: 30, closed: false,

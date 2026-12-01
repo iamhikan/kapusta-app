@@ -7,16 +7,13 @@ import { amountLines, BUDGET_SUB, diff, fmt, incomeOver, OVER_HINT, quietOf, SOF
 import { monthTitle } from './ops.js';
 import { FX, dealOf, regularOf } from './regular.js';
 import { rowName } from './limitrow.js';
+import { MONTHS_LOW as FOR_MONTH, MONTHS_OF as OF_MONTH } from './fmt.js';
 
-const FOR_MONTH = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь',
-  'ноябрь', 'декабрь'];
 // доли дохода (R1, ревью ui2: согласованность 2 — норма была цветом ссылки, регулярные — оранжевым, как «сверх»):
 // нейтральная лестница чернил текста --split-1…5 (style.css), «Отложить» — контуром: эти деньги не тратятся
 const COLORS = { norm: 'var(--split-1)', Обязательные: 'var(--split-2)', 'Регулярные платежи': 'var(--split-3)',
   ПР: 'var(--split-4)', Отложить: 'var(--split-5)' };
 const NORM = 'Норма — переменные траты';   // решение 59: одна подпись нормы на экране
-const OF_MONTH = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября',
-  'ноября', 'декабря'];
 
 // решение 82: /api/budget label лимита не шлёт (его шлёт только /api/health) — строка лимита словом приложения
 const LABEL = { 'курсовые разницы': 'обмен валюты' };

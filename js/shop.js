@@ -2,15 +2,12 @@
 // сервер (те же, что fin price и fin basket в чате); страница подписывает строки и рисует цену по датам.
 import { fmt } from './health.js';
 import { itemName, money, monthTitle, plural } from './ops.js';
+import { MONTHS_LOW as OF_MONTH, MONTHS_OF as MONTH_OF, upper } from './fmt.js';
 
-const OF_MONTH = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь',
-  'ноябрь', 'декабрь'];
 export const PRICE_BOX = { width: 330, height: 170, left: 40, right: 318, top: 16, bottom: 140 };
 
-const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const unitWord = (u) => (u && u !== 'шт' ? `за ${u}` : '');
 
-const MONTH_OF = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 function day(iso, today) {
   // W2: «1 ноября» в этом году, иначе «9 марта 2025» — словами, не «01.11»
   const [y, m, d] = iso.split('-');

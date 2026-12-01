@@ -3,9 +3,10 @@
 // пишет обоим в чат. Мак молчит — смена ждёт в очереди CloudStorage и уходит при следующем открытии (решение 18).
 
 import { plural } from './ops.js';
+import { upper } from './fmt.js';
+import { call, LIMIT } from './keep.js';
 
 export const QUEUE = 'recat_queue';   // не health_*: снимок «Здоровья» ищет свои ключи по префиксу
-const LIMIT = 4096;
 const OFTEN = 5;
 
 // имя категории словами сервера: из вариантов смены, иначе из проводок карточки (М18: Uncategorized в вариантах нет —
@@ -131,7 +132,7 @@ export function picker(card, { q = '', chosen = null, item = null, items = null,
       : often(card, all, [item], current),
     all: needle ? all.filter((c) => c.name.toLowerCase().includes(needle)) : all,
     groups,
-    groupTitle: top ? top.name.charAt(0).toUpperCase() + top.name.slice(1) : '',
+    groupTitle: top ? upper(top.name) : '',
     subs: top ? [{ ...top, name: `${top.name} — без подкатегории` }, ...subsOf(top.account)] : null,
     allLabel: `Все категории — ${tops.length}`,
     allOpenLabel: 'Скрыть все категории',
@@ -177,10 +178,6 @@ export function result(r, j, names = (a) => a.split(':').pop().toLowerCase()) {
   if (r.error === 'fault') return { kind: 'fault', text: 'Не сменили: Капуста ошиблась. Мак на связи — попробуйте ещё раз через минуту.' };
   return { kind: r.error, text: '' };
 }
-
-const call = (fn) => new Promise((resolve) => {
-  try { fn((err, value) => resolve(err ? null : value)); } catch { resolve(null); }
-});
 
 // М7: очередь правят по одному — чтение и запись CloudStorage под замком, следующая правка ждёт конца прошлой
 // (было: две правки читали одну очередь и вторая затирала первую; отправка писала свой старый снимок поверх правок)

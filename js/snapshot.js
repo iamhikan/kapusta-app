@@ -1,8 +1,9 @@
 // Снимок «Здоровья» в Telegram CloudStorage (этап 5, решения 6, 31, 32). После каждого удачного /api/health страница
 // кладёт ответ под ключом месяца; Мак молчит — показывает его с пометкой «данные на …». Снимок — ответ сервера этому
 // человеку (у Ангелины — без «Весь доход»), хранилище у каждого своё. Операций и категорий в снимке нет.
+import { MONTHS_OF as OF_MONTH } from './fmt.js';
+import { call, LIMIT } from './keep.js';
 
-export const LIMIT = 4096;           // CloudStorage: значение до 4096 знаков
 const PREFIX = 'health_';
 
 export const key = (month) => PREFIX + month;
@@ -45,11 +46,6 @@ export function pickKey(keys, month) {
   return ours.at(-1) || null;
 }
 
-const call = (fn) => new Promise((resolve) => {
-  // методы CloudStorage — с колбэком (err, value); старый клиент бросает «not supported»
-  try { fn((err, value) => resolve(err ? null : value)); } catch { resolve(null); }
-});
-
 export async function save(cs, h) {
   const raw = cs && pack(h);
   if (!raw) return false;
@@ -90,8 +86,6 @@ export async function viewOf(cs) {
 export const UNKNOWN = 'unknown';
 export const familyWords = (view) => (view === 'all' ? false : view === 'family' ? true : UNKNOWN);
 
-const OF_MONTH = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября',
-  'ноября', 'декабря'];
 
 function when(now) {
   // «2026-11-11T23:40:12» -> «11 ноября, 23:40». W1 (критика 29.11, согласованность): дата словами, как везде в тексте

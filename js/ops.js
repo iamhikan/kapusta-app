@@ -4,11 +4,8 @@ import { fmt } from './health.js';
 import { periodInText, periodTitle, rangeText } from './period.js';
 import { tileOf } from './tiles.js';
 import { colorOf, glyphOf, OTHER } from './catcolor.js';
+import { MONTHS, MONTHS_OF as OF_MONTH } from './fmt.js';
 
-const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь',
-  'Ноябрь', 'Декабрь'];
-const OF_MONTH = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября',
-  'ноября', 'декабря'];
 const IN_MONTH = ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре',
   'ноябре', 'декабре'];
 const WEEKDAY = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];

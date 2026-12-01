@@ -14,6 +14,7 @@ import { dayLabel, monthTitle } from './ops.js';
 import { GLYPH_WORDS, limitRow, rowName, term, words } from './limitrow.js';
 import { ui as healthUi } from './summary.js';
 import { balancesBody } from './balances.js';
+import { pct, upper } from './fmt.js';
 
 const PATHS = {
   price: (e) => pricePath(e.q),
@@ -124,7 +125,7 @@ function budgetBody(entry, nav) {
     h('span', { class: 'grow' }, h('span', {}, name), note ? h('span', { class: 'muted small' }, note) : null),
     h('span', { class: 'nowrap' }, sum));
   // E10: регулярная (и коммуналка) — её операции за месяц, в шапке — потрачено против суммы в норме (решение 95)
-  const openRegular = (r) => open(nav, newOps(entry.month, { title: r.name.charAt(0).toUpperCase() + r.name.slice(1),
+  const openRegular = (r) => open(nav, newOps(entry.month, { title: upper(r.name),
     params: { regular: r.regular }, limitWord: 'В норме' }));
   const regular = (r) => h('button', { type: 'button', class: 'line op', 'data-focus': `regular:${r.name}`,
     on: { click: () => openRegular(r) } },
@@ -140,7 +141,6 @@ function budgetBody(entry, nav) {
       h('span', { class: 'muted' }, ` · ${r.deal.terms}`)),
     r.deal.rate ? h('span', { class: 'muted small' }, r.deal.rate) : null),
   h('span', { class: 'nowrap' }, r.sum), icon(ICONS.right, 16));
-  const pct = (x) => `${(x * 100).toFixed(1)}%`;
   // R1 (ревью ui2: минимализм 2): второстепенное — свёрнуто, в заголовке свёрнутого — его вывод (сумма, «хватает»).
   // Раскрытое переживает перерисовку: «Здоровье» месяца догружается — экран рисуется ещё раз
   const opened = entry.open || (entry.open = {});
@@ -239,7 +239,7 @@ function hiddenBody(entry, nav) {
   return [head('Скрытые лимиты', `${v.title} · в списке лимитов — только у порога`, 'health'),
     // T1: скрытый лимит — тот же экран лимита, что с «Здоровья» и из «Бюджета»
     h('section', { class: 'card list' }, ...v.hidden.rows.map((l) => limitRow(l, { open: () => open(nav,
-      newLimit(entry.month, l.ops.limit, l.name.charAt(0).toUpperCase() + l.name.slice(1))) }))),
+      newLimit(entry.month, l.ops.limit, upper(l.name))) }))),
     h('p', { class: 'note-text muted small' }, 'Лимит дошёл до порога — он в общем списке лимитов «Здоровья».')];
 }
 
