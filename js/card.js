@@ -8,18 +8,17 @@ import { itemPrice } from './shop.js';
 import { arm, undoOf } from './undo.js';
 import { cap } from './cats.js';
 import { upper } from './fmt.js';
+import { answer, turn } from './load.js';
 import { DIALOG, TITLE, detailNode, failBody, isFamily, mark, newOps, splitSum } from './screens.js';
 
 const TREND = ['M3 17l6-6 4 4 8-8', 'M15 7h6v6'];   // Y2: «история цены» — линия вверх
 
 export async function loadCard(entry, nav) {
-  const mine = (entry.seq = (entry.seq || 0) + 1);   // М1: поздний ответ прежней загрузки карточку не трогает
+  const mine = turn(entry);   // М1: поздний ответ прежней загрузки карточку не трогает
   if (!entry.data && entry.error) { entry.error = null; nav.render(); }   // «Повторить» (М6): скелет, пока ждём
   const r = await nav.get(`/api/tx/${encodeURIComponent(entry.ref)}`);
-  if (mine !== entry.seq) return;
-  if (r.error === 'stale' || r.error === 'stranger') return nav.problem(r.error);
+  if (!answer(entry, nav, mine, r)) return;
   entry.data = r.data || null;
-  [entry.error, entry.fail] = r.error ? [r.detail || r.error, r.error] : [null, null];
   entry.status = r.status || null;                // 404 — операции нет: её могли удалить или заменить (R-19)
   const waiting = nav.queued(entry.ref);          // смена ждёт в очереди с прошлого раза (холст card-error)
   // R-23: и после нового открытия — «Отменить» (было без него)

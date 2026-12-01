@@ -15,6 +15,7 @@ import { GLYPH_WORDS, limitRow, rowName, term, words } from './limitrow.js';
 import { ui as healthUi } from './summary.js';
 import { balancesBody } from './balances.js';
 import { pct, upper } from './fmt.js';
+import { answer, turn } from './load.js';
 
 const PATHS = {
   price: (e) => pricePath(e.q),
@@ -31,15 +32,13 @@ export async function loadMore(entry, nav) {
   // R1: «Остатки» — из «Здоровья» в памяти (и снимка, когда Мак молчит) без запроса; нет — грузим и кладём в память
   const known = entry.kind === 'balances' && nav.health ? nav.health(entry.month) : null;
   if (known) { entry.data = known; entry.error = null; return nav.render(); }
-  const mine = (entry.seq = (entry.seq || 0) + 1);
+  const mine = turn(entry);
   entry.data = null;
   entry.error = null;
   nav.render();
   const r = await nav.get(PATHS[entry.kind](entry));
-  if (mine !== entry.seq) return;
-  if (r.error === 'stale' || r.error === 'stranger') return nav.problem(r.error);
-  if (r.error) [entry.error, entry.fail] = [r.detail || r.error, r.error];
-  else entry.data = r.data;
+  if (!answer(entry, nav, mine, r)) return;
+  if (!r.error) entry.data = r.data;
   // «Бюджет» месяца — в память страницы: сумма регулярной в норме для шапки её операций (E10); «Здоровье» для
   // «Остатков» — шапке «Операций» счёта
   if ((entry.kind === 'budget' || entry.kind === 'balances') && r.data && nav.keep) nav.keep(entry.kind === 'budget' ? 'budget' : 'health', r.data);

@@ -16,6 +16,7 @@ import { searchBits, searchKey } from './recent.js';
 import { pinToggle } from './pins.js';
 import { monthHome, monthNames, monthNav, periodHome, periodNames, stepKey, TITLE } from './monthnav.js';
 import { upper } from './fmt.js';
+import { answer, turn } from './load.js';
 
 // фаза 15: ключи фокуса (js/a11y.js). Заголовок открытого экрана и лист принимают фокус скриптом; стрелка «вперёд»
 // неактивна у текущего месяца — фокус на «назад»
@@ -87,16 +88,15 @@ export async function loadOps(entry, nav, more = false) {
   if (more && entry.loading) return;
   entry.loading = true;
   const cursor = more ? entry.pages[entry.pages.length - 1].next : null;
-  const mine = (entry.seq = (entry.seq || 0) + 1);
+  const mine = turn(entry);
   if (!more) { entry.pages = []; entry.error = null; nav.render(); }
   else if (entry.error) { entry.error = null; nav.render(); }   // М14: «Повторить» под списком — «Загружаю…», пока ждём
   if (!more) gaugeData(entry, nav);
   const r = await nav.get(query(entry, nav.today(), cursor));
   if (mine !== entry.seq) return;
   entry.loading = false;
-  if (r.error === 'stale' || r.error === 'stranger') return nav.problem(r.error);
-  if (r.error) [entry.error, entry.fail] = [r.detail || r.error, r.error];
-  else {
+  if (!answer(entry, nav, mine, r)) return;
+  if (!r.error) {
     const before = days(entry).reduce((n, d) => n + d.ops.length, 0);
     entry.pages.push(r.data);
     if (!more && entry.f.q && (r.data.days || []).length && nav.recent) nav.recent.remember(entry.f.q);

@@ -11,6 +11,7 @@ import { kindButton, periodSheet } from './periodbar.js';
 import { fmt, limitVerdict, quietOf, SOFT } from './health.js';
 import { pinControl } from './pins.js';
 import { upper, pct } from './fmt.js';
+import { answer, turn } from './load.js';
 
 
 // K2 (критика r14, Ангелина): вкладку «Категории» человек открывает сам — первой «В лимитах», то же число, что «Здоровье»
@@ -60,11 +61,8 @@ async function resolve(entry, nav, base, mine) {
     [entry.cat, entry.data] = [o.cat, o];
     return nav.render();
   }
-  if (list.error === 'stale' || list.error === 'stranger') return nav.problem(list.error);
-  if (list.error) {
-    [entry.error, entry.fail] = [list.detail || list.error, list.error];
-    return nav.render();
-  }
+  if (!answer(entry, nav, mine, list)) return;
+  if (list.error) return nav.render();
   const rows = (list.data.cats || []).filter((c) => c.limit && c.limit.name === key);
   if (rows.length) {
     // Z1: лимит из одной категории — экран этой категории; из нескольких — категории списком и их крупнейшие траты
@@ -89,7 +87,7 @@ async function resolve(entry, nav, base, mine) {
 export async function loadCats(entry, nav) {
   if (entry.ops) return loadOps(entry.ops, nav);
   if (entry.limit && !entry.cat) entry.cat = `${LIMIT}${entry.limit}`;
-  const mine = (entry.seq = (entry.seq || 0) + 1);
+  const mine = turn(entry);
   entry.data = null;
   entry.error = null;
   nav.render();
@@ -100,10 +98,8 @@ export async function loadCats(entry, nav) {
   const range = barsRange(p);
   const [r, s] = await Promise.all([nav.get(`/api/categories?${q}`), entry.cat ? null
     : nav.get(`/api/series?${new URLSearchParams({ ...range, by: 'month', scope: entry.scope })}`)]);
-  if (mine !== entry.seq) return;
-  if (r.error === 'stale' || r.error === 'stranger') return nav.problem(r.error);
-  if (r.error) [entry.error, entry.fail] = [r.detail || r.error, r.error];
-  else entry.data = r.data;
+  if (!answer(entry, nav, mine, r)) return;
+  if (!r.error) entry.data = r.data;
   // подкатегории по ссылке «Открыть в Капусте» (решение 74): имени строки нет — имя категории из ответа
   if (entry.cat && !entry.title && entry.data && entry.data.name) entry.title = entry.data.name;
   entry.bars = s && s.data ? s.data : null;
