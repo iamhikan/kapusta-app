@@ -713,3 +713,28 @@ test('R13: при ≤ 240 px у названия месяца есть поля 
   assert.equal(decls('.month > .month-title > .month-unit', 195)['grid-row'], '2');
   assert.equal(decls('.month-unit', 195)['gap'], 'var(--space-2)');
 });
+
+// снимок 04.12.2026 (чек Temu): заливка чипа «дом ▾» начиналась в 4 px от края карточки, левее имени на 12 px — чип
+// «уехал» влево. Край заливки — на линии имени (row-x); «цена» справа без заливки — текстом на линии суммы
+test('позиция чека: заливка чипа начинается на линии имени, «цена» кончается на линии суммы', () => {
+  const calc = (v) => {
+    const s = resolve(v, THEMES.light).replace(/^calc\((.*)\)$/, '$1');
+    return s.split(/\s+(?=[+-]\s)/).reduce((sum, part) => {
+      const m = part.trim().match(/^([+-])?\s*(-?[\d.]+)px$|^([+-])?\s*0$/);
+      assert.ok(m, `не разобрать «${part}» в «${v}»`);
+      return m[3] != null || m[2] == null ? sum : sum + (m[1] === '-' ? -1 : 1) * Number(m[2]);
+    }, 0);
+  };
+  // поля «сверху справа снизу слева» по сокращённой записи; calc(...) — одно значение
+  const sides = (v) => {
+    const t = (v || '0').match(/calc\([^()]*(?:\([^()]*\)[^()]*)*\)|\S+/g).map(calc);
+    const [top, right = top, bottom = top, left = right] = t;
+    return { top, right, bottom, left };
+  };
+  const rowX = calc('var(--row-x)');
+  const box = sides(decls('.item-actions').padding);
+  const before = sides(decls('.item-cat::before').inset);
+  assert.equal(box.left + before.left, rowX, `левый край заливки чипа — ${box.left + before.left} px, имя — ${rowX} px`);
+  const price = sides(decls('.item-price').padding);
+  assert.equal(box.right + price.right, rowX, '«цена» — текстом на линии суммы');
+});

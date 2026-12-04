@@ -956,7 +956,8 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .item-row > .item-actions { margin-top: calc(var(--space-1) - 8px); }
 .item-main > .nowrap { min-width: 7ch; text-align: right; font-variant-numeric: tabular-nums; }
 .item-main .small:empty { display: none; }
-.item-actions { display: flex; flex-wrap: wrap; row-gap: 0; min-width: 0; align-items: center; gap: var(--space-4); padding: 0 calc(var(--row-x) - var(--space-3)) 0; }
+.item-actions { display: flex; flex-wrap: wrap; row-gap: 0; min-width: 0; align-items: center; gap: var(--space-4);
+  padding: 0 calc(var(--row-x) - var(--space-3)) 0 var(--row-x); }   /* заливка чипа — от линии имени; «цена» — текстом на линии суммы */
 .item-cat, .item-price { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 var(--space-3);
   border-radius: var(--radius-m); color: var(--accent-ink); font-size: var(--text-s, 14px); }   /* кнопка — 44 px; на глаз ниже: заливка — в ::before */
 .item-cat { max-width: min(200px, 100%); }
