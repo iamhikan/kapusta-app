@@ -67,7 +67,7 @@ export const settle = async (n = 60) => { for (let i = 0; i < n; i += 1) await n
 
 // routes: [[RegExp пути, ответ | (url, init) => ответ]]; ответ — { status, body } или 'down' (сеть оборвалась).
 // Запросы — в calls: { path, method, body }
-export function page({ routes = [], cloud = {}, initData = 'user=1', now = '2026-11-20T12:00:00', search = '?api=https://mac.tail0.ts.net' } = {}) {
+export function page({ routes = [], cloud = {}, local = {}, initData = 'user=1', now = '2026-11-20T12:00:00', search = '?api=https://mac.tail0.ts.net' } = {}) {
   const doc = { createElement: (t) => new El(t), createElementNS: (_, t) => new El(t), body: new El('body'), activeElement: null,
     documentElement: new El('html'), handlers: {} };
   doc.addEventListener = (ev, fn, opts) => { (doc.handlers[ev] ||= []).push({ fn, opts }); };
@@ -103,7 +103,7 @@ export function page({ routes = [], cloud = {}, initData = 'user=1', now = '2026
     if (a === 'down') throw new TypeError('Failed to fetch');
     return { status: a.status, ok: a.status >= 200 && a.status < 300, json: async () => a.body };
   };
-  const storage = {};
+  const storage = { ...local };   // localStorage телефона: тест кладёт сохранённое заранее
   const ls = { getItem: (k) => storage[k] ?? null, setItem: (k, v) => { storage[k] = String(v); } };
   const clock = { now };   // часы телефона: тест переводит их (clock.now = …)
   return { deps: { doc, win, tg, search, fetch, storage: () => ls, now: () => new Date(clock.now) }, root, say, back, tg, store, calls, clock };

@@ -248,10 +248,12 @@ export function createApp({ doc = globalThis.document, win = globalThis.window, 
   }
 
   function savedPeriod() {
-    // прошлый период «Категорий»; нет или испорчен — текущий месяц (спека, «Периоды»)
+    // вид прошлого периода «Категорий» (решение 30): текущая неделя, месяц, квартал, год; свой период — как был. Нет или
+    // испорчен — текущий месяц (спека, «Периоды»). Было: период целиком — в декабре «Категории» и «По дням» открывали
+    // ноябрь (Алексей 07.12.2026)
     try {
       const p = JSON.parse(storage().getItem(STORE));
-      if (isPeriod(p) && p.from <= today()) return p;
+      if (isPeriod(p) && p.from <= today()) return p.kind === 'custom' ? p : periodOf(p.kind, today());
     } catch { /* нет хранилища */ }
     return periodOf('month', today());
   }

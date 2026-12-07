@@ -193,3 +193,24 @@ test('смену категории дождались уже на «Опера�
   assert.ok(p.calls.filter((c) => c.path.startsWith('/api/tx?')).length > before, 'список запрошен заново');
   assert.ok(byKey(p.root, 'op:add:1'), 'строки на месте, не скелет');
 });
+
+// Алексей 07.12.2026: «Траты по дням» в декабре открывались за ноябрь. «По дням» берёт месяц периода «Категорий», а
+// «Категории» при запуске брали сохранённый период целиком — ноябрь, открытый в ноябре. Теперь сохранённое — вид периода
+// (решение 30): текущий месяц, квартал, год, неделя; свой период — как был
+test('запуск в декабре: сохранён ноябрь — «Категории» открывают декабрь; год — текущий год; свой период — как был', async () => {
+  const dec = { ...HEALTH, month: '2026-12', date: '2026-12-07', day: 7, days: 31 };
+  const catsFrom = async (saved) => {
+    const p = await open({ now: '2026-12-07T10:00:00', routes: [[/^\/api\/health/, { status: 200, body: dec }], ...ROUTES],
+      local: { 'kapusta.period': JSON.stringify(saved) } });
+    byKey(p.root, 'tab:cats').click();
+    await settle();
+    const c = p.calls.filter((x) => x.path.startsWith('/api/categories?')).at(-1);
+    return c && new URLSearchParams(c.path.split('?')[1]);
+  };
+  const nov = await catsFrom({ kind: 'month', from: '2026-11-01', to: '2026-11-30' });
+  assert.deepEqual([nov.get('from'), nov.get('to')], ['2026-12-01', '2026-12-31']);
+  const year = await catsFrom({ kind: 'year', from: '2025-01-01', to: '2025-12-31' });
+  assert.deepEqual([year.get('from'), year.get('to')], ['2026-01-01', '2026-12-31']);
+  const own = await catsFrom({ kind: 'custom', from: '2026-11-10', to: '2026-11-20' });
+  assert.deepEqual([own.get('from'), own.get('to')], ['2026-11-10', '2026-11-20']);
+});
