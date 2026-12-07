@@ -744,3 +744,19 @@ test('«Все остатки» в «Наличных и карте» — той
   assert.equal(decls('.wallets .nav-row')['min-height'], decls('.rows .nav-row')['min-height']);
   assert.equal(decls('.rows .nav-row')['min-height'], '60px');
 });
+
+// Алексей 07.12.2026 (снимок «Категорий»): у общего лимита подпись «лимит «…»» стояла в строке полосы и сжимала её;
+// концы полос плясали от ширины «из N». Подпись — своей строкой под полосой; колонка «из N» не уже колонки «к прошлому»,
+// зазор — как в строке: полоса кончается под суммой
+test('«Категории»: полоса общего лимита — во всю ширину, подпись под ней; концы полос — на одной линии', () => {
+  const colGap = (d) => d['column-gap'] || (d.gap || '').split(' ').at(-1);
+  for (const w of [390, 360]) {
+    const row = decls('.cat-row', w);
+    const sub = decls('.cat-row > .cat-sub', w);
+    const delta = row['grid-template-columns'].split(' ').at(-1);
+    assert.equal(sub['grid-template-columns'], `minmax(0, 1fr) minmax(${delta}, auto)`, `${w} px: «из N» — колонкой «к прошлому»`);
+    assert.equal(colGap(sub), colGap(row), `${w} px: зазор — как в строке`);
+    assert.equal(decls('.cat-row > .cat-sub.shared', w)['grid-template-columns'], undefined, `${w} px: у общего — те же колонки`);
+  }
+  assert.equal(decls('.cat-sub > .cat-of')['grid-column'], '1 / -1', 'подпись — своей строкой');
+});

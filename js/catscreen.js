@@ -184,13 +184,14 @@ export function catRow(v, r, onClick) {
 }
 
 // P6 (повтор ревью, согласованность: было два вида — полоса и текст «в лимите «…»»): подстрока одна у каждой категории с
-// лимитом — полоса лимита; у общего лимита слева от неё подпись «лимит «…»»; справа, на том же месте и тем же словом:
-// «из N» или «сверх N» (чернила предупреждения). Лимита нет — подстроки нет
+// лимитом — полоса лимита; справа, на том же месте и тем же словом: «из N» или «сверх N» (чернила предупреждения). У
+// общего лимита подпись «лимит «…»» — своей строкой под полосой (Алексей 07.12.2026: слева от полосы она её сжимала).
+// Лимита нет — подстроки нет
 function subline(r) {
   if (!r.bar) return null;
   const label = r.limitLabel ? h('span', { class: 'cat-of muted small' }, r.limitLabel) : null;
-  return h('span', { class: `cat-sub${label ? ' shared' : ''}` }, label, limitBar(r.bar),
-    r.of ? h('span', { class: `cat-end small ${/^сверх/.test(r.of) ? 'over-word' : 'muted'}` }, r.of) : null);
+  return h('span', { class: `cat-sub${label ? ' shared' : ''}` }, limitBar(r.bar),
+    r.of ? h('span', { class: `cat-end small ${/^сверх/.test(r.of) ? 'over-word' : 'muted'}` }, r.of) : null, label);
 }
 
 

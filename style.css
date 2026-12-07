@@ -610,13 +610,12 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .cat-name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .cat-row .cat-name .ellipsis { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .cat-row .cat-delta { color: var(--muted); font-weight: 400; }
-/* P5: подстрока — одна у всех видов лимита: слева полоса своего лимита или «в лимите «…»» общего, справа «из N» / «сверх N» */
-.cat-row > .cat-sub { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2);
-  padding-left: 18px; margin-top: var(--space-1); text-align: left; }
-.cat-sub > .cat-of { text-wrap: pretty; }
-/* P6: общий лимит — подпись слева, полоса, «из N» справа: две строки у строки категории; узко — подпись своей строкой */
-.cat-row > .cat-sub.shared { grid-template-columns: auto minmax(48px, 1fr) auto; }
-.cat-sub.shared > .bar { min-width: 48px; }
+/* P5: подстрока — одна у всех видов лимита: слева полоса лимита, справа «из N» / «сверх N». Колонка «из N» — не уже
+   колонки «к прошлому», зазор — как в строке: концы полос — на одной линии, под суммой (Алексей 07.12.2026: ширина
+   «из N» сдвигала их). У общего лимита подпись «лимит «…»» — своей строкой под полосой: в строке полосы она её сжимала */
+.cat-row > .cat-sub { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(86px, auto); align-items: center;
+  gap: 2px var(--space-2); padding-left: 18px; margin-top: var(--space-1); text-align: left; }
+.cat-sub > .cat-of { grid-column: 1 / -1; text-wrap: pretty; }
 .cat-sub > .cat-end { text-align: right; white-space: nowrap; }
 /* «По дням»: календарь — плотность чернил по сумме; к плану — в норме, выше, вдвое выше */
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; }
@@ -682,9 +681,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 @media (max-width: 389px) {
   .cat-row { grid-template-columns: minmax(0, 1fr) auto auto 80px; row-gap: 2px; }
   .cat-row.cat-head > .cat-delta { font-size: 12px; }   /* «к прошлому» — в одну строку в 80 px */
-  /* общий лимит: подпись, полоса и «из N» — одной строкой; длинная подпись переносится внутри своей колонки */
-  .cat-row > .cat-sub.shared { grid-template-columns: minmax(0, auto) minmax(32px, 1fr) auto; }
-  .cat-sub.shared > .bar { min-width: 32px; }
+  .cat-row > .cat-sub { grid-template-columns: minmax(0, 1fr) minmax(80px, auto); }   /* «из N» — колонкой «к …» 80 px */
   /* P5: шапка — в тех же колонках, что строки: «к 1–28.10» стоит второй строкой там же, где у строк стрелка (была колонкой справа) */
   /* «Операции»: сумма — не шире 42 % (имя «Univerexport» было «Un…») */
   .op-amount { max-width: 42%; }

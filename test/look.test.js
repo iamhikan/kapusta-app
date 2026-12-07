@@ -171,8 +171,9 @@ test('P6: строки с общим лимитом — полоса, подпи
   assert.equal(ofs.length, 3);
   assert.deepEqual(ofs.map((o) => all(o, 'term').length), [0, 0, 0]);
   assert.deepEqual(ofs.map((o) => all(o, 'bar').length), [1, 1, 1]);
-  assert.deepEqual(ofs.map((o) => seen(o).replace(/\s+/g, ' ')), ['лимит «еда вне дома»сверх 1 000',
-    'лимит «еда вне дома»сверх 1 000', 'лимит «здоровье»сверх 1 000']);
+  // 07.12.2026: подпись — под полосой (своей строкой), «сверх N» — в строке полосы
+  assert.deepEqual(ofs.map((o) => seen(o).replace(/\s+/g, ' ')), ['сверх 1 000лимит «еда вне дома»',
+    'сверх 1 000лимит «еда вне дома»', 'сверх 1 000лимит «здоровье»']);
 });
 
 test('палитра p50a: экран категории со своим лимитом сверх — шапка лимита: число красным, «сверх N» словом, полоса с меткой и штриховкой', () => {
@@ -224,6 +225,10 @@ test('P6: подстрока строки категории — одна фор
   }
   assert.equal(one(kinds.ownIn, 'cat-of'), null, 'свой лимит — без подписи');
   assert.equal(seen(one(kinds.sharedIn, 'cat-of')), 'лимит «здоровье»');
+  // 07.12.2026: у общего лимита — полоса и «из N» строкой, как у своего; подпись — под ними
+  for (const k of ['sharedIn', 'sharedOver']) {
+    assert.deepEqual(one(kinds[k], 'cat-sub').kids.filter(Boolean).map((x) => x.classes[0]), ['bar', 'cat-end', 'cat-of'], k);
+  }
   assert.ok(!one(kinds.ownIn, 'cat-end').classes.includes('over-word'));
   for (const k of ['ownOver', 'sharedOver']) {
     assert.match(seen(one(kinds[k], 'cat-end')), /^сверх /, k);
@@ -234,12 +239,13 @@ test('P6: подстрока строки категории — одна фор
 });
 
 // P5 (повтор ревью, согласованность): при 320 px «к …» у строк — под именем; шапка не держит свою колонку справа
-test('P7: 320–389 px — «к …» остаётся в строке имени справа (не отдельной строкой под ним), общий лимит — подпись, полоса, «из N» в одну строку', () => {
+test('P7: 320–389 px — «к …» остаётся в строке имени справа (не отдельной строкой под ним); у общего лимита своих колонок нет', () => {
   const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
   const block = css.match(/max-width: 389px\) \{[^@]*\.cat-row \{[^}]*\}[^@]*\}/)[0];
   assert.match(block, /\.cat-row \{ grid-template-columns: minmax\(0, 1fr\) auto auto 80px;/);
   assert.doesNotMatch(block, /\.cat-delta \{ grid-row: 2/);
-  assert.match(block, /\.cat-sub\.shared \{ grid-template-columns: minmax\(0, auto\) minmax\(32px, 1fr\) auto; \}/);
+  // 07.12.2026: подпись общего лимита — под полосой; колонки подстроки — общие (test/style.test.js)
+  assert.doesNotMatch(block, /\.cat-sub\.shared \{ grid-template-columns/);
 });
 
 // P6 (детектор, стенд): шапка столбца «к 1–29 октября» — словами; в колонке 86 px она переносится, а не выходит за рамку
