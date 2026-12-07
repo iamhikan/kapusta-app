@@ -94,6 +94,32 @@ test('«Наличные и карта»: у прошлого месяца — �
   assert.equal(walletsOf({ ...NOV, balances: [NOV.balances[3]] }), undefined);
 });
 
+// Алексей 07.12.2026: «Все остатки» стояла под «Бюджетом» отдельной карточкой — от главных остатков её отделяла строка
+// про план. Теперь «Все остатки» — последняя строка карточки «Наличные и карта»: продолжение списка счетов. Блока нет —
+// строка остаётся в карточке коротких строк
+const navRows = (el) => all(el, 'nav-row').map((r) => r.getAttribute('data-focus'));
+const rowsCard = (hh) => homeOf(hh).find((x) => x.getAttribute && /\brows\b/.test(x.getAttribute('class') || ''));
+
+test('«Все остатки» — последняя строка «Наличных и карты», не под «Бюджетом»', () => {
+  const n = navOf(WITH_ANGELINA);
+  const box = walletsOf(WITH_ANGELINA, n);
+  const kids = box.kids.filter((x) => x && x.getAttribute);
+  const last = kids.at(-1);
+  assert.equal(last.getAttribute('data-focus'), 'balances', 'последняя строка карточки');
+  assert.equal(text(one(last, 'nav-title')), 'Все остатки');
+  assert.equal(all(box, 'bal').length, 3, 'три счёта — над ней');
+  assert.deepEqual(navRows(rowsCard(WITH_ANGELINA)), ['budget'], 'в карточке коротких строк её нет');
+  last.handlers.click({});
+  assert.deepEqual(n.pushed, [{ kind: 'balances', month: '2026-11' }]);
+  // ни одного из трёх счетов — «Наличных и карты» нет, «Все остатки» — под «Бюджетом», как раньше
+  const bare = { ...NOV, balances: [NOV.balances[3]] };
+  assert.deepEqual(navRows(rowsCard(bare)), ['budget', 'balances']);
+  // месяц без нормы (решение 81): ни «Бюджета», ни скрытых лимитов — пустой карточки нет
+  const unrated = { ...WITH_ANGELINA, norm: null, limits: [], hidden: [] };
+  assert.equal(rowsCard(unrated), undefined);
+  assert.equal(navRows(walletsOf(unrated)).at(-1), 'balances');
+});
+
 test('экран «Остатки»: заголовок, итог словами, группы с плитками, пустые счета; строка открывает «Операции» счёта', () => {
   const n = navOf(NOV);
   const s = moreScreen({ kind: 'balances', month: '2026-11', data: NOV }, n);

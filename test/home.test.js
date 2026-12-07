@@ -258,10 +258,12 @@ test('темп месяца — фразой под «Подробнее» св�
   ui.more = false;
   const n = nav();
   const rows = () => body(NOV, n).flat(Infinity).filter(Boolean).flatMap((x) => all(x, 'nav-row'));
-  const [budget] = rows();
+  // 07.12.2026: первая строка-переход — «Все остатки» в «Наличных и карте»; «Бюджет» — по ключу
+  const budgetOf = (rs) => rs.find((r) => r.getAttribute('data-focus') === 'budget');
+  const budget = budgetOf(rows());
   assert.equal(text(one(budget, 'nav-title')), 'Бюджет на ноябрь');   // Y1: план месяца
   assert.equal(text(one(budget, 'nav-sub')), 'план месяца: доход, норма, платежи');
-  assert.equal(text(one(body(ANGELINA).flat(Infinity).filter(Boolean).flatMap((x) => all(x, 'nav-row'))[0], 'nav-sub')),
+  assert.equal(text(one(budgetOf(body(ANGELINA).flat(Infinity).filter(Boolean).flatMap((x) => all(x, 'nav-row'))), 'nav-sub')),
     'план месяца: норма и платежи');
   for (const r of rows()) assert.equal(all(r, '<svg').length, 1, 'шеврон');
   const more = one(section(body(NOV, n), 'hero'), 'month-more');
@@ -270,7 +272,7 @@ test('темп месяца — фразой под «Подробнее» св�
   // этап V: сравнение с нормой — словами, нейтрально (без цвета)
   for (const p of all(more, '<p').filter((x) => /Прогноз/.test(text(x)))) assert.equal(all(p, 'over-word').length, 0);
   assert.ok(one(more, 'chart'), 'кривая — под «Подробнее»');
-  rows()[0].handlers.click({});
+  budgetOf(rows()).handlers.click({});
   assert.deepEqual(n.pushed.at(-1), { kind: 'budget', month: '2026-11' });
 });
 

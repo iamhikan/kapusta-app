@@ -163,30 +163,38 @@ function limits(v, data, nav) {
   ];
 }
 
+// строка-переход: имя, подпись под ним, шеврон; нажали — экран entry
+function navRow(title, sub, entry, nav) {
+  return h('button', { type: 'button', class: 'line op nav-row', 'data-focus': entry.kind,
+    on: { click: () => { tap(); nav.push(entry); } } }, h('span', { class: 'grow' }, h('span', { class: 'nav-title' }, title),
+    sub ? h('span', { class: 'nav-sub small muted' }, sub) : null), icon(ICONS.right, 16));
+}
+
+// «Все остатки» — экран со всеми счетами и итогом (на «Здоровье» итога нет, Алексей 29.11.2026)
+const allBalances = (v, data, nav) => navRow(v.balRow.title, v.balRow.sub, { kind: 'balances', month: data.month }, nav);
+
 // деньги месяца под лимитами (Алексей 29.11.2026, макет одобрен): нал Алексея, нал Ангелины, UniCredit — в динарах;
-// строка открывает «Операции» счёта, как на экране «Остатки». Ни одного из этих счетов — блока нет
+// строка открывает «Операции» счёта, как на экране «Остатки». Последняя строка — «Все остатки» (Алексей 07.12.2026:
+// под «Бюджетом» она была оторвана от главных остатков). Ни одного из этих счетов — блока нет
 function wallets(v, data, nav) {
   if (!v.wallets) return [];
   return [h('div', { class: 'section-head' }, h('h2', {}, v.wallets.title)),
-    h('section', { class: 'card list wallets' }, ...v.wallets.rows.map((b) => balLine(b, data.month, nav)))];
+    h('section', { class: 'card list wallets' }, ...v.wallets.rows.map((b) => balLine(b, data.month, nav)),
+      allBalances(v, data, nav))];
 }
 
-// короткие строки под лимитами (R1): «Весь бюджет» — продолжение «Все лимиты» (этап 7), «Все остатки» — экран со всеми
-// счетами и итогом (на «Здоровье» итога нет, Алексей 29.11.2026), скрытые лимиты — своей строкой (решение 40)
+// короткие строки под лимитами (R1): «Весь бюджет» — продолжение «Все лимиты» (этап 7), скрытые лимиты — своей строкой
+// (решение 40). «Все остатки» — здесь, только когда блока «Наличные и карта» нет
 function links(v, data, nav) {
-  const row = (title, sub, entry) => h('button', { type: 'button', class: 'line op nav-row', 'data-focus': entry.kind,
-    on: { click: () => { tap(); nav.push(entry); } } }, h('span', { class: 'grow' }, h('span', { class: 'nav-title' }, title),
-    sub ? h('span', { class: 'nav-sub small muted' }, sub) : null), icon(ICONS.right, 16));
-  const b = v.balRow;
-  return h('section', { class: 'card list rows' },
-    v.limits.length ? row(v.budgetLabel, v.budgetSub, { kind: 'budget', month: data.month }) : null,
-    row(b.title, b.sub, { kind: 'balances', month: data.month }),
-    v.hidden ? row(v.hidden.label, v.hidden.sub, { kind: 'hidden', month: data.month }) : null);
+  const rows = [v.limits.length ? navRow(v.budgetLabel, v.budgetSub, { kind: 'budget', month: data.month }, nav) : null,
+    v.wallets ? null : allBalances(v, data, nav),
+    v.hidden ? navRow(v.hidden.label, v.hidden.sub, { kind: 'hidden', month: data.month }, nav) : null].filter(Boolean);
+  return rows.length ? h('section', { class: 'card list rows' }, ...rows) : null;
 }
 
 // всё «Здоровье» под шапкой месяца; nav — { push(entry), render() } из app.js. R1 (ревью ui2, минимализм 2): сводка,
 // лимиты, «Наличные и карта», потом короткие строки; список остатков и итог — экран «Остатки» (js/balances.js). S1: «Темп месяца» — под
 // «Подробнее» сводки. Месяц без нормы (решение 81) — без лимитов и без строки «Весь бюджет», как было
 export function homeBody(v, data, nav) {
-  return [summary(v, data), ...limits(v, data, nav), ...wallets(v, data, nav), links(v, data, nav)];
+  return [summary(v, data), ...limits(v, data, nav), ...wallets(v, data, nav), links(v, data, nav)].filter(Boolean);
 }

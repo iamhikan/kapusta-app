@@ -760,8 +760,8 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .means { color: var(--muted); text-wrap: pretty; margin-top: calc(-1 * var(--space-2)); }
 /* строка лимита в пределах лимита: «осталось N» под полосой — тихо, как подпись */
 .limit-left { color: var(--muted); }
-/* короткие строки под лимитами: «Бюджет», «Все остатки», скрытые лимиты */
-.rows .nav-row { min-height: 60px; }
+/* короткие строки под лимитами: «Бюджет», скрытые лимиты; «Все остатки» — последней строкой «Наличных и карты» */
+.rows .nav-row, .wallets .nav-row { min-height: 60px; }
 
 /* «Остатки»: шапка с «?» — имя по центру, кнопка справки справа (её место слева пустое, имя не сдвигается) */
 

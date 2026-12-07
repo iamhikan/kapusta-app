@@ -738,3 +738,9 @@ test('позиция чека: заливка чипа начинается на
   const price = sides(decls('.item-price').padding);
   assert.equal(box.right + price.right, rowX, '«цена» — текстом на линии суммы');
 });
+
+// Алексей 07.12.2026: «Все остатки» — последняя строка «Наличных и карты»; высота — как у коротких строк под ней
+test('«Все остатки» в «Наличных и карте» — той же высоты, что короткие строки «Здоровья»', () => {
+  assert.equal(decls('.wallets .nav-row')['min-height'], decls('.rows .nav-row')['min-height']);
+  assert.equal(decls('.rows .nav-row')['min-height'], '60px');
+});
