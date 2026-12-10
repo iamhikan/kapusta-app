@@ -159,35 +159,6 @@ test('X1-1: полоса лимита тоньше; штриховка видн�
   }
 });
 
-// ——— 2. «Деньги на месяц»: «хватает» не спорит со «сверх дохода» ———
-
-const PLAN_B = {
-  month: '2026-10', income: { rsd: 522871, set: '4 450 €' }, groups: [], savings: null, norm: 212435, free: 17386,
-  limits: { rsd: 195049, eur: 1660, rows: [] },
-  plan: { have_rsd: 3274974, have: { RSD: 1367878, EUR: 16071 }, need: 380867, parts: [{ name: 'жильё', rsd: 76374 }],
-    transfer: 0, spare: 2894107, transfer_eur: null, salary: 0 },
-};
-
-test('X1-2: «Деньги на октябрь» — «Наличных и карт хватает: останется N», зелёная плашка с ✓ (p50a, 29.11); «сверху» нигде нет', () => {
-  const p = budgetView(PLAN_B).plan;
-  assert.equal(flat(p.verdict.text), 'Наличных и карт хватает: останется 2 894 107 RSD.');
-  assert.equal(p.verdict.value, 'Переводить с ПР не нужно.');
-  assert.equal(p.verdict.tone, 'good', 'палитра p50a (29.11): «хватает» — зелёное');
-  const tree = moreScreen({ kind: 'budget', month: '2026-10', data: PLAN_B, open: { plan: true } }, nav(null, { health: () => OCT }));
-  const fold = all(tree, 'fold').find((f) => /Деньги на октябрь/.test(text(f)));
-  assert.ok(one(fold, 'pill').classes.includes('good'), 'зелёная плашка');
-  assert.equal(all(one(fold, 'pill'), '<svg').length, 1, 'значок ✓ в плашке');
-  assert.match(text(one(fold, '<summary')), /хватает/);
-  // Y1: октябрь сверх дохода — «хватает» связан с ним одной фразой
-  assert.match(text(fold), /Траты вышли за доход месяца на 324 834 — их покрыли деньги на картах и наличные: осталось 2 894 107 RSD\./);
-  assert.doesNotMatch(text(tree), /сверху/i, '«сверх» и «сверху» рядом не стоят');
-  // не хватает — предупреждение остаётся: перевести можно
-  const lack = { ...PLAN_B, plan: { ...PLAN_B.plan, transfer: 120000, spare: 0, transfer_eur: '1025 €' } };
-  assert.equal(budgetView(lack).plan.verdict.tone, 'warn');
-  const short = moreScreen({ kind: 'budget', month: '2026-10', data: lack, open: { plan: true } }, nav(null, { health: () => OCT }));
-  assert.ok(one(all(short, 'fold').find((f) => /Деньги на октябрь/.test(text(f))), 'pill').classes.includes('warn'));
-});
-
 // ——— 3. Единица — один раз; таблица из одной строки не нужна ———
 
 // Y1: лимиты в «Бюджете» — по плану (сколько в евро), не строками «Здоровья»

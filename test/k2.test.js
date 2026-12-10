@@ -41,19 +41,6 @@ test('K2-4: вкладка открывается «В лимитах», ссы�
   assert.equal(text(seg), 'В лимитах');
 });
 
-// п. 6: «Сверх дохода» и тут же «хватает» — одна связная фраза; у Ангелины (дохода нет) — за норму
-test('K2-6: Бюджет сверх дохода — одна фраза про долг месяца и то, что его покрыло; без дохода — «за норму»', async () => {
-  const { budgetView } = await import('../js/budget.js');
-  const { OCT } = await import('./w1fix.js');
-  const B = { month: '2026-10', income: null, savings: null, norm: 212435, free: 17386, groups: [], limits: { rsd: 0, eur: 0, rows: [] },
-    plan: { have_rsd: 3274974, have: { RSD: 1367878 }, need: 380867, parts: [], transfer: 0, spare: 2894107, transfer_eur: null, salary: 0 } };
-  const alek = budgetView({ ...B, income: { rsd: 522871, set: '' } }, OCT).plan.verdict.text;
-  assert.equal(flat(alek), 'Траты вышли за доход месяца на 324 834 — их покрыли деньги на картах и наличные: осталось 2 894 107 RSD.');
-  const { available, ...noIncome } = OCT;
-  const her = budgetView(B, noIncome).plan.verdict.text;
-  assert.equal(flat(her), 'Траты вышли за норму месяца на 383 584 — их покрыли деньги на картах и наличные: осталось 2 894 107 RSD.');
-});
-
 // п. 7: сверх на 258 при норме 257 975 и сверх на сотни тысяч — не одна и та же оранжевая точка
 test('K2-7: точка зоны — тихая при сверх меньше 1 % нормы, оранжевая при заметном; октябрь — красная', async () => {
   const { summary } = await import('../js/summary.js');

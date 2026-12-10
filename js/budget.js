@@ -1,13 +1,13 @@
 // «Бюджет» (этап 7): ответ /api/budget -> что видит человек. Y1 (критика раунда 10, минимализм: «Бюджет» повторял вывод
 // и список лимитов «Здоровья»): у «Бюджета» своя работа — план месяца: доход и куда он идёт (fin limits, только Алексею:
-// Ангелине сервер его не шлёт, решение 11), норма и из чего она, 📌 обязательные, 🔁 регулярные, «Отложить», деньги на
-// месяц (fin plan, только Алексею) и лимиты по плану (сколько в евро). Как идут лимиты — одной строкой-переходом на
-// «Здоровье»: там их строки, вывод месяца и экраны лимитов
-import { amountLines, BUDGET_SUB, diff, fmt, incomeOver, OVER_HINT, quietOf, SOFT } from './health.js';
+// Ангелине сервер его не шлёт, решение 11), норма и из чего она, 📌 обязательные, 🔁 регулярные, «Отложить», лимиты по
+// плану (сколько в евро) и «Деньги на …» (fin plan, решение 106, только Алексею). Как идут лимиты — одной
+// строкой-переходом на «Здоровье»: там их строки, вывод месяца и экраны лимитов
+import { BUDGET_SUB, diff, fmt, OVER_HINT, quietOf, SOFT } from './health.js';
 import { monthTitle } from './ops.js';
 import { FX, dealOf, regularOf } from './regular.js';
 import { rowName } from './limitrow.js';
-import { MONTHS_LOW as FOR_MONTH, MONTHS_OF as OF_MONTH } from './fmt.js';
+import { MONTHS_OF as OF_MONTH } from './fmt.js';
 
 // доли дохода (R1, ревью ui2: согласованность 2 — норма была цветом ссылки, регулярные — оранжевым, как «сверх»):
 // нейтральная лестница чернил текста --split-1…5 (style.css), «Отложить» — контуром: эти деньги не тратятся
@@ -83,18 +83,16 @@ function gaugeOfGroup(g, env) {
   return { sum: `${fmt(total)} из\u00a0${fmt(g.rsd)}`, over: over > 0 ? `сверх\u00a0${fmt(over)}` : '' };   // узко — перенос только перед «из»
 }
 
-// health — «Здоровье» того же месяца (если в памяти): какие строки регулярные (E10, см. regular.js), сколько ушло у
-// регулярных и вышли ли траты за доход («Деньги на месяц» — одной фразой с этим)
+// health — «Здоровье» того же месяца (если в памяти): какие строки регулярные (E10, см. regular.js) и сколько ушло у
+// регулярных
 export function budgetView(b, health = null) {
-  const word = FOR_MONTH[Number(b.month.slice(5)) - 1];
-  if (b.norm == null && !b.income && !b.groups.length && !b.limits.rows.length && !b.plan) {
+  if (b.norm == null && !b.income && !b.groups.length && !b.limits.rows.length) {   // решение 81: денег месяца без курса нет
     return { title: `Бюджет\u00a0· ${monthTitle(b.month)}`, sub: NONE.sub, empty: { title: NONE.title, text: NONE.text } };
   }
   const income = b.income ? { label: 'Доход ПР', value: fmt(b.income.rsd), set: b.income.set || '' } : null;
   const share = (v) => (b.income && b.income.rsd ? v / b.income.rsd : 0);
   const lim = b.limits;
-  // коммуналка (решение 94): в «Обязательных» и в «Деньгах на месяц» — одна доля семьи, доля ПР — строка «ПР
-  // коммуналка» в группе ПР; пометок «с долей ПР» и «без доли ПР» больше нет
+  // коммуналка (решение 94): в «Обязательных» — доля семьи, доля ПР — строка «ПР коммуналка» в группе ПР
   const regular = regularOf(b, health);   // E10: строка регулярной нажимается — её операции и потрачено против нормы
   const env = new Map(((health && health.envelopes) || []).map((e) => [e.key, e]));
   const normSum = b.norm != null ? b.norm : b.norm_parts ? b.norm_parts.norm : null;
@@ -136,7 +134,7 @@ export function budgetView(b, health = null) {
       rows: lim.rows.map((r) => ({ key: r.name, name: rowName(LABEL[r.name] ?? r.name), set: r.set || '', sum: fmt(r.rsd),
         note: [r.hot != null ? `скрытый, виден от ${r.hot} %` : '', r.off_norm ? 'вне нормы' : ''].filter(Boolean).join(' · ') })),
     },
-    plan: b.plan ? planView(b.plan, word, b.month, overOf(health)) : null,
+    money: b.money ? moneyView(b.money) : null,
   };
 }
 
@@ -153,40 +151,26 @@ function normOf(p) {
   return { name: NORM, sum: fmt(p.norm), parts: partsOf(p.limits, p.reserve) };
 }
 
-// правка 5 (ui-ux-pro-max, 13.11): вывод — первым (плашка словом и значком, что делать, сколько), «есть» и «нужно» —
-// двумя числами рядом и полосой «нужно из того, что есть»; разбивка — под «Из чего суммы» (было: четыре абзаца)
-// Y1 (критика раунда 10: «Сверх дохода … 383 584» и «хватает» спорили): траты месяца вышли за доход (over) — «хватает»
-// связан с этим одной фразой, подлежащее названо
-// K2 (критика r14, эмоции: «Сверх дохода» и тут же «хватает»): насколько траты вышли за доход (Алексей) или, без дохода,
-// за норму (Ангелина) — одной фразой с «хватает»; не вышли — null
-function overOf(h) {
-  if (!h) return null;
-  if (incomeOver(h) != null) return { what: 'доход', n: incomeOver(h) };
-  if (!h.available && h.norm != null && h.left < 0) return { what: 'норму', n: Math.max(1, diff(h.spent, h.norm)) };
-  return null;
-}
+// «💰 Деньги» (решение 106, Алексей 10.12.2026: «говорить мне сколько перевести нет смысла … мне важнее общая денежная
+// масса и профицит/дефицит»; вид — вариант 1 из макетов в чате). Числа — money /api/budget (health.money_data fin), те же,
+// что у `fin plan`: на какой день, всего (подушка), на сколько месяцев трат, результат месяца (пришло — доход извне, ушло —
+// все траты семьи и ПР) и с начала года. Знак и цвет — по грамматике W2: «+» и зелёный — деньги прибавились; минус —
+// чернилами предупреждения (красное — только сверх нормы или лимита)
+const eur = (n) => `${fmt(n)}\u00a0€`;
+const signed = (n) => `${n >= 0 ? '+' : ''}${eur(n)}`;   // fmt сам ставит «−»
+const signTone = (n) => (n >= 0 ? 'good' : 'warn');
 
-function planView(p, word, month, over = null) {
-  const m = Number(month.slice(5));
-  const have = Object.fromEntries(Object.entries(p.have).filter(([, v]) => v));   // динары первыми, как в остатках
-  const share = p.have_rsd > 0 ? p.need / p.have_rsd : null;   // М16: денег на 1-е нет — доли нет (было «100 %»)
-  return {
-    title: `Деньги на ${word}`,
-    verdict: p.transfer
-      ? { word: 'не хватает', text: 'Перевести себе с ПР', value: `${fmt(p.transfer)} RSD${p.transfer_eur ? ` (≈ ${p.transfer_eur})` : ''}`,
-        tone: 'warn' }
-      // X1 (критика 29.11): подлежащее названо, остаток — «останется» («сверху» и «сверх» — почти одно слово с разным
-      // смыслом). Плашка «✓ хватает» — зелёная, как в p50a (палитра «Родной» возвращена 29.11.2026)
-      : { word: 'хватает', text: over ? `Траты вышли за ${over.what} месяца на ${fmt(over.n)}\u00a0— их покрыли деньги на картах и наличные: осталось ${fmt(p.spare)} RSD.`
-          : `Наличных и карт хватает: останется ${fmt(p.spare)} RSD.`,
-        value: 'Переводить с ПР не нужно.', tone: 'good' },
-    // решение 60: имя — как у итога на «Здоровье», дата — явно (fin plan считает на утро 1-го, «Здоровье» — сейчас);
-    // итог «≈» по курсу НБС, слагаемые через «+» — в разбивке (ревью: «1 752 566» над «175 362 RSD» — как опечатка)
-    have: { label: `Наличные и карты на 1 ${OF_MONTH[m - 1]}`, value: `≈ ${fmt(p.have_rsd)}`, sub: `${amountLines(have).join(' + ')} по курсу НБС` },
-    need: { label: 'Нужно на месяц', value: fmt(p.need) },
-    fill: share == null ? null : Math.max(0, Math.min(1, share)),
-    ratio: share == null ? '' : `нужно — ${Math.round(share * 100)} % того, что есть`,
-    parts: p.parts.map((x) => `${x.name} ${fmt(x.rsd)}`),
-    salary: p.salary ? `Зарплата ~${fmt(p.salary)} придёт в конце месяца и уйдёт в остаток к 1 ${OF_MONTH[m % 12]}.` : '',
-  };
+function moneyView(m) {
+  const [, mm, dd] = m.on.split('-').map(Number);
+  const rows = [];
+  if (m.month) {
+    rows.push({ name: m.month.name, sum: signed(m.month.result), tone: signTone(m.month.result),
+      note: `пришло\u00a0${eur(m.month.income)}, ушло\u00a0${eur(m.month.out)}` });   // слово и число — неразрывно
+  }
+  if (m.month && m.year) {
+    rows.push({ name: 'С начала года', sum: signed(m.year.result), tone: signTone(m.year.result),
+      note: `в среднем ${signed(m.year.avg)} в\u00a0месяц` });
+  }
+  return { title: `Деньги на ${dd} ${OF_MONTH[mm - 1]}`, total: eur(m.total),
+    months: m.months == null ? '' : `хватит на ${m.months.toFixed(1).replace('.', ',')} мес. трат`, rows };
 }

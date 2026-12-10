@@ -335,7 +335,6 @@ const BUDGET = {
   { name: 'ПР', rsd: 47941, avg_months: null, rows: [{ name: 'ПР бухгалтер', rsd: 14400, note: null }] }],
   savings: { rsd: 58762, set: '500 €' }, norm: 257975, free: 62886,
   limits: { rsd: 195089, eur: 1660, rows: [{ name: 'продукты', rsd: 52886, set: '450 €', hot: null, off_norm: false }] },
-  plan: null,
 };
 const BUDGET_ANG = { month: '2026-11', groups: BUDGET.groups.slice(0, 1), savings: null, norm: null, free: null,
   limits: BUDGET.limits, norm_parts: { norm: 257975, limits: 195089, reserve: 62886 } };

@@ -35,8 +35,6 @@ const BUDGET = {
   savings: null, norm: 240000,
   limits: { rsd: 200000, eur: 1600, rows: [{ name: 'продукты', rsd: 50000, set: '430 €', hot: null, off_norm: false }] },
   free: 40000,
-  plan: { have_rsd: 300000, have: { RSD: 280000, EUR: 170 }, need: 250000, parts: [{ name: 'жильё', rsd: 90000 }],
-    transfer: 0, spare: 50000, transfer_eur: null, salary: null },
 };
 
 test('решение 59: резерв в «Бюджете» — тем же словом, что на «Здоровье»; норма подписана одинаково', () => {
@@ -50,9 +48,8 @@ test('решение 59: резерв в «Бюджете» — тем же сл
   assert.equal(v.alloc[0].name, 'Норма — переменные траты');
 });
 
-test('решение 60: итог денег — одно имя с датой: «сейчас» на «Здоровье», «на 1 ноября» в «Бюджете»', () => {
-  const { have } = budgetView(BUDGET).plan;                        // правка 5: подпись над числом
-  assert.equal(`${have.label} ${have.value} RSD`, sp('Наличные и карты на 1 ноября ≈ 300 000 RSD'));
+// решение 106: «Наличных и карт на 1 ноября» в «Бюджете» больше нет — там «Деньги на …» (test/money.test.js)
+test('решение 60: итог денег — имя с датой: «Наличные и карты сейчас» на «Здоровье»', () => {
   const h = view({ month: '2026-11', date: '2026-11-11', day: 11, days: 30, norm: 100, spent: 10, left: 90, per_day: 5,
     plan_today: 37, zone: { status: 'ok', word: 'в норме' }, closed: false, regular: 0, oneoff: 0, limits: [], curve: [], empty: [],
     fresh: { last: '2026-11-11 08:11', now: '2026-11-11T11:13' }, available: null,

@@ -39,7 +39,7 @@ export const CALM = {
 
 // «Бюджет» ноября без дохода: обязательные, регулярная без envelopes, ПР и два лимита
 export const BUDGET = {
-  month: '2026-11', income: null, savings: null, norm: 257975, free: 62886, plan: null,
+  month: '2026-11', income: null, savings: null, norm: 257975, free: 62886,
   groups: [{ name: 'Обязательные', rsd: 121290, avg_months: null, rows: [{ name: 'жильё', rsd: 76390, note: '(650 €)' },
     { name: 'кредит РФ', rsd: 32855, note: '(25 000 ₽)' }, { name: 'коммуналка', rsd: 12045, note: '(в ср. с 05.2026)' }] },
   { name: 'Регулярные по карте', rsd: 588, avg_months: null, rows: [{ name: 'обмен валюты', rsd: 588, note: '(5 €)' }] },

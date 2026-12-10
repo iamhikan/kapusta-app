@@ -149,7 +149,7 @@ test('«Скрытые лимиты» и «Бюджет»: в строках с�
   const budget = { month: '2026-11', income: null, groups: [{ name: 'Обязательные', rsd: 90000, avg_months: null,
     rows: [{ name: 'жильё', rsd: 90000, note: '(770 €)' }] }], savings: null, norm: 200000,
   limits: { rsd: 41000, eur: 350, rows: [{ name: 'продукты', rsd: 38000, set: '320 €', hot: null, off_norm: false },
-    { name: 'комиссии', rsd: 3000, set: null, hot: 80, off_norm: true }] }, free: 0, plan: null };
+    { name: 'комиссии', rsd: 3000, set: null, hot: 80, off_norm: true }] }, free: 0 };
   // Y1: в «Бюджете» строк лимитов нет — переход «Как идут лимиты» слышен целиком
   assertHeard(moreScreen({ kind: 'budget', month: '2026-11', data: budget }, nav), 1);
 });

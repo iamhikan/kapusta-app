@@ -64,7 +64,7 @@ test('P5: норма не кончилась — подписи «осталос
 
 // Y1 (критика раунда 10, минимализм): строк лимитов в «Бюджете» нет — закреплённые группы только на «Здоровье»
 test('P5→Y1: «Бюджет» — без строк лимитов и их групп: лимиты по плану списком без групп', () => {
-  const B = { month: '2026-11', norm: 257975, free: 62886, income: null, groups: [], plan: null, savings: null,
+  const B = { month: '2026-11', norm: 257975, free: 62886, income: null, groups: [], savings: null,
     limits: { rsd: 100, eur: null, rows: NOV.limits.map((l) => ({ name: l.key, rsd: l.limit })) } };
   const tree = moreScreen({ kind: 'budget', month: '2026-11', data: B }, nav(pinned('продукты')));
   assert.equal(all(tree, 'within-head').length, 0);
@@ -129,7 +129,7 @@ test('P5: «Здоровье» — легенда над списком, где 
 });
 
 test('P5: «Бюджет» — легенда над группами со значком; у значка строки лимита — title и слово диктору', () => {
-  const B = { month: '2026-11', norm: 257975, free: 62886, income: { rsd: 500000 }, plan: null, savings: null,
+  const B = { month: '2026-11', norm: 257975, free: 62886, income: { rsd: 500000 }, savings: null,
     groups: [{ name: 'Обязательные', rsd: 10, rows: [] }, { name: 'Регулярные платежи', rsd: 10, rows: [] }],
     limits: { rsd: 1, eur: null, rows: [] } };
   const tree = moreScreen({ kind: 'budget', month: '2026-11', data: B }, nav(pinned()));
@@ -145,7 +145,7 @@ test('P5: «Бюджет» — легенда над группами со зн�
 
 // P7: значки на «Бюджете» стоят только у складок «Обязательные» и «Регулярные», рядом со словом: над лимитами легенды нет
 test('P7: «Бюджет» — над карточкой лимитов нет легенды значков; в строках лимитов значки появятся — легенда над списком', () => {
-  const B = { month: '2026-11', norm: 257975, free: 62886, income: { rsd: 500000 }, plan: null, savings: null,
+  const B = { month: '2026-11', norm: 257975, free: 62886, income: { rsd: 500000 }, savings: null,
     groups: [{ name: 'Регулярные платежи', rsd: 10, rows: [] }],
     limits: { rsd: 1, eur: null, rows: [] } };
   const tree = moreScreen({ kind: 'budget', month: '2026-11', data: B }, nav(pinned()));

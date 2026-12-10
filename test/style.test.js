@@ -365,12 +365,11 @@ test('правка 7: нажатие видно — подложка у стро
   for (const r of pressed) assert.ok(!r.decls.transform && !r.decls.margin && !r.decls.padding && !r.decls.border, 'без сдвига');
 });
 
-test('стенд p34a, R2: текущий месяц на столбцах — акцентом 40 % и контуром, не штриховкой; кошелёк — строкой; «есть / нужно» — на одной высоте', () => {
+test('стенд p34a, R2: текущий месяц на столбцах — акцентом 40 % и контуром, не штриховкой; кошелёк — строкой', () => {
   assert.equal(decls('.chart .bar-col.partial').stroke, 'var(--accent)');   // палитра p50a (29.11): акцент вместо зелёного
   assert.match(decls('.chart .bar-col.partial').fill, /var\(--accent\) 40%/);
   assert.doesNotMatch(css, /bars-partial|hatch-bg/);
   assert.equal(decls('.line.kv > .grow.kv-val')['flex-direction'], 'row');
-  assert.equal(decls('.plan-cols > div')['justify-content'], 'space-between', 'подпись сверху, число снизу');
 });
 
 // ——— p43a: доступность и вёрстка по UI/UX-ревью 26.11.2026 (docs/ui-review-2026-11-26.md, решение 98) ———

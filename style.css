@@ -250,7 +250,6 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .bar.thin { height: 4px; border-radius: 2px; }   /* X1: полоса строки тоньше — тревога соразмерна выводу над ней */
 .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: var(--bar-used); }
 .bar .fill.to-mark { border-radius: 2px 0 0 2px; }
-.bar .fill.plan-fill { background: var(--accent); }
 .bar .over { position: absolute; top: 0; bottom: 0; right: 0; border-radius: 0 2px 2px 0;
   background-color: color-mix(in srgb, currentColor 30%, transparent);
   background-image: repeating-linear-gradient(135deg, currentColor 0 3px, transparent 3px 6px); }
@@ -343,14 +342,13 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   color: var(--accent-ink); font-size: var(--text-m); }
 /* «Показать все: 13 лимитов и 3 траты сверх нормы» — слева, шеврон справа */
 .limits-list > .more { justify-content: space-between; padding: var(--space-2) var(--row-x); text-align: left; }
-/* раскрытие (details): «Подробнее», «Из чего резерв», «Из чего суммы» — ссылкой с шевроном */
-.row-more > summary, .plan-more > summary, .sum-more > summary { min-height: 44px; display: flex; align-items: center; gap: var(--space-2);
+/* раскрытие (details): «Подробнее», «Из чего резерв» — ссылкой с шевроном */
+.row-more > summary, .sum-more > summary { min-height: 44px; display: flex; align-items: center; gap: var(--space-2);
   color: var(--accent-ink); cursor: pointer; list-style: none; }
 .row-more > summary { padding: 0 var(--row-x); }
-.row-more > summary::-webkit-details-marker, .plan-more > summary::-webkit-details-marker,
-.sum-more > summary::-webkit-details-marker { display: none; }
+.row-more > summary::-webkit-details-marker, .sum-more > summary::-webkit-details-marker { display: none; }
 .row-more > summary > svg, .sum-more > summary > svg { flex-shrink: 0; }
-.row-more[open] > summary > svg, .plan-more[open] > summary svg, .sum-more[open] > summary > svg { transform: rotate(180deg); }
+.row-more[open] > summary > svg, .sum-more[open] > summary > svg { transform: rotate(180deg); }
 .row-more > p { padding: 0 var(--row-x) var(--space-3); text-wrap: pretty; }
 
 /* 4.12 Метки у имени: «чек», «!», «секрет», «в очереди» — тихие; «!» — чернилами предупреждения */
@@ -358,11 +356,6 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
   color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .mark.bad { color: var(--bad-ink); font-weight: 700; background: color-mix(in srgb, var(--bad) 14%, transparent); }
 .mark.secret { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
-/* плашка вывода («хватает» / «не хватает»): слово и значок, не только цвет */
-.pill { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-s); font-weight: 600; line-height: 20px;
-  padding: 2px 10px 2px 7px; border-radius: var(--radius-pill); white-space: nowrap; }
-.pill.good { color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--card)); }
-.pill.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--card)); }
 
 /* 4.13 Плитки: категория — тон своего цвета и значок; счёт — цвет банка */
 .cat-tile { flex-shrink: 0; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; }
@@ -519,14 +512,14 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .bal-amounts .num { font-weight: 600; }
 .why-norm { color: var(--muted); }
 
-/* 5.2 «Бюджет»: вывод нормы, доли дохода, «Деньги на …», группы и лимиты */
+/* 5.2 «Бюджет»: вывод нормы, доли дохода, группы и лимиты, «Деньги на …» */
 .budget-parts { color: var(--muted); text-wrap: pretty; }
 .alloc { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; }
 .alloc > span { display: block; min-width: 2px; }
-.plan-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.plan-verdict { font-size: var(--text-l); font-weight: 600; }
-.plan-cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
-.plan-cols > div { justify-content: space-between; }
+/* «Деньги на …» (решение 106): «Всего» крупным числом, «хватит на» — рядом или строкой ниже; месяц и год — строками
+   списка, сумма со знаком 600 цветом своего тона */
+.money-total { gap: 2px; padding: var(--space-4) var(--row-x) var(--space-3); }
+.money-sum { font-weight: 600; }
 
 /* 5.3 «Операции»: поиск и фильтры, день — заголовком, строки с плиткой категории */
 .toolbar { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -777,8 +770,6 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .fold-body { display: flex; flex-direction: column; gap: var(--space-3); padding-bottom: var(--space-3); }
 .folds .fold-body { padding: 0 0 var(--space-2); }
 .folds .fold-body > .list > * { padding-left: calc(var(--row-x) + var(--space-3)); }
-.folds .fold-body > .stack-0, .folds .fold-body > .plan-cols, .folds .fold-body > .bar, .folds .fold-body > span,
-.folds .fold-body > details { margin: 0 var(--row-x); }
 .fold-note { padding: 0 var(--row-x); }
 /* текст 200 % (окно 195 px): заголовок раскрытия — имя во всю ширину, вывод строкой ниже справа, шеврон — сбоку */
 @media (max-width: 319px) {

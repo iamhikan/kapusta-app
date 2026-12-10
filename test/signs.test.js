@@ -76,7 +76,7 @@ test('«Здоровье»: регулярная сверх нормы — «б�
 });
 
 const ENV = (key, spent, norm, extra = {}) => ({ ...REG(key, spent, norm), ...extra });
-const BUDGET = { month: '2026-11', income: null, norm: 257975, savings: null, plan: null, free: null,
+const BUDGET = { month: '2026-11', income: null, norm: 257975, savings: null, free: null,
   limits: { rsd: 0, rows: [] },
   groups: [{ name: 'Регулярные по карте', rsd: 17445, avg_months: null, rows: [{ name: 'образование', rsd: 14322, note: '' },
     { name: 'банк', rsd: 2535, note: '' }, { name: 'обмен валюты', rsd: 588, note: '(5 €)' }] }] };

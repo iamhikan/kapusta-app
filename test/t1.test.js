@@ -161,7 +161,7 @@ test('T1: «Показать все» — все строки в том же п�
 // ——— 2. «Бюджет»: та же фраза вывода, та же строка, тот же порядок ———
 
 const B = {
-  month: '2026-11', norm: 257975, free: 62886, income: null, groups: [], plan: null, savings: null,
+  month: '2026-11', norm: 257975, free: 62886, income: null, groups: [], savings: null,
   limits: { rsd: 195089, eur: 1660, rows: ['продукты', 'еда вне дома', 'красота', 'одежда', 'транспорт', 'резерв']
     .map((name) => ({ name, rsd: 1000, set: '' })) },
 };

@@ -117,7 +117,7 @@ function basketBody(entry, nav) {
 
 function budgetBody(entry, nav) {
   const v = budgetView(entry.data, nav.health ? nav.health(entry.month) : null);
-  if (v.empty) {   // месяц без курса (решение 81): ни долей дохода, ни «Денег на месяц», ни лимитов
+  if (v.empty) {   // месяц без курса (решение 81): ни долей дохода, ни «Денег на …», ни лимитов
     return [budgetHead(entry, nav, v.title, v.sub), h('div', { class: 'empty' }, h('h2', {}, v.empty.title), h('p', { class: 'muted small' }, v.empty.text))];
   }
   const row = (name, sum, note, cls = '') => h('div', { class: `line ${cls}` },
@@ -140,7 +140,7 @@ function budgetBody(entry, nav) {
       h('span', { class: 'muted' }, ` · ${r.deal.terms}`)),
     r.deal.rate ? h('span', { class: 'muted small' }, r.deal.rate) : null),
   h('span', { class: 'nowrap' }, r.sum), icon(ICONS.right, 16));
-  // R1 (ревью ui2: минимализм 2): второстепенное — свёрнуто, в заголовке свёрнутого — его вывод (сумма, «хватает»).
+  // R1 (ревью ui2: минимализм 2): второстепенное — свёрнуто, в заголовке свёрнутого — его вывод (сумма).
   // Раскрытое переживает перерисовку: «Здоровье» месяца догружается — экран рисуется ещё раз
   const opened = entry.open || (entry.open = {});
   const fold = (key, summary, ...body) => h('details', { class: 'fold', open: !!opened[key],
@@ -187,12 +187,19 @@ function budgetBody(entry, nav) {
       ...v.alloc.map((a) => h('span', { style: { width: pct(a.share), background: a.color } })))) : null;
   const parts = h('section', { class: 'card list folds plan-parts' }, incomeHead,
     v.normShare ? share(v.normShare) : null, ...v.groups.map(group), v.savings ? share(v.savings) : null);
-  // 3. Деньги на месяц (только Алексею)
-  const plan = v.plan ? h('section', { class: 'card list folds' },
-    fold('plan', [h('span', { class: 'grow' }, v.plan.title), pill(v.plan.verdict)], ...planBody(v.plan))) : null;
+  // 3. «Деньги на …» (решение 106, только Алексею): заголовок раздела — как в чате, карточка на виду, не раскрытием (четыре
+  // строки — то, что Алексею важнее всего). «Всего» — крупным числом, ниже месяц и год: сумма со знаком и своим тоном
+  const money = v.money ? [h('div', { class: 'section-head' }, h('h2', {}, v.money.title)),
+    h('section', { class: 'card list money' },
+      h('div', { class: 'money-total stack-0' }, h('span', { class: 'muted small' }, 'Всего'),
+        h('div', { class: 'big' }, h('span', { class: 'big-num' }, v.money.total.replace(/\u00a0€$/, '')), h('span', { class: 'muted' }, '€'),
+          v.money.months ? h('span', { class: 'big-of muted' }, v.money.months) : null)),
+      ...v.money.rows.map((r) => h('div', { class: 'line money-row' },
+        h('span', { class: 'grow' }, h('span', {}, r.name), h('span', { class: 'muted small' }, r.note)),
+        h('span', { class: `nowrap money-sum ${r.tone}` }, r.sum))))] : [];
   return [budgetHead(entry, nav, v.title, v.sub), top,
     v.income ? h('div', { class: 'section-head' }, h('h2', {}, 'Куда идёт доход')) : v.groups.length ? h('div', { class: 'section-head' }, h('h2', {}, 'Платежи')) : null,
-    v.income || v.groups.length ? parts : null, plan];
+    v.income || v.groups.length ? parts : null, ...money];
 }
 
 function daysBody(entry, nav) {
@@ -240,30 +247,6 @@ function hiddenBody(entry, nav) {
     h('section', { class: 'card list' }, ...v.hidden.rows.map((l) => limitRow(l, { open: () => open(nav,
       newLimit(entry.month, l.ops.limit, upper(l.name))) }))),
     h('p', { class: 'note-text muted small' }, 'Лимит дошёл до порога — он в общем списке лимитов «Здоровья».')];
-}
-
-const WARN = ['M12 7v6', 'M12 17h.01'];
-
-// «Деньги на …» (правка 5, ui-ux-pro-max 13.11): вывод — первой строкой с плашкой (слово и значок, не только цвет),
-// ниже «есть / нужно» числами и полоса; разбивка сумм — под «Из чего суммы» (details: раскрыть может и диктор).
-// «хватает» — зелёной плашкой с ✓, «не хватает» — плашкой с «!» (палитра «Родной», p50a)
-const OK = 'M5 12.5l4.5 4.5L19 7.5';
-const pill = (v) => h('span', { class: `pill ${v.tone}` }, icon(v.tone === 'good' ? OK : WARN, 14), v.word);   // tone — good или warn
-
-// R1: тело «Денег на …» — раскрытием в «Бюджете» (заголовок с плашкой — в заголовке раскрытия)
-function planBody(p) {
-  const v = p.verdict;
-  return [
-    h('div', { class: 'stack-0' }, h('b', { class: 'plan-verdict' }, v.text), h('span', { class: `small ${v.tone || 'muted'}` }, v.value)),
-    h('div', { class: 'plan-cols' },
-      h('div', { class: 'stack-0' }, h('span', { class: 'muted small' }, p.have.label), h('b', { class: 'stat' }, p.have.value)),
-      h('div', { class: 'stack-0' }, h('span', { class: 'muted small' }, p.need.label), h('b', { class: 'stat' }, p.need.value))),
-    p.fill == null ? null : h('span', { class: 'bar', 'aria-hidden': 'true' }, h('span', { class: 'fill plan-fill', style: { width: `${(p.fill * 100).toFixed(1)}%` } })),
-    p.ratio ? h('span', { class: 'muted small' }, p.ratio) : null,
-    h('details', { class: 'plan-more' }, h('summary', {}, 'Из чего суммы', icon(ICONS.down, 16)),
-      h('div', { class: 'stack-s' }, h('span', { class: 'small' }, `${p.have.label}: ${p.have.sub}`),
-        h('span', { class: 'small' }, `${p.need.label}: ${p.parts.join(', ')}`))),
-    p.salary ? h('span', { class: 'muted small' }, p.salary) : null];
 }
 
 const BODIES = { price: priceBody, basket: basketBody, budget: budgetBody, days: daysBody, hidden: hiddenBody,

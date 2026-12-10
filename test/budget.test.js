@@ -1,5 +1,6 @@
-// Бюджет (этап 7): продолжение «Все лимиты» на «Здоровье» — куда идёт доход (fin limits) и деньги на месяц (fin plan,
-// только Алексею). Страница ничего не считает: суммы и состав — с сервера. Числа в тестах придуманы.
+// Бюджет (этап 7): продолжение «Все лимиты» на «Здоровье» — куда идёт доход (fin limits) и «Деньги на …» (fin plan,
+// решение 106, только Алексею; test/money.test.js). Страница ничего не считает: суммы и состав — с сервера. Числа в тестах
+// придуманы.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { budgetView } from '../js/budget.js';
@@ -24,9 +25,8 @@ const ALEKSEY = {
     { name: 'образование', rsd: 20000, set: '170 €', hot: 90, off_norm: false },
     { name: 'комиссии', rsd: 3000, set: null, hot: 80, off_norm: true }] },
   free: 43000,
-  plan: { have_rsd: 300000, have: { RUB: 0, EUR: 170, RSD: 280000 }, need: 420000,
-    parts: [{ name: 'траты в лимитах (норма)', rsd: 240000 }, { name: 'жильё', rsd: 180000 }],
-    transfer: 120000, spare: 0, transfer_eur: '1025 €', salary: 300000 },
+  money: { on: '2026-12-01', total: 12340, months: 2.9, month: { name: 'Ноябрь', result: 410, income: 3200, out: 2790 },
+    year: { result: -5120, avg: -512 } },
 };
 
 test('куда идёт доход: полоса долей — группы, «отложить» и норма; доли дают весь доход', () => {
@@ -62,33 +62,12 @@ test('лимиты по плану: сумма, евро, скрытые и вн
   assert.equal(v.free, undefined);
 });
 
-// правка 5 (ui-ux-pro-max, 13.11.2026): вывод — первым, «есть» и «нужно» — двумя числами рядом, разбивка — под
-// раскрытием (было: четыре абзаца, вывод — пятым)
-test('правка 5: деньги на месяц (Алексею) — вывод плашкой и словами, есть и нужно — числами, разбивка отдельно', () => {
-  const p = budgetView(ALEKSEY).plan;
-  assert.equal(p.title, 'Деньги на ноябрь');
-  assert.deepEqual(p.verdict, { word: 'не хватает', text: 'Перевести себе с ПР', value: sp('120 000 RSD (≈ 1025 €)'), tone: 'warn' });
-  // решение 60: имя и дата; итог «≈» по курсу НБС, слагаемые — через «+»
-  assert.deepEqual(p.have, { label: 'Наличные и карты на 1 ноября', value: sp('≈ 300 000'), sub: sp('280 000 RSD + 170 € по курсу НБС') });
-  assert.deepEqual(p.need, { label: 'Нужно на месяц', value: sp('420 000') });
-  assert.deepEqual([p.fill, p.ratio], [1, 'нужно — 140 % того, что есть']);
-  assert.deepEqual(p.parts, [sp('траты в лимитах (норма) 240 000'), sp('жильё 180 000')]);
-  assert.equal(p.salary, sp('Зарплата ~300 000 придёт в конце месяца и уйдёт в остаток к 1 декабря.'));
-  const ok = budgetView({ ...ALEKSEY, plan: { ...ALEKSEY.plan, have_rsd: 1680000, transfer: 0, spare: 5000, transfer_eur: null,
-    salary: null } }).plan;
-  // X1 (критика 29.11, P1): подлежащее названо, «останется» вместо «сверху»; плашка зелёная — палитра p50a (29.11)
-  assert.deepEqual(ok.verdict, { word: 'хватает', text: sp('Наличных и карт хватает: останется 5 000 RSD.'), value: 'Переводить с ПР не нужно.', tone: 'good' });
-  assert.deepEqual([ok.fill, ok.ratio, ok.salary], [0.25, 'нужно — 25 % того, что есть', '']);
-  const dec = budgetView({ ...ALEKSEY, month: '2026-12' }).plan;
-  assert.match(dec.salary, /к 1 января\.$/);
-});
-
-test('Ангелине: без дохода, ПР, «отложить», нормы и плана — обязательные, регулярные и лимиты', () => {
+test('Ангелине: без дохода, ПР, «отложить», нормы и «Денег на …» — обязательные, регулярные и лимиты', () => {
   const v = budgetView({ month: '2026-11', groups: ALEKSEY.groups.slice(0, 2), savings: null, norm: null,
     limits: { rsd: 70000, eur: 600, rows: ALEKSEY.limits.rows.slice(0, 2) }, free: null });
   assert.equal(v.income, null);
   assert.deepEqual(v.alloc, []);
-  assert.equal(v.plan, null);
+  assert.equal(v.money, null);
   assert.equal(v.norm, null);
   // Y1: подпись — теми же словами, что строка «Бюджет на …» на «Здоровье»: план месяца
   assert.equal(v.sub, 'план месяца: норма и платежи');
@@ -96,15 +75,14 @@ test('Ангелине: без дохода, ПР, «отложить», нор�
 });
 
 // решение 94 (Алексей 20.11.2026: «давай все по ПР в ПР»): коммуналка в «Обязательных» — только доля семьи, доля ПР —
-// своя строка «ПР коммуналка» в группе ПР. В «Деньгах на месяц» — та же доля семьи; full у частей плана сервер не шлёт
-test('коммуналка: доля семьи — одна сумма в «Обязательных» и в «Деньгах на месяц», без пометок о ПР; ПР — строкой группы ПР', () => {
+// своя строка «ПР коммуналка» в группе ПР
+test('коммуналка: доля семьи — одна сумма в «Обязательных», без пометок о ПР; ПР — строкой группы ПР', () => {
   const health = { month: '2026-11', envelopes: [{ key: 'коммуналка', label: 'коммуналка', kind: 'mandatory',
     basis: 'доля семьи, среднее с 05.2026', spent: 13491, limit: 12045, norm: 12045, carry: 0, over: 1446 }] };
   const b = { ...ALEKSEY,
     groups: [{ name: 'Обязательные', rsd: 102045, avg_months: null, rows: [{ name: 'жильё', rsd: 90000, note: '(770 €)' },
       { name: 'коммуналка', rsd: 12045, note: '(в ср. с 05.2026)' }] },
-    { name: 'ПР', rsd: 915, avg_months: null, rows: [{ name: 'ПР коммуналка', rsd: 915, note: '(в ср. с 05.2026)' }] }],
-    plan: { ...ALEKSEY.plan, parts: [{ name: 'жильё', rsd: 90000 }, { name: 'коммуналка', rsd: 12045 }] } };
+    { name: 'ПР', rsd: 915, avg_months: null, rows: [{ name: 'ПР коммуналка', rsd: 915, note: '(в ср. с 05.2026)' }] }] };
   const v = budgetView(b, health);
   // E10, E13: коммуналка нажимается (её операции и градусник против доли семьи), «ПР коммуналка» — нет. R-11: в строке —
   // потрачено против доли семьи и полоса; основа суммы («в среднем с мая 2026») — на её экране
@@ -112,10 +90,6 @@ test('коммуналка: доля семьи — одна сумма в «О�
   assert.deepEqual([util.name, util.sum, util.regular, util.gauge.spent, util.gauge.limit],
     ['коммуналка', sp('12 045'), 'коммуналка', sp('13 491'), sp('12 045')]);
   assert.deepEqual(v.groups[1].rows, [{ name: 'ПР коммуналка', sum: '915', note: 'в среднем с мая 2026' }]);
-  assert.deepEqual(v.plan.parts, [sp('жильё 90 000'), sp('коммуналка 12 045')]);
-  // ответ до решения 94 (часть плана с full) — страница full не читает: пометок «с долей ПР» и «без доли ПР» нет
-  const old = budgetView({ ...b, plan: { ...b.plan, parts: [{ name: 'коммуналка', rsd: 8427, full: 12045 }] } }, health);
-  assert.deepEqual([old.groups[0].rows[1].gauge.limit, old.plan.parts[0]], [sp('12 045'), sp('коммуналка 8 427')]);
 });
 
 // R-15 (ревью 26.11): у строк «Бюджета» под суммой — четыре смысла. Сумма по договору и по графику — словами, как в
@@ -244,7 +218,7 @@ test('S9C: Ангелине — из чего норма: «Норма — пе�
   // слово и число — неразрывно: при 320 px перенос только между частями (стенд S9C: «резерв» / «62 886»)
   // W1: «резерв» — не термин (в карточке вывода один термин), фраза — одной строкой
   assert.deepEqual(v.norm.parts, [sp('Это лимиты\u00a0195 089 и резерв\u00a062 886.')]);
-  assert.deepEqual([v.income, v.alloc, v.plan], [null, [], null], 'без дохода ПР и его долей');
+  assert.deepEqual([v.income, v.alloc, v.money], [null, [], null], 'без дохода ПР, его долей и «Денег на …»');
   const over = budgetView({ ...ANGELINA, norm_parts: { norm: 190000, limits: 195089, reserve: -5089 } });
   assert.equal(say(over.norm.parts), 'Лимиты больше нормы на 5 089.');
   assert.equal(budgetView({ ...ANGELINA, norm_parts: undefined }).norm, null, 'fin до S9C — строки нет, как раньше');

@@ -48,7 +48,7 @@ test('W1-1→Y1: под выводом — одна фраза без чисел
     if (m) assert.equal(m.split(/[.!?](\s|$)/).filter((s) => s && s.trim()).length, 1, `${m}: одна фраза`);
   }
   // Y1: «Бюджет» вывод месяца не повторяет
-  const b = budgetView({ month: '2026-11', norm: 257975, free: 62886, income: null, groups: [], plan: null, savings: null,
+  const b = budgetView({ month: '2026-11', norm: 257975, free: 62886, income: null, groups: [], savings: null,
     limits: { rsd: 195089, eur: 0, rows: [] } }, NOV);
   assert.equal(b.means, undefined);
 });
@@ -92,13 +92,10 @@ test('W1-2: каждое сочетание зоны и вывода — без 
   assert.equal(verdictOf(CASES[10][1]), 'Перерасход: сверх нормы на 258.', 'перерасход из запасов — без «почти ровно»');
 });
 
-// L1 (критика r15, п. 3): «сверх дохода» на «Здоровье» и «вышли за доход» в «Бюджете» — одно число (incomeOver); «выше нормы» — другое,
-// и оно названо своим словом под «Подробнее»
-test('L1: «Здоровье» и «Бюджет» называют одно число за слово «доход»; норма — своим словом', () => {
-  const plan = { have: { RSD: 100000 }, have_rsd: 100000, need: 50000, spare: 50000, transfer: 0, parts: [], salary: 0 };
-  const b = budgetView({ ...BUDGET, plan }, OCT);
-  const inc = '324\\s834';   // OCT: доход 260 000 − траты → 324 834 (то же число — в «Бюджете»)
-  assert.match(flat(b.plan.verdict.text), new RegExp(`за доход месяца на ${inc}`));
+// L1 (критика r15, п. 3): «сверх дохода» на «Здоровье» — одно число (incomeOver); «выше нормы» — другое, и оно названо своим
+// словом под «Подробнее». Фразы «вышли за доход» в «Бюджете» с решения 106 нет: там «Деньги на …»
+test('L1: «Здоровье» называет одно число за слово «доход»; норма — своим словом', () => {
+  const inc = '324\\s834';   // OCT: доход 260 000 − траты → 324 834
   assert.match(text(summary(view(OCT))), new RegExp(`Сверх дохода: на ${inc}`));
   assert.ok(view(OCT).details.some((d) => /^Траты выше нормы на/.test(d.join(''))));
 });

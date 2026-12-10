@@ -138,8 +138,8 @@ test('Y1-2: тревожный вывод — строки сверх полны
 
 const PLAN = {
   ...BUDGET, income: { rsd: 522980, set: '4 450 €' }, savings: { rsd: 58762, set: '500 €' },
-  plan: { have_rsd: 1752566, have: { RSD: 175362, EUR: 13008 }, need: 427077, parts: [{ name: 'жильё', rsd: 76390 }],
-    transfer: 0, spare: 1325489, transfer_eur: null, salary: 65300 },
+  money: { on: '2026-11-20', total: 15000, months: 3.1, month: { name: 'Ноябрь, 1–20', result: 120, income: 3000, out: 2880 },
+    year: { result: -900, avg: -90 } },
 };
 
 test('Y1-3: «Бюджет» не повторяет вывод «Здоровья» и его лимиты — одна строка-переход к ним', () => {
@@ -162,7 +162,7 @@ test('Y1-3: «Бюджет» не повторяет вывод «Здоровь
   }
 });
 
-test('Y1-3: «Бюджет» — план: доход и куда он идёт одним списком, норма, 📌 🔁, «Отложить», «Деньги на месяц», лимиты по плану', () => {
+test('Y1-3: «Бюджет» — план: доход и куда он идёт одним списком, норма, 📌 🔁, «Отложить», «Деньги на …», лимиты по плану', () => {
   const v = budgetView(PLAN, NOV);
   assert.equal(v.verdict, undefined);
   assert.equal(v.means, undefined);
@@ -176,7 +176,7 @@ test('Y1-3: «Бюджет» — план: доход и куда он идёт 
   assert.ok(one(one(mand, '<summary'), 'swatch-box'), 'у складки — цвет её доли');
   assert.equal(all(tree, 'fold').filter((f) => /Обязательные/.test(text(one(f, '<summary')))).length, 1, '«Обязательные» — один раз');
   assert.match(t, /Отложить/);
-  assert.ok(all(tree, 'fold').some((f) => /Деньги на ноябрь/.test(text(f))));
+  assert.match(text(one(tree, 'money')), /Всего/, 'решение 106: «Деньги на …» — карточкой');
   // лимиты по плану: имя, сумма в евро — свёрнуто
   const plan = all(tree, 'fold').find((f) => /Лимиты по плану/.test(text(one(f, '<summary'))));
   assert.match(text(one(plan, '<summary')), /1 660 € в месяц/);
@@ -198,20 +198,7 @@ const OCT_B = {
   groups: [{ name: 'Регулярные по карте', rsd: 25391, avg_months: null, rows: [{ name: 'подписки', rsd: 19657, note: '(обычно за месяц)' },
     { name: 'связь', rsd: 5734, note: '(обычно за месяц)' }] }],
   limits: { rsd: 195049, eur: 1660, rows: [{ name: 'разовые и подарки', rsd: 23500, set: '200 €', hot: null, off_norm: false }] },
-  plan: { have_rsd: 3274974, have: { RSD: 1367878, EUR: 16071 }, need: 380867, parts: [{ name: 'жильё', rsd: 76374 }],
-    transfer: 0, spare: 2894107, transfer_eur: null, salary: 0 },
 };
-
-test('Y1-3: октябрь сверх дохода — «хватает» связан с ним одной фразой и назван подлежащим', () => {
-  const h = { ...OCT, envelopes: OCT_ENV };
-  const p = budgetView(OCT_B, h).plan;
-  assert.equal(flat(p.verdict.text), 'Траты вышли за доход месяца на 324 834 — их покрыли деньги на картах и наличные: осталось 2 894 107 RSD.');
-  const tree = moreScreen({ kind: 'budget', month: '2026-10', data: OCT_B, open: { plan: true } }, nav({ health: () => h }));
-  assert.doesNotMatch(text(tree), /Сверх дохода/);
-  // доход не превышен — прежняя фраза
-  assert.equal(flat(budgetView(OCT_B, { ...h, available: { total: 1, left: 5 } }).plan.verdict.text),
-    'Наличных и карт хватает: останется 2 894 107 RSD.');
-});
 
 // ——— 4. Резерв и «Подробнее»: одно число в строке ———
 

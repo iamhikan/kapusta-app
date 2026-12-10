@@ -1,6 +1,6 @@
 // Этап R1 (ревью ui2 28.11.2026: минимализм 2, узнавание 3; «Бюджет» ≈ 2 860 px): у каждого лимита — и план, и сколько
 // потрачено или осталось (сегодняшние траты раньше были только на «Здоровье»); второстепенное — свёрнуто: куда идёт
-// доход, «Деньги на месяц», обязательные, регулярные и ПР. Доли дохода — нейтральными тонами: не цвет ссылки, не
+// доход, обязательные, регулярные и ПР («Деньги на …» с решения 106 — карточкой на виду, test/money.test.js). Доли дохода — нейтральными тонами: не цвет ссылки, не
 // «сверх» и не «в норме». Числа — /api/budget и /api/health стенда 28.11 (копия ledger).
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -37,8 +37,8 @@ const BUDGET = {
     { name: 'одежда', rsd: 15278, set: '130 €', hot: null, off_norm: false },
     { name: 'образование', rsd: 20000, set: '170 €', hot: 90, off_norm: false },
     { name: 'комиссии', rsd: 3000, set: null, hot: null, off_norm: true }] },
-  plan: { have_rsd: 1752566, have: { RSD: 175362, EUR: 13008 }, need: 427077, parts: [{ name: 'жильё', rsd: 76390 }],
-    transfer: 0, spare: 1325489, transfer_eur: null, salary: 0 },
+  money: { on: '2026-11-28', total: 15000, months: 3.1, month: { name: 'Ноябрь, 1–28', result: 120, income: 3000, out: 2880 },
+    year: null },
 };
 const ANG = { month: '2026-11', groups: BUDGET.groups.slice(0, 2), savings: null, norm: null, free: null,
   limits: BUDGET.limits, norm_parts: { norm: 257975, limits: 195089, reserve: 62886 } };
@@ -64,24 +64,23 @@ const screenOf = (data, health = HEALTH, entry = {}) => moreScreen({ kind: 'budg
 test('Y1: экран «Бюджета»: норма и из чего она, переход к лимитам, потом куда идёт доход; диктор слышит доли', () => {
   const s = screenOf(BUDGET);
   const heads = all(s, 'section-head').map(text);
-  assert.deepEqual(heads, ['Куда идёт доход']);
+  assert.deepEqual(heads, ['Куда идёт доход', 'Деньги на 28 ноября']);   // решение 106: «Деньги на …» — своим разделом
   const head = one(s, 'budget-head');
   assert.ok(all(head, 'nav-row').some((x) => /Как идут лимиты/.test(text(x))), 'переход — в карточке нормы');
   assert.match(flat(heard(one(s, 'alloc'))), /^Куда идёт доход: Норма — переменные траты 257 975, Обязательные 121 290/);
   assert.deepEqual(all(s, 'share-row').map(shown), ['Норма — переменные траты 257 975', 'Отложить 58 762 · 500 €']);
-  assert.equal(heads.length, 1);
   assert.deepEqual(all(screenOf(ANG), 'section-head').map(text), ['Платежи']);
 });
 
-test('второстепенное — свёрнуто: лимиты по плану, группы, «Деньги на месяц»; в заголовке свёрнутого — его вывод', () => {
+test('второстепенное — свёрнуто: лимиты по плану, группы; в заголовке свёрнутого — его вывод; «Деньги на …» — на виду', () => {
   const s = screenOf(BUDGET);
   const folds = all(s, 'fold');
   const said = (f) => flat(heard(one(f, '<summary')));
   assert.deepEqual(folds.map(said), ['Лимиты по плану 1 660 € в месяц', 'Обязательные 121 290', 'Регулярные платежи 47 812',
-    'ПР 47 941', 'Деньги на ноябрь хватает']);
+    'ПР 47 941']);
   for (const f of folds) assert.equal(f.getAttribute('open'), null, said(f));
-  // внутри — прежнее: «есть / нужно», строки групп
-  assert.ok(seen(folds[4]).includes('Переводить с ПР не нужно'));
+  assert.match(text(one(s, 'money')), /Всего\s*15 000\s*€/, 'решение 106: «Деньги на …» — не раскрытием');
+  // внутри — строки групп
   assert.ok(seen(folds[1]).includes('Жильё'));   // W1: имя строки — с заглавной
   // значок группы — только для глаз
   const glyph = all(one(folds[1], '<summary'), '<span').find((x) => x.kids.join('').includes('📌'));
@@ -91,7 +90,7 @@ test('второстепенное — свёрнуто: лимиты по пл�
   const again = screenOf(BUDGET, HEALTH, entry);
   all(again, 'fold')[1].handlers.toggle({ target: { open: true } });
   assert.equal(all(screenOf(BUDGET, HEALTH, entry), 'fold')[1].getAttribute('open'), '');
-  // Ангелине — без дохода и «Денег на месяц»
+  // Ангелине — без дохода и «Денег на …»
   const ang = screenOf(ANG);
   assert.deepEqual(all(ang, 'fold').map(said), ['Лимиты по плану 1 660 € в месяц', 'Обязательные 121 290', 'Регулярные платежи 47 812']);
   assert.doesNotMatch(text(ang), /Доход|ПР|Отложить/);
@@ -118,16 +117,4 @@ test('регулярная выше обычного — пояснение сл
   assert.equal(OVER_HINT, 'Платёж 🔁 или 📌 больше обычного: в «Потрачено за месяц» идёт только то, на сколько он больше.');
   assert.doesNotMatch(OVER_HINT, /разниц/);
   assert.doesNotMatch(OVER_HINT, /только то, что сверх нормы/);
-});
-
-// М16 (фаза 6): денег на начало месяца нет (0) — доли «нужно из того, что есть» нет: было «нужно — 100 % того, что есть»
-// и полная полоса
-test('М16: «Деньги на месяц» без денег на начало месяца — без доли и без полосы', () => {
-  const v = budgetView({ ...BUDGET, plan: { ...BUDGET.plan, have_rsd: 0, have: {} } }, HEALTH);
-  assert.equal(v.plan.ratio, '');
-  assert.equal(v.plan.fill, null);
-  const screen = screenOf({ ...BUDGET, plan: { ...BUDGET.plan, have_rsd: 0, have: {} } });
-  assert.match(seen(screen), /Нужно на месяц/);
-  assert.doesNotMatch(seen(screen), /того, что есть/);
-  assert.equal(all(screen, 'plan-fill').length, 0);
 });

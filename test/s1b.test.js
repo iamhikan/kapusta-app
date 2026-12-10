@@ -51,7 +51,6 @@ const BUDGET = {
   savings: { rsd: 58762, set: '500 €' }, norm: 257975, free: 62886,
   limits: { rsd: 195089, eur: 1660, rows: [{ name: 'продукты', rsd: 52886, set: '450 €', hot: null, off_norm: false },
     { name: 'красота', rsd: 5876, set: '50 €', hot: null, off_norm: false }] },
-  plan: null,
 };
 
 // Y1 (критика раунда 10, минимализм: «Бюджет» повторял вывод «Здоровья»): у «Бюджета» своя работа — план; первым —

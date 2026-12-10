@@ -45,7 +45,7 @@ const ENV = (key, spent, norm, extra = {}) => ({ key, label: key, kind: 'regular
   limit: norm, norm, carry: 0, over: Math.max(0, spent - norm), ...extra });
 
 test('«Бюджет»: подпись сверх нормы — как на «Здоровье»; обмен с выигрышем — «выигрыш на обмене»', () => {
-  const b = { month: '2026-11', income: null, norm: 257975, savings: null, plan: null, free: null,
+  const b = { month: '2026-11', income: null, norm: 257975, savings: null, free: null,
     limits: { rsd: 0, rows: [] },
     groups: [{ name: 'Регулярные по карте', rsd: 3123, avg_months: null, rows: [{ name: 'банк', rsd: 2535, note: '(обычно за месяц)' },
       { name: 'обмен валюты', rsd: 588, note: '(5 €)' }] }] };

@@ -151,12 +151,10 @@ const budgetOf = (month, regular, { pr = [], ...extra } = {}) => ({ month, savin
 const NOV_REG = [row('спортпит', 5411, '(в ср. за 3 мес.)'), row('подписки', 20684, '(медиана за 3 мес.)'),
   row('связь', 4272, '(медиана за 3 мес.)'), row('образование', 14322, '(медиана за 3 мес.)'),
   row('банк', 2535, '(медиана за 3 мес.)'), row('обмен валюты', 588, '(5 €)')];
-// Алексею — группа ПР («ПР коммуналка», решение 94) и «Деньги на месяц»: коммуналка — та же доля семьи, без full
+// Алексею — группа ПР («ПР коммуналка», решение 94)
 const PR = [{ name: 'ПР', rsd: 1426, avg_months: null, rows: [row('ПР коммуналка', 915, '(в ср. с 05.2026)'),
   row('ПР банк', 511, '(в ср.)')] }];
-const PLAN = { have_rsd: 1, have: { RSD: 1 }, need: 1, transfer: 0, spare: 0, transfer_eur: null, salary: null,
-  parts: [{ name: 'коммуналка', rsd: 12045 }] };
-const ALEKSEY = { plan: PLAN, pr: PR };
+const ALEKSEY = { pr: PR };
 
 // «Капуста» на Маке: ответы по путям; «Здоровье» и «Бюджет» месяцев — в памяти страницы (nav.health, nav.budget)
 function navOf({ health = {}, budget = {}, tx = {} }) {
@@ -313,10 +311,9 @@ test('E10, R-13: вернули больше, чем потратили — бе
   assert.equal(headView({ ...ctx, fx: true }, { total: 520, count: 1 }).note, 'потеря на обмене');   // потеря — словом (повтор 2 ревью)
 });
 
-test('E13: ответ без envelopes — коммуналка без перебора без перехода и у Алексея: full в плане страница не читает (решение 94)', async () => {
-  const old = { ...PLAN, parts: [{ name: 'коммуналка', rsd: 12045, full: 12959 }] };
+test('E13: ответ без envelopes — коммуналка без перебора без перехода и у Алексея (решение 94)', async () => {
   const nav = navOf({ health: { '2026-11': await served({ ...before(NOV), regulars: [] }) },
-    budget: { '2026-11': await served(budgetOf('2026-11', NOV_REG, { ...ALEKSEY, plan: old })) } });
+    budget: { '2026-11': await served(budgetOf('2026-11', NOV_REG, ALEKSEY)) } });
   const screen = moreScreen({ kind: 'budget', month: '2026-11', data: nav.budget('2026-11') }, nav);
   assert.deepEqual(keys(screen).filter((k) => k.startsWith('regular:')),
     ['regular:спортпит', 'regular:подписки', 'regular:связь', 'regular:образование', 'regular:банк', 'regular:обмен валюты']);

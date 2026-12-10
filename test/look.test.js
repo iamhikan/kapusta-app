@@ -103,25 +103,6 @@ test('правка 4: строка операции — плитка катег�
   assert.equal(all(t, '<svg').length, 1);
 });
 
-// «Деньги на …» — раскрытие в «Бюджете» (карточки planCard на странице нет с редизайна: проверяем то, что рисуется)
-const PLAN_DATA = { month: '2026-11', income: { rsd: 500000, set: '4 300 €' }, groups: [], savings: null, norm: 240000, free: 0,
-  limits: { rsd: 240000, eur: 2050, rows: [] },
-  plan: { have_rsd: 1680000, have: { RSD: 1600000, EUR: 680 }, need: 420000,
-    parts: [{ name: 'траты в лимитах (норма)', rsd: 240000 }, { name: 'жильё', rsd: 180000 }], transfer: 5000, spare: 0,
-    transfer_eur: null, salary: 0 } };
-
-test('правка 5: «Деньги на …» — сначала вывод, потом «есть / нужно», разбивка — под «Из чего суммы»', () => {
-  const tree = moreScreen({ kind: 'budget', month: '2026-11', data: PLAN_DATA, open: { plan: true } }, { today: () => '2026-11-29', health: () => null, budget: () => null, render() {}, focus() {}, push() {}, family: () => false });
-  const el = all(tree, 'fold').find((f) => /Деньги на ноябрь/.test(seen(f)));
-  const text_ = seen(el);
-  assert.ok(text_.indexOf('Перевести себе с ПР') < text_.indexOf('Наличные и карты на 1 ноября'), 'вывод выше чисел');
-  assert.ok(seen(one(el, 'pill')).includes('не хватает'));
-  assert.equal(all(one(el, 'pill'), '<svg').length, 1, 'у плашки — значок, не только цвет');
-  const more = one(el, 'plan-more');
-  assert.equal(seen(one(more, '<summary')), 'Из чего суммы');
-  assert.equal(all(one(more, '<summary'), '<svg').length, 1, 'значок раскрытия');
-});
-
 test('правка 6: «По месяцам» — текущий месяц контуром и «по 13 нояб.», у черты — «норма 210», сноски «светлее» нет', () => {
   const v = barsView({ scope: 'scale', points: [{ from: '2026-10-01', to: '2026-10-31', rsd: 250000, partial: false, norm: 200000 },
     { from: '2026-11-01', to: '2026-11-30', rsd: 40000, partial: true, norm: 210000 }] }, '2026-11-13');
