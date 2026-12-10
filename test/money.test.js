@@ -34,15 +34,17 @@ test('решение 106: «Деньги на 1 декабря» — всего 
   assert.equal(budgetView(BUDGET).plan, undefined, 'карточки «есть — нужно — перевести» нет');
 });
 
-test('решение 106: посреди месяца — на сегодня, месяц — его дни; профицит — зелёным, дефицит — чернилами предупреждения', () => {
-  const mid = { on: '2026-12-10', total: 13000, months: 3, month: { name: 'Декабрь, 1–10', result: -250, income: 100, out: 350 },
-    year: { result: 2000, avg: 180 } };
+test('вариант C (Алексей 10.12.2026: «Декабрь, 1–10» давал «странную надежду»): посреди месяца итоги — на 1-е число, месяц — прогнозом', () => {
+  const mid = { ...MONEY, forecast: { name: 'Декабрь', income: 3300, arrived: true, out: 3900, over: false, result: -600, months: 3 } };
   const m = budgetView({ ...BUDGET, month: '2026-12', money: mid }).money;
-  assert.equal(m.title, 'Деньги на 10 декабря');
-  assert.equal(m.months, 'хватит на 3,0 мес. трат', 'одна цифра после запятой, как в чате');
-  assert.deepEqual(m.rows.map((r) => [r.name, r.sum, r.tone]), [['Декабрь, 1–10', '−250 €', 'warn'],
-    ['С начала года', sp('+2 000 €'), 'good']]);
-  assert.equal(m.rows[1].note, 'в среднем +180 € в месяц');   // узко — перенос не между словом и числом
+  assert.equal(m.title, 'Деньги на 1 декабря');
+  assert.deepEqual(m.rows.map((r) => [r.name, r.sum, r.tone]), [['Ноябрь', '+410\u00a0€', 'good'],
+    ['С начала года', sp('−5 120 €'), 'warn'], ['Декабрь, прогноз', '≈\u00a0−600\u00a0€', 'warn']]);
+  assert.equal(m.rows[2].note, sp(`пришло 3 300 €, уйдёт ~3 900 €, как в среднем за 3 мес.`));
+  const later = { ...mid.forecast, arrived: false, over: true, out: 4100, result: 2900 };
+  assert.equal(budgetView({ ...BUDGET, money: { ...mid, forecast: later } }).money.rows[2].note,
+    sp(`придёт ~3 300 €, ушло уже 4 100 € — больше, чем в среднем за 3 мес.`));
+  assert.equal(budgetView({ ...BUDGET, money: { ...MONEY, year: { ...MONEY.year, name: 'За 2026 год' } } }).money.rows[1].name, 'За 2026 год');
 });
 
 test('решение 106: «хватит на» нет без трат; года нет при одном месяце; месяца нет — только «Всего»', () => {

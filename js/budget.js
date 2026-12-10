@@ -168,8 +168,17 @@ function moneyView(m) {
       note: `пришло\u00a0${eur(m.month.income)}, ушло\u00a0${eur(m.month.out)}` });   // слово и число — неразрывно
   }
   if (m.month && m.year) {
-    rows.push({ name: 'С начала года', sum: signed(m.year.result), tone: signTone(m.year.result),
+    rows.push({ name: m.year.name || 'С начала года', sum: signed(m.year.result), tone: signTone(m.year.result),
       note: `в среднем ${signed(m.year.avg)} в\u00a0месяц` });
+  }
+  // вариант C (Алексей 10.12.2026: «Декабрь, 1–10» — «странная надежда»: доход пришёл в начале месяца, траты идут весь
+  // месяц): посреди месяца итоги — на 1-е число, сам месяц — прогнозом от среднего оттока закрытых месяцев
+  const f = m.forecast;
+  if (f) {
+    const avg = `в\u00a0среднем за\u00a0${f.months}\u00a0мес.`;
+    rows.push({ name: `${f.name}, прогноз`, sum: `≈\u00a0${signed(f.result)}`, tone: signTone(f.result),
+      note: `${f.arrived ? `пришло\u00a0${eur(f.income)}` : `придёт ~${eur(f.income)}`}, ${f.over
+        ? `ушло уже ${eur(f.out)} — больше, чем ${avg}` : `уйдёт ~${eur(f.out)}, как ${avg}`}` });
   }
   return { title: `Деньги на ${dd} ${OF_MONTH[mm - 1]}`, total: eur(m.total),
     months: m.months == null ? '' : `хватит на ${m.months.toFixed(1).replace('.', ',')} мес. трат`, rows };
