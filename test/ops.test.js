@@ -229,6 +229,25 @@ test('шапка резерва: своя подпись вместо «из л�
   assert.equal(h.sub, '4 записи · 1–11 ноября');
 });
 
+// решение 104: доп. доход месяца поднимает резерв; в операциях резерва он рядом с тратами (Алексей 11.12.2026: «вместе с
+// тратами резерва будем туда также писать, что его увеличило»). fin метит такую строку lift, сумму — lift списка
+test('операции резерва: доход, который его поднял, — «+N» и «поднял резерв»; в шапке — на сколько', () => {
+  const r = opRow({ ref: 'add:z', date: '2026-12-02', where: 'Подработка', what: '', kind: 'income', cats: [], src: 'Райффайзен',
+    amount: { number: 3000, currency: 'RSD' }, rsd: 3000, receipt: false, flag: false, lift: true });
+  assert.deepEqual([r.amount, r.note, r.noteTone], [sp('+3 000 RSD'), 'поднял резерв', 'good']);
+  // сдача покупателю после продажи (−500, декабрь 2026) — минусом и «снизил резерв», не «+−500»
+  const back = opRow({ ref: 'add:s', date: '2026-12-09', where: 'Продажа', what: 'сдача', kind: 'income', cats: [], src: 'нал Алексея',
+    amount: { number: -500, currency: 'RSD' }, rsd: -500, receipt: false, flag: false, lift: true });
+  assert.deepEqual([back.amount, back.note, back.noteTone, back.income], ['−500 RSD', 'снизил резерв', '', false]);
+  const ctx = { title: 'Резерв', limit: 30772, month: '2026-12', to: '2026-12-11' };
+  const h = headView(ctx, { total: 6000, count: 4, lift: 23382 });
+  assert.deepEqual([h.sum, h.note, h.incomeNote], [sp('6 000'), sp('из 30 772'), sp('доход поднял резерв на 23 382')]);
+  assert.equal(headView({ ...ctx, note: 'перерасход «питомцы» · резерв покрыл 2 000' }, { total: 6000, count: 4, lift: 500 }).incomeNote,
+    'доход поднял резерв на 500');
+  assert.equal(headView(ctx, { total: 6000, count: 4 }).incomeNote, '');
+  assert.equal(headView(ctx, { total: 6000, count: 4, lift: -500 }).incomeNote, '');
+});
+
 test('шапка категории за любой период: название периода и дни по сегодня (холст 2.6)', () => {
   const h = headView({ title: 'Питомцы', limit: 12000, period: { kind: 'quarter', from: '2026-10-01', to: '2026-12-31' },
     to: '2026-11-11' }, { total: 6000, count: 4 });

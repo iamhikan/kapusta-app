@@ -268,8 +268,11 @@ export function opRow(op, { inCategory = false, account = '', bare = false, exac
   // счёта бывает с точкой («ПР · UniCredit»)
   const tail = op.opening === 'check' || own || !op.src ? null : { sep: cats ? ' · ' : '', text: op.src };
   if (op.kind === 'income') {
-    return { ...base, sub, tail, amount: `+${full(op.amount.number, op.amount.currency)}`, noteTone: 'good',
-      amountSub: op.amount.currency !== 'RSD' ? `≈ ${money(op.rsd)} RSD` : '', income: true };
+    // решение 104: в операциях резерва — доход, который его поднял (fin метит lift); минус (сдача покупателю) — снизил
+    const down = op.amount.number < 0;
+    return { ...base, sub, tail, amount: `${down ? '' : '+'}${full(op.amount.number, op.amount.currency)}`, noteTone: down ? '' : 'good',
+      note: op.lift ? [base.note, down ? 'снизил резерв' : 'поднял резерв'].filter(Boolean).join(' · ') : base.note,
+      amountSub: op.amount.currency !== 'RSD' ? `≈ ${money(op.rsd)} RSD` : '', income: !down };
   }
   const foreign = op.amount && op.amount.currency !== 'RSD' && op.total == null;
   // W2: возврат — деньги пришли: «+N» зелёным и слово «возврат» (было «−300» без знака у трат — читалось как расход)
@@ -359,6 +362,8 @@ export function headView(ctx, body) {
     bar: lim == null || back ? null : over ? { fill: Math.max(0, lim) / body.total, limitAt: Math.max(0, lim) / body.total,
       color: bad ? 'var(--over)' : 'var(--bar-orange)' }
       : { fill: lim > 0 ? Math.max(0, Math.min(1, body.total / lim)) : 1, limitAt: null, color: 'var(--bar-used)' },
+    // решение 104: на сколько доход поднял резерв — строки дохода в списке, в итог трат он не входит (fin: lift)
+    incomeNote: body.lift > 0 ? `доход поднял резерв на ${fmt(body.lift)}` : '',
     sub: [lim == null ? '' : word, records(body.count), ctx.days ? '' : days].filter(Boolean).join(' · '),
     basis: lim != null && ctx.basis ? `сумма в норме — ${ctx.basis}` : '',
   };
