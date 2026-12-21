@@ -121,6 +121,28 @@ test('R-3 (стенд 320 px): подпись с меткой — три час�
   assert.equal(eye(bare), '🔁 · Райффайзен РФ');
 });
 
+// долг 16.12 (iPhone, «Уплыло»): у двух длинных категорий («концерты и события, обмен валюты») значок 🔁 ушёл на вторую
+// строку и обрезался слева — переносилось всё, что не вошло, а сдвиг на 1em рассчитан на точку «откуда». Категория и
+// значок — один блок: категория сжимается с многоточием, значок — нет; переносится только «откуда». На ширине 180–240 px
+// с широким эмодзи (1,7em) проверено в headless Chrome: значок на строке категории, не обрезан, «Freedom» — ниже
+test('долг 16.12: подпись с меткой — категория и значок одним неразрывным блоком, на новую строку уходит только «откуда»', async () => {
+  const { readFileSync } = await import('node:fs');
+  const long = spend('a:3', 'Билетарница', { regular: 'обмен валюты', cats: ['концерты и события', 'обмен валюты'] });
+  const sub = one(rowOf(opsScreen(list([long]), navOf()), 'a:3'), 'op-sub');
+  const lead = one(sub, 'sub-lead');
+  assert.ok(lead, 'блок категории со значком');
+  assert.deepEqual(lead.kids.filter((k) => typeof k !== 'string').map((k) => k.classes[0]), ['sub-cats', 'sub-glyph']);
+  assert.equal(sub.kids.filter((k) => typeof k !== 'string')[0], lead, 'блок — первый в подписи: ему отступ на 1em');
+  assert.equal(eye(one(sub, 'sub-tail')), ' · Райффайзен РФ');
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = (sel) => (new RegExp(`(?:^|\\n)${sel.replace(/[.>]/g, (c) => `\\${c}`)}\\s*\\{([^}]*)\\}`).exec(css) || [])[1] || '';
+  assert.match(rule('.sub-lead'), /display: flex/);
+  assert.match(rule('.sub-lead'), /min-width: 0/);
+  assert.match(rule('.sub-lead > .sub-cats'), /flex: 0 1 auto/, 'категория сжимается');
+  assert.match(rule('.sub-lead > .sub-cats'), /min-width: 0/);
+  assert.match(rule('.sub-glyph'), /flex: none/, 'значок — нет');
+});
+
 // повтор ревью p46a, находка 11: при 320 px «· откуда» сжималось до «·» — счёт строки не виден. Теперь «откуда» не
 // сжимается, а уходит строкой ниже (style.css); точка — своя ячейка: в начале новой строки её не видно
 test('находка 11: «· откуда» — точка и счёт отдельно: узкий экран переносит счёт строкой ниже, без точки в начале', () => {

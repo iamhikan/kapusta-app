@@ -222,8 +222,9 @@ function subLine(text, tail) {
       h('span', { class: 'sub-tail' }, tail.sep ? h('span', { class: 'sub-sep' }, tail.sep) : null, src(tail.text)));
   }
   const [, cats, glyph, rest] = m;
-  return h('span', { class: 'op-sub muted small split' }, cats ? h('span', { class: 'sub-cats' }, cats) : null,
-    h('span', { class: 'sub-glyph' }, ...glyphs(glyph)),
+  // категория и значок — одним блоком (долг 16.12): переносится только «откуда», значок с категорией не расстаётся
+  return h('span', { class: 'op-sub muted small split' }, h('span', { class: 'sub-lead' },
+    cats ? h('span', { class: 'sub-cats' }, cats) : null, h('span', { class: 'sub-glyph' }, ...glyphs(glyph))),
     rest ? h('span', { class: 'sub-tail' }, h('span', { class: 'sub-sep' }, ' · '), src(rest.slice(3))) : null);
 }
 
