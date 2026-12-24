@@ -181,8 +181,10 @@ function exchange(op, full = wholeFull) {
   const rate = op.rate ? ` · по ${money(op.rate.deal)}, НБС ${money(op.rate.nbs)}` : '';
   // повтор ревью p46a (язык): «выигрыш на обмене +N» (было «выигрыш +N к курсу НБС»); курс сделки и НБС — в подписи.
   // Узко (320 px) подпись — в две строки: число держится за «обмене», одно на строку не уходит
-  const note = op.fx > 0 ? [`выигрыш на обмене\u00a0+${fmt(op.fx)}`, 'good']
-    : op.fx < 0 ? [`потеря на обмене\u00a0−${fmt(-op.fx)}`, 'warn'] : ['по курсу НБС', ''];
+  // Конверсия ПР (перевод с fx) — «к курсу НБС»: в «обмен валюты» бюджета она не идёт, слова у неё свои
+  const what = op.kind === 'transfer' ? 'к курсу НБС' : 'на обмене';
+  const note = op.fx > 0 ? [`выигрыш ${what}\u00a0+${fmt(op.fx)}`, 'good']
+    : op.fx < 0 ? [`потеря ${what}\u00a0−${fmt(-op.fx)}`, 'warn'] : ['по курсу НБС', ''];
   return { sub: `${op.src}${rate}`, amount: out.length ? full(-out[0].number, out[0].currency) : '',
     amountSub: into.length ? `→ ${full(into[0].number, into[0].currency)}` : '', note: note[0], noteTone: note[1] };
 }
@@ -231,6 +233,8 @@ export function opRow(op, { inCategory = false, account = '', bare = false, exac
     const ex = exchange(op, full);
     return { ...base, gray: true, ...ex, note: glyph && ex.note ? `${ex.note}\u00a0${glyph}` : ex.note };
   }
+  // конверсия ПР (24.12.2026): fin шлёт fx и rate — вид обмена; прежний сервер — вид перевода
+  if (op.kind === 'transfer' && op.fx != null) return { ...base, gray: true, ...exchange(op, full) };
   if (op.kind === 'transfer') {
     const from = op.legs.filter((l) => l.number < 0).map((l) => l.name);
     const to = op.legs.filter((l) => l.number > 0);

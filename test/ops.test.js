@@ -138,6 +138,34 @@ test('обмен — отдали и получили, курс сделки и 
   assert.deepEqual([loss.note, loss.noteTone], ['потеря на обмене\u00a0−40', 'warn']);
 });
 
+// долг 2026-12-24-pr-fx-loss-not-visible: продажа евро ПР — перевод, но с потерей к НБС и обоими курсами (fin шлёт fx и rate)
+const SALE = { ref: 'uc:1-EUR', date: '2026-11-09', where: 'UniCredit', what: 'Конверсия EUR→RSD', kind: 'transfer', cats: [],
+  src: 'ПР · UniCredit', rsd: 116800, amount: { number: 116800, currency: 'RSD' }, fx: -400, receipt: false, flag: false,
+  rate: { deal: 116.8, nbs: 117.2, currency: 'EUR' },
+  legs: [{ name: 'ПР · UniCredit', number: -1000, currency: 'EUR' }, { name: 'конверсия ПР', number: 116800, currency: 'RSD' }] };
+
+test('конверсия ПР — отдали евро, получили динары, оба курса и потеря к курсу НБС', () => {
+  const r = opRow(SALE);
+  assert.equal(r.gray, true);
+  assert.equal(r.amount, sp('1 000 €'));
+  assert.equal(r.amountSub, sp('→ 116 800 RSD'));
+  assert.equal(r.sub, 'ПР · UniCredit · по 116,80, НБС 117,20');
+  assert.deepEqual([r.note, r.noteTone], ['потеря к курсу НБС\u00a0−400', 'warn']);
+  const gain = opRow({ ...SALE, fx: 300 });
+  assert.deepEqual([gain.note, gain.noteTone], ['выигрыш к курсу НБС\u00a0+300', 'good']);
+  assert.equal(opRow({ ...SALE, fx: 0 }).note, 'по курсу НБС');
+  const card = cardView({ ...SALE, postings: [], source: 'bank' });
+  assert.equal(card.row.note, 'потеря к курсу НБС\u00a0−400');
+});
+
+test('конверсия ПР от прежнего сервера (без fx) — вид перевода, как был', () => {
+  const { fx, rate, ...old } = SALE;
+  const r = opRow(old);
+  assert.equal(r.sub, 'ПР · UniCredit → конверсия ПР');
+  assert.equal(r.amount, sp('116 800 RSD'));
+  assert.equal(r.note, '');
+});
+
 test('теневая запись у Ангелины — «Без описания», без ref: карточки нет (решение 24)', () => {
   const r = opRow({ ...LIDL, ref: null, where: 'Без описания', what: 'Без описания', cats: ['прочее'], receipt: false });
   assert.equal(r.ref, null);
