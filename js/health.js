@@ -34,8 +34,11 @@ export const amounts = (obj) => amountLines(obj).join(' · ');
 
 function balanceGroups(balances) {
   // решения 47, 48: строка — плитка, имя, суммы в две строки; группы по типу, у прежнего сервера — одна без заголовка
+  // долги людей (Алексей 26.12.2026) — две строки одного счёта, «нам должны» и «мы должны» (side): ключ — со стороной,
+  // люди — под именем; обе открывают «Операции» счёта долгов
   const row = (b) => ({ name: upper(b.name), lines: amountLines(b.amounts || {}), tile: tileOf(b.account, b.name),
-    ops: { account: b.account } });
+    ops: { account: b.account }, key: b.side ? `${b.account}:${b.side}` : b.account,
+    people: (b.people || []).map((p) => `${p.name} · ${amounts(p.amounts)}`) });
   if (!balances.some((b) => b.group)) return balances.length ? [{ title: '', rows: balances.map(row) }] : [];
   return GROUPS.map(([key, title]) => ({ title, rows: balances.filter((b) => (b.group || 'cards') === key).map(row) }))
     .filter((g) => g.rows.length);
@@ -479,7 +482,8 @@ export function view(h) {
     groups,
     // решение 60: «сейчас» — у текущего месяца; у закрытого дата — в заголовке «Остатки на 31.10»
     balSum: balSumOf(h),
-    accounts: h.balances.map((b) => [b.name, b.account]),
+    // счёт долгов людей — двумя строками остатков (side), в фильтре — одним чипом «долги»
+    accounts: h.balances.filter((b) => b.side !== 'owe').map((b) => [b.side ? 'долги' : b.name, b.account]),
     empty: h.empty.length ? `Пустые счета: ${h.empty.join(', ')}.` : '',
     balTitle: h.closed ? `Остатки на ${when(h.date)}` : 'Остатки',
     balRow: balRowOf(h.closed ? `Все остатки на ${when(h.date)}` : 'Все остатки'),
@@ -496,6 +500,8 @@ export function view(h) {
 // строка остатка счёта для шапки его «Операций» (решение 48) — из «Здоровья» месяца списка, с подписью даты (R-25):
 // у прошлого месяца — «остаток на 31.10», а не «сейчас». Счёта нет в остатках месяца — null
 export function balanceRow(v, account) {
-  const b = v.groups.flatMap((g) => g.rows).find((r) => r.ops.account === account);
+  // долги людей — две строки (нам должны, мы должны): одной шапки у счёта нет
+  const rows = v.groups.flatMap((g) => g.rows).filter((r) => r.ops.account === account);
+  const b = rows.length === 1 ? rows[0] : null;
   return b ? { ...b, label: v.balLabel } : null;
 }

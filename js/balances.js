@@ -21,8 +21,10 @@ export function balLine(b, month, nav) {
     ops.f.account = b.ops.account;
     nav.push(ops);
   };
-  return h('button', { type: 'button', class: 'line op bal', 'data-focus': `bal:${b.ops.account}`, on: { click: open } },
-    tile(b.tile), h('span', { class: 'grow' }, b.name),
+  // долги людей (Алексей 26.12.2026): под именем — люди с суммами, «Юля · 500 RSD»
+  const people = (b.people || []).map((p) => h('span', { class: 'bal-person muted small' }, p));
+  return h('button', { type: 'button', class: 'line op bal', 'data-focus': `bal:${b.key || b.ops.account}`, on: { click: open } },
+    tile(b.tile), h('span', { class: 'grow' }, people.length ? h('span', { class: 'bal-name' }, b.name) : b.name, ...people),
     h('span', { class: 'bal-amounts' }, ...b.lines.map((l, i) => h('span', { class: i ? 'muted small' : 'num' }, l))),
     icon(ICONS.right, 16));
 }

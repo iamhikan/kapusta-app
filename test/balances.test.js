@@ -181,3 +181,27 @@ test('справка: у экрана «Остатки» — свой разде
   assert.match(by('balances').a, /«Наличные и карта»/);
   assert.match(by('balances').a, /«Все остатки»/);
 });
+
+// Алексей 26.12.2026: «Нам должны · 800 RSD · −10 €» — долги разных людей в одной строке вычитались, понять нельзя.
+// Сервер шлёт две строки группы «Долги» — «нам должны» и «мы должны» (side), у каждой — люди (people); строка
+// показывает итог справа и людей под именем; обе открывают «Операции» счёта долгов; в фильтре счетов — один чип «долги»
+const DEBTS = [
+  { ...BAL('Assets:Family:Receivable', 'нам должны', { RSD: 800 }, 'debts', 800), side: 'owed',
+    people: [{ name: 'Юля', amounts: { RSD: 500 } }, { name: 'Лиза', amounts: { RSD: 300 } }] },
+  { ...BAL('Assets:Family:Receivable', 'мы должны', { EUR: 10 }, 'debts', -1172), side: 'owe',
+    people: [{ name: 'Саня', amounts: { EUR: 10 } }] }];
+const SPLIT = { ...NOV, balances: [...NOV.balances.slice(0, 4), ...DEBTS] };
+
+test('«Долги»: «Нам должны» и «Мы должны» — по строке, люди с суммами под именем; обе открывают долги', () => {
+  const n = navOf(SPLIT);
+  const s = moreScreen({ kind: 'balances', month: '2026-11', data: SPLIT }, n);
+  const rows = all(s, 'bal').filter((b) => b.getAttribute('data-focus').startsWith('bal:Assets:Family:Receivable'));
+  assert.deepEqual(rows.map((r) => r.getAttribute('data-focus')),
+    ['bal:Assets:Family:Receivable:owed', 'bal:Assets:Family:Receivable:owe']);
+  assert.deepEqual(rows.map((r) => text(one(r, 'bal-name'))), ['Нам должны', 'Мы должны']);
+  assert.deepEqual(rows.map((r) => all(r, 'bal-person').map(text)), [['Юля · 500 RSD', 'Лиза · 300 RSD'], ['Саня · 10 €']]);
+  assert.deepEqual(rows.map((r) => text(one(r, 'bal-amounts'))), ['800 RSD', '10 €']);
+  rows[1].handlers.click({});
+  assert.equal(n.pushed[0].f.account, 'Assets:Family:Receivable');
+  assert.deepEqual(view(SPLIT).accounts.filter(([, a]) => a === 'Assets:Family:Receivable'), [['долги', 'Assets:Family:Receivable']]);
+});

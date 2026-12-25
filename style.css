@@ -510,6 +510,7 @@ section .title { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.
 .line.bal { gap: var(--space-3); padding: var(--row-y) var(--row-x); min-height: 56px; }
 .bal-amounts { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; text-align: right; white-space: nowrap; }
 .bal-amounts .num { font-weight: 600; }
+.bal-name, .bal-person { display: block; }   /* долги людей: имя, под ним — люди с суммами (26.12.2026) */
 .why-norm { color: var(--muted); }
 
 /* 5.2 «Бюджет»: вывод нормы, доли дохода, группы и лимиты, «Деньги на …» */
