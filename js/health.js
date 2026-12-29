@@ -311,7 +311,10 @@ function verdictOf(h, zone) {
     return [head(':'), ' ', over(overBy(n)), '.'];
   }
   const left = fmt(Math.max(0, room));
-  if (!h.closed && h.per_day != null) return [head(':'), ` осталось ${left}, можно ~${fmt(h.per_day)} в день до конца месяца.`];
+  // решение 109: из остатка уже отложено на крупное, известное заранее (held), — «в день» fin считает без него
+  const held = !h.closed && h.held > 0 ? `, из них ${fmt(h.held)} на запланированное` : '';
+  if (!h.closed && h.per_day != null) return [head(':'), ` осталось ${left}${held}, можно ~${fmt(h.per_day)} в день до конца месяца.`];
+  if (held) return [head(':'), ` осталось ${left}, всё на запланированное.`];
   return [head(':'), ` осталось ${left}.`];
 }
 
